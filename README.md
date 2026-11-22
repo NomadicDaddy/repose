@@ -19,7 +19,8 @@ changed; the GitHub releases are the published ones. The specification is in
   rules and config behave exactly as they do in the terminal. repose sets `GIT_NO_LAZY_FETCH` so
   a partial clone never fetches missing objects; a Git build without support for that variable
   would. 2.45 is the supported minimum, and repose is tested with 2.56.
-- A Rust stable toolchain to build from source, plus Microsoft's C++ build tools (the MSVC linker
+- rustup, to build from source: it installs the exact Rust release `rust-toolchain.toml` pins
+  (1.100.0) on the first build. Also Microsoft's C++ build tools (the MSVC linker
   and the Windows SDK, from the "Desktop development with C++" workload of Visual Studio or its
   Build Tools), which Rust's Windows target links with. No runtime is bundled or downloaded.
 - For the gate scripts only: PowerShell 7 (`pwsh`), and cargo-audit installed per user with

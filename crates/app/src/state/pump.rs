@@ -20,7 +20,8 @@ impl AppState {
 					// that matched nothing falls back to the first row, and that row's working
 					// tree is not the one the caller meant.
 					if let Some((path, inline)) = self.requested_diff.take()
-						&& landed && let Some(repo) = self.selected.clone()
+						&& landed
+						&& let Some(repo) = self.selected.clone()
 					{
 						self.open_diff_in(
 							OpenDiff {
@@ -34,7 +35,8 @@ impl AppState {
 						);
 					}
 					if let Some(path) = self.requested_file.take()
-						&& landed && let Some(repo) = self.selected.clone()
+						&& landed
+						&& let Some(repo) = self.selected.clone()
 					{
 						self.open_file(
 							OpenFile {

@@ -6,7 +6,19 @@ All notable changes to repose are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- (v2.1.1) url moves to 2.5.9, which fixes RUSTSEC-2026-0592, a stack overflow in
+  `Url::origin()` on nested `blob:` URLs. repose never reached it: url comes in only through the
+  webbrowser crate behind Open remote page, which calls `Url::parse` and not `origin()`.
+  form_urlencoded moves to 1.2.3 with it, since url 2.5.9 requires that.
+
 ### Development
+
+- (v2.1.1) `rust-toolchain.toml` pins Rust 1.100.0 instead of "stable", so the local gate and
+  GitHub's runner build, format and lint with the same release. The runner had moved to 1.100.0 on
+  its own and failed 2.1.0's run. Two `let` chains are rewrapped by the newer rustfmt, and
+  THIRD-PARTY-NOTICES.md is regenerated under the pin.
 
 - The shared gate scripts under `scripts/smokestack/` are at smokestack 0.8.0. The delivery adds a
   pre-push hook and the aidd-history, force-push and screenshot guards beside the leak guard, and

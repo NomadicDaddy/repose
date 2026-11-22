@@ -93,7 +93,7 @@ run it after a dependency change (the gate fails when this file is stale).
 | foldhash | 0.2.0 | Zlib | https://github.com/orlp/foldhash | LICENSE (B1181A40B2A7B25C) |
 | font-types | 0.12.7 | MIT OR Apache-2.0 | https://github.com/googlefonts/fontations | LICENSE-APACHE (EBA684204073ED71), LICENSE-MIT (7B4C9A3946DFCEA7) |
 | fontique | 0.11.1 | Apache-2.0 OR MIT | https://github.com/linebender/parley | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (2A6A0B5C3B55DF37) |
-| form_urlencoded | 1.2.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (20C7855C364D57EA) |
+| form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | https://github.com/servo/rust-url | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (20C7855C364D57EA) |
 | glifo | 0.3.0 | Apache-2.0 OR MIT | https://github.com/linebender/vello | LICENSE-APACHE (62C7A1E35F564068), LICENSE-MIT (3252FC481FDA4D2B) |
 | glow | 0.17.0 | MIT OR Apache-2.0 OR Zlib | https://github.com/grovesNL/glow | LICENSE-APACHE (B8601FC79BDF8D80), LICENSE-MIT (CDBD06E25B8C9C5D), LICENSE-ZLIB (636F644F1E149EB6) |
 | glutin_wgl_sys | 0.6.1 | Apache-2.0 | https://github.com/rust-windowing/glutin | LICENSE (A4445427440043E8) |
@@ -204,7 +204,7 @@ run it after a dependency change (the gate fails when this file is stale).
 | unicode-script | 0.5.8 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-script | LICENSE-APACHE (7CBB56D1B5D83D73), LICENSE-MIT (7AD3EA8CA3CAF894) |
 | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-segmentation | COPYRIGHT (23860C2A7B5D96B2), LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (7B63ECD5F1902AF1) |
 | unicode-width | 0.2.3 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-width | COPYRIGHT (23860C2A7B5D96B2), LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (7B63ECD5F1902AF1) |
-| url | 2.5.8 | MIT OR Apache-2.0 | https://github.com/servo/rust-url | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (B38F11F6096706E6) |
+| url | 2.5.9 | MIT OR Apache-2.0 | https://github.com/servo/rust-url | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (B38F11F6096706E6) |
 | utf_types | 1.0.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf_types | COPYRIGHT (3210BE7332B5BDF4), LICENSE-APACHE (CFC7749B96F63BD3), LICENSE-MIT (3FA4CA83DCC92378) |
 | utf8_iter | 1.1.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf8_iter | COPYRIGHT (C30152C94A6D75E0), LICENSE-APACHE (CFC7749B96F63BD3), LICENSE-MIT (3FA4CA83DCC92378) |
 | uuid | 1.29.0 | Apache-2.0 OR MIT | https://github.com/uuid-rs/uuid | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (436BC5A105D8E57D) |
@@ -277,12 +277,12 @@ run it after a dependency change (the gate fails when this file is stale).
 
 ## Rust standard library
 
-Built with rustc 1.99.1 (58cf8f9c3 2026-10-13). The standard library runtime for x86_64-pc-windows-msvc with
+Built with rustc 1.100.0 (0ef1bc386 2026-11-09). The standard library runtime for x86_64-pc-windows-msvc with
 panic=unwind is statically linked into the executable: alloc, cfg_if, compiler_builtins, core, hashbrown, panic_unwind, rustc_demangle, rustc_std_workspace_alloc, rustc_std_workspace_core, std, std_detect, unwind, windows_link.
 Its terms (Apache-2.0 OR MIT, with Unicode-3.0 for the Unicode tables in core, and each
 out-of-tree crate's own notices) are in the toolchain's notice file, shipped beside the
 executable as `RUST-STD-COPYRIGHT.html`, copied byte for byte from
-`share/doc/rust/COPYRIGHT-library.html` in the sysroot (SHA-256 5647BE074C8EDF7339FD863055923A8FC80BC5610A8D4661EC3B767B9D392C27).
+`share/doc/rust/COPYRIGHT-library.html` in the sysroot (SHA-256 626556344C12679D7CAB2C1AA2CE80DE01937B62C2C88C62F0650A469BE18799).
 That file covers every crate the standard library is built from, so it lists more than
 repose links.
 
@@ -4012,7 +4012,7 @@ limitations under the License.
 - flate2 1.1.10: LICENSE-APACHE
 - fnv 1.0.7: LICENSE-APACHE
 - fontique 0.11.1: LICENSE-APACHE
-- form_urlencoded 1.2.2: LICENSE-APACHE
+- form_urlencoded 1.2.3: LICENSE-APACHE
 - hashbrown 0.16.1: LICENSE-APACHE
 - hashbrown 0.17.1: LICENSE-APACHE
 - idna 1.1.0: LICENSE-APACHE
@@ -4045,7 +4045,7 @@ limitations under the License.
 - unicode-properties 0.1.5: LICENSE-APACHE
 - unicode-segmentation 1.13.3: LICENSE-APACHE
 - unicode-width 0.2.3: LICENSE-APACHE
-- url 2.5.8: LICENSE-APACHE
+- url 2.5.9: LICENSE-APACHE
 - uuid 1.29.0: LICENSE-APACHE
 - yaml-rust 0.4.5: LICENSE-APACHE
 
@@ -8310,7 +8310,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### 20C7855C364D57EA
 
-- form_urlencoded 1.2.2: LICENSE-MIT
+- form_urlencoded 1.2.3: LICENSE-MIT
 
 ```
 Copyright (c) 2013-2016 The rust-url developers
@@ -9242,7 +9242,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 - idna 1.1.0: LICENSE-MIT
 - percent-encoding 2.3.2: LICENSE-MIT
-- url 2.5.8: LICENSE-MIT
+- url 2.5.9: LICENSE-MIT
 
 ```
 Copyright (c) 2013-2025 The rust-url developers

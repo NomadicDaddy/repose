@@ -36,8 +36,10 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             # rustup is on the runner image. With no argument, `rustup toolchain install` installs
-            # what rust-toolchain.toml names (stable, with rustfmt and clippy), so a failure is
-            # named here rather than inside the gate, and the versions the gate uses are printed.
+            # what rust-toolchain.toml names (an exact release, with rustfmt and clippy), so a
+            # failure is named here rather than inside the gate, and the versions the gate uses
+            # are printed. The exact pin keeps the runner on the compiler, rustfmt and clippy the
+            # local gate ran: an unpinned "stable" moved to 1.100.0 and failed 2.1.0's run.
             - name: Toolchain
               shell: pwsh
               run: |

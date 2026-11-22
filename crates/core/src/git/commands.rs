@@ -119,7 +119,8 @@ impl Verb {
 				| Verb::Commit
 				| Verb::RmCached
 				| Verb::Fetch
-				| Verb::Pull | Verb::Push
+				| Verb::Pull
+				| Verb::Push
 		)
 	}
 }
