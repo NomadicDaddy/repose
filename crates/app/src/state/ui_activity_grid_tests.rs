@@ -265,7 +265,8 @@ fn an_empty_grid_is_named_by_the_sentence_it_paints() {
 	state.activity.shown = true;
 	let painted = texts(&frame(&ctx, &mut state, Vec::new()));
 	assert!(painted.iter().any(|t| t == "No repositories listed yet."));
-	let grid = find(&a11y_frame(&ctx, &mut state), Role::Grid, "No repositories");
+	let nodes = a11y_frame(&ctx, &mut state);
+	let grid = find(&nodes, Role::Grid, "No repositories");
 	assert_eq!(grid.name, "No repositories listed yet.");
 
 	let ctx = egui::Context::default();
@@ -273,7 +274,8 @@ fn an_empty_grid_is_named_by_the_sentence_it_paints() {
 	state.activity.filter = Some(Tile::Behind);
 	let painted = texts(&frame(&ctx, &mut state, Vec::new()));
 	assert!(painted.iter().any(|t| t == "No repository matches."));
-	let grid = find(&a11y_frame(&ctx, &mut state), Role::Grid, "No repository");
+	let nodes = a11y_frame(&ctx, &mut state);
+	let grid = find(&nodes, Role::Grid, "No repository");
 	assert_eq!(grid.name, "No repository matches.");
 }
 
