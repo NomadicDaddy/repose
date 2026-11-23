@@ -23,6 +23,16 @@ All notable changes to repose are recorded here. The format follows
 - The shared gate scripts under `scripts/smokestack/` are at smokestack 0.8.0. The delivery adds a
   pre-push hook and the aidd-history, force-push and screenshot guards beside the leak guard, and
   updates the leak guard's self-test.
+- The leak guard and its self-test are at smokestack 1.0.6. Its private tier now warns about a
+  private name instead of refusing the commit, through the new `leak-guard-private.sh`.
+- (v2.1.1) Three of 2.1.0's known gate gaps are closed:
+  - Clippy, the tests and the release build run with `--locked`, so a lockfile that doesn't match
+    the manifests fails the gate instead of being rewritten.
+  - Those three steps' cache keys include `assets/icon`, which the build embeds, and the gate's
+    self-test checks that they keep it.
+  - The leak guard's self-test, about 55 seconds, is cached on the delivered scripts, the gate
+    scripts, the Git version and the bash that runs it. With no bash beside Git it fails instead
+    of reporting a cached pass.
 - The technical spec and task order describe 2.1.0. The technical spec's allowed verbs now
   include pull and push with their exact arguments and no-prompt settings, its hooks include the
   pre-push and its three guards, and its test cache key includes a hash of the global and system
