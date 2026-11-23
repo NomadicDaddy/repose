@@ -168,9 +168,12 @@ pub fn name_the_credential_provider(dir: &Path) {
 	git_in(dir, &["config", "credential.provider", "generic"]);
 }
 
-/// Whether the developer's global config holds a GCM entry for this listener's port. It reads the
-/// real global config, the one the code under test uses, and changes nothing.
-pub fn gcm_remembered(port: u16) -> bool {
+/// The developer's global config entries for this listener's port, by name only: values are never
+/// read. It reads the real global config, the one the code under test uses, and changes nothing.
+/// `git config --get-regexp` exits 1 with no output when nothing matches. Any other result (an
+/// unreadable or malformed config, a bad pattern) fails the test with git's own message, so a
+/// query that broke can never pass as "nothing was saved" (Morticia F1, Roger on 6b26b03).
+pub fn gcm_entries(port: u16) -> Vec<String> {
 	let pattern = format!(r"^credential\.http://127\.0\.0\.1:{port}\.");
 	let out = Command::new("git")
 		.args([
@@ -182,5 +185,14 @@ pub fn gcm_remembered(port: u16) -> bool {
 		])
 		.output()
 		.expect("git runs");
-	!out.stdout.is_empty()
+	let stdout = String::from_utf8_lossy(&out.stdout);
+	let stderr = String::from_utf8_lossy(&out.stderr);
+	match out.status.code() {
+		Some(0) => stdout.lines().map(str::to_owned).collect(),
+		Some(1) if stdout.trim().is_empty() && stderr.trim().is_empty() => Vec::new(),
+		code => panic!(
+			"the global git config query failed ({code:?}): {}",
+			stderr.trim()
+		),
+	}
 }

@@ -16,7 +16,7 @@ use repose_core::git::Verb;
 use repose_core::git::commands::run;
 use repose_core::git::remote::{pull, push};
 use support::{
-	TempRepo, gcm_remembered, name_the_credential_provider, sign_in_listener, upstream_and_clone,
+	TempRepo, gcm_entries, name_the_credential_provider, sign_in_listener, upstream_and_clone,
 	watchdog,
 };
 
@@ -135,6 +135,7 @@ fn pull_and_push_refuse_every_other_argument() {
 #[test]
 fn a_sign_in_request_on_pull_or_push_fails_without_a_prompt_or_window() {
 	let port = sign_in_listener();
+	let saved = gcm_entries(port);
 	let (_upstream, clone) = upstream_and_clone("remote-401");
 	let url = format!("http://127.0.0.1:{port}/team/thing.git");
 	clone.git(&["remote", "set-url", "origin", &url]);
@@ -151,8 +152,9 @@ fn a_sign_in_request_on_pull_or_push_fails_without_a_prompt_or_window() {
 		}
 	}
 	assert_eq!(clone.git(&["rev-parse", "HEAD"]), head, "nothing moved");
-	assert!(
-		!gcm_remembered(port),
+	assert_eq!(
+		gcm_entries(port),
+		saved,
 		"GCM saved nothing to the global config"
 	);
 }
