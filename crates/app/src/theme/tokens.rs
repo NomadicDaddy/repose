@@ -72,7 +72,7 @@ pub const ACCENT_LINE: Colour = Colour::new([0x60, 0x8b, 0x7b], [0x3f, 0x8a, 0x6
 /// web-design-guidelines; `tests::text_colours_read_at_aa_on_every_fill_in_both_themes`).
 pub const INFO: Colour = Colour::new([0x85, 0xa3, 0xd0], [0x2a, 0x55, 0x90]);
 pub const WARN: Colour = Colour::new([0xe3, 0xbe, 0x7b], [0x7a, 0x4d, 0x00]);
-pub const DANGER: Colour = Colour::new([0xf0, 0x78, 0x78], [0xa3, 0x24, 0x1d]);
+pub const DANGER: Colour = Colour::new([0xf1, 0x83, 0x83], [0xa3, 0x24, 0x1d]);
 /// Diff line backgrounds, and the stronger fill behind the changed words within a line.
 pub const ADDED_BG: Colour = Colour::new([0x17, 0x30, 0x27], [0xe2, 0xf3, 0xe9]);
 pub const ADDED_MARK: Colour = Colour::new([0x25, 0x52, 0x3d], [0xc6, 0xe8, 0xd3]);
@@ -177,6 +177,20 @@ mod tests {
 			let ratio = contrast(INFO.dark, bg.dark);
 			assert!(ratio >= 4.5, "dark INFO on {fill} is {ratio:.2}:1");
 		}
+	}
+
+	/// Dark DANGER is the deleted and conflicted kind letter, painted on a row's fill: the app
+	/// background, a panel, a raised surface, the hover fill and the selected ACCENT_BG. It reads at
+	/// 4.5:1 on each, and Discard's BG_APP label on a DANGER fill does too
+	/// (audit-web-design-guidelines-1795327983). The diff marks never sit behind the letter.
+	#[test]
+	fn dark_danger_reads_at_aa_behind_kind_letters_and_under_discard() {
+		for (fill, bg) in &FILLS[..5] {
+			let ratio = contrast(DANGER.dark, bg.dark);
+			assert!(ratio >= 4.5, "dark DANGER on {fill} is {ratio:.2}:1");
+		}
+		let label = contrast(BG_APP.dark, DANGER.dark);
+		assert!(label >= 4.5, "dark BG_APP on DANGER is {label:.2}:1");
 	}
 
 	/// The selected or open outline (ACCENT_LINE) and the focus ring (ACCENT) are non-text and

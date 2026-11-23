@@ -6,6 +6,12 @@ All notable changes to repose are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- (v2.1.1) In the dark theme, the D and C letters of deleted and conflicted files are readable on
+  a selected row. The danger colour is a shade lighter (#f18383, from #f07878), which brings it to
+  4.63:1 on the selected fill, where it was 4.26:1, under the 4.5:1 needed for 13 px text.
+
 ### Security
 
 - (v2.1.1) url moves to 2.5.9, which fixes RUSTSEC-2026-0592, a stack overflow in
