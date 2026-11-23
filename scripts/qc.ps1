@@ -60,7 +60,9 @@ Step 'leak guard self-test' {
     & $gitBash (Join-Path $PSScriptRoot 'smokestack\check-leak-guard.sh')
 }
 CachedStep 'cargo fmt --check' $rustInputs $rustFacts { cargo fmt --all -- --check }
-CachedStep 'cargo clippy' $rustInputs $rustFacts { cargo clippy --workspace --all-targets -- -D warnings }
+# --locked on every compiling step: a Cargo.lock that does not match the manifests fails here at
+# clippy, rather than cargo quietly rewriting it and the gate passing on a different lockfile.
+CachedStep 'cargo clippy' $rustInputs $rustFacts { cargo clippy --locked --workspace --all-targets -- -D warnings }
 # The tests drive the installed Git, so its version is part of their inputs. So is the machine's
 # git configuration: the tests' own fixture git calls set it aside (crates/core/tests/support),
 # but the code under test spawns git as the app does, with the developer's global and system
@@ -72,7 +74,7 @@ foreach ($scope in @('global', 'system')) {
 }
 # --no-fail-fast: every test binary runs even after one fails, so a failing gate names every
 # failure at once, not only the first binary's (Morticia 5Q-1 on 5f7927c). The step still fails.
-CachedStep 'cargo test' $rustInputs ($rustFacts + $gitFacts) { cargo test --workspace --no-fail-fast }
+CachedStep 'cargo test' $rustInputs ($rustFacts + $gitFacts) { cargo test --locked --workspace --no-fail-fast }
 # Advisories (quality-gate clause 8, Phillip Yes #31026): cargo-audit is installed per user with
 # `cargo install cargo-audit`. scripts/audit.ps1 runs plain cargo audit (fetch and scan), falls
 # back to the database on disk only when the fetch itself failed, says how old that database is,
@@ -86,7 +88,7 @@ Step 'cargo audit' { pwsh -NoProfile -File (Join-Path $PSScriptRoot 'audit.ps1')
 $stampHead = "$(git rev-parse HEAD 2>$null)"
 $stampDirty = @(git status --porcelain --untracked-files=no 2>$null | Where-Object { "$_" -ne '' }).Count -gt 0
 $buildFacts = $rustFacts + "build stamp HEAD $stampHead dirty $stampDirty"
-CachedStep 'cargo build --release' $rustInputs $buildFacts { cargo build --workspace --release } 'target/release/repose.exe'
+CachedStep 'cargo build --release' $rustInputs $buildFacts { cargo build --locked --workspace --release } 'target/release/repose.exe'
 # What a release carries, staged in target\dist and verified (quality-gate clauses 5 and 9): the
 # executable, LICENSE, THIRD-PARTY-NOTICES.md and the toolchain's RUST-STD-COPYRIGHT.html, no
 # runtimes, listed as RELEASE lines in the log.
