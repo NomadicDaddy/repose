@@ -13,7 +13,10 @@ use std::time::{Duration, Instant};
 
 use repose_core::git::remote::fetch;
 use repose_core::git::{GitError, read_status};
-use support::{TempRepo, git_in, sign_in_listener, upstream_and_clone, watchdog};
+use support::{
+	TempRepo, gcm_remembered, git_in, name_the_credential_provider, sign_in_listener,
+	upstream_and_clone, watchdog,
+};
 
 #[test]
 fn fetch_brings_the_remotes_new_commits_in() {
@@ -65,6 +68,7 @@ fn a_sign_in_request_fails_without_a_prompt_or_window() {
 	repo.commit_all("one");
 	let url = format!("http://127.0.0.1:{port}/team/thing.git");
 	repo.git(&["remote", "add", "origin", &url]);
+	name_the_credential_provider(&repo.path);
 	let started = Instant::now();
 	let (cancel, done) = watchdog(Duration::from_secs(60));
 	let result = fetch(&repo.path, Some(&cancel));
@@ -88,6 +92,10 @@ fn a_sign_in_request_fails_without_a_prompt_or_window() {
 	assert!(
 		git_in(&repo.path, &["for-each-ref", "refs/remotes"]).is_empty(),
 		"nothing was fetched"
+	);
+	assert!(
+		!gcm_remembered(port),
+		"GCM saved nothing to the global config"
 	);
 }
 

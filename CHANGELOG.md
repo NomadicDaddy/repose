@@ -21,6 +21,12 @@ All notable changes to repose are recorded here. The format follows
 
 ### Development
 
+- (v2.1.1) The sign-in tests no longer write to the developer's global git config. Git Credential
+  Manager probed each test's local listener and saved a
+  `credential.http://127.0.0.1:<port>.provider` entry, two per run, which piled up and made the
+  gate's test step miss its cache on every run.
+  The tests now name the provider in their own repositories, so GCM still refuses to prompt but
+  saves nothing, and each test checks that no entry was saved for its port.
 - (v2.1.1) `rust-toolchain.toml` pins Rust 1.100.0 instead of "stable", so the local gate and
   GitHub's runner build, format and lint with the same release. The runner had moved to 1.100.0 on
   its own and failed 2.1.0's run. Two `let` chains are rewrapped by the newer rustfmt, and

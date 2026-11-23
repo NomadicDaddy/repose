@@ -15,7 +15,10 @@ use repose_core::git::GitError;
 use repose_core::git::Verb;
 use repose_core::git::commands::run;
 use repose_core::git::remote::{pull, push};
-use support::{TempRepo, sign_in_listener, upstream_and_clone, watchdog};
+use support::{
+	TempRepo, gcm_remembered, name_the_credential_provider, sign_in_listener, upstream_and_clone,
+	watchdog,
+};
 
 fn pull_now(clone: &TempRepo) -> Result<(), GitError> {
 	let (cancel, done) = watchdog(Duration::from_secs(60));
@@ -135,6 +138,7 @@ fn a_sign_in_request_on_pull_or_push_fails_without_a_prompt_or_window() {
 	let (_upstream, clone) = upstream_and_clone("remote-401");
 	let url = format!("http://127.0.0.1:{port}/team/thing.git");
 	clone.git(&["remote", "set-url", "origin", &url]);
+	name_the_credential_provider(&clone.path);
 	let head = clone.git(&["rev-parse", "HEAD"]);
 	for (name, result) in [("pull", pull_now(&clone)), ("push", push_now(&clone))] {
 		match result {
@@ -147,4 +151,8 @@ fn a_sign_in_request_on_pull_or_push_fails_without_a_prompt_or_window() {
 		}
 	}
 	assert_eq!(clone.git(&["rev-parse", "HEAD"]), head, "nothing moved");
+	assert!(
+		!gcm_remembered(port),
+		"GCM saved nothing to the global config"
+	);
 }

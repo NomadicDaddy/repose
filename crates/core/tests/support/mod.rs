@@ -1,5 +1,7 @@
 //! A throwaway repository under the OS temp folder, removed on drop. Uses the installed git with
-//! a fixed identity and no hooks, so the tests never touch the developer's config.
+//! a fixed identity and no hooks, so the tests never touch the developer's config. The code under
+//! test runs git as the app does, with that config; the sign-in tests name GCM's provider so it
+//! saves nothing there either.
 #![allow(clippy::expect_used, dead_code)]
 
 use std::io::{Read, Write};
@@ -156,4 +158,29 @@ pub fn sign_in_listener() -> u16 {
 		}
 	});
 	port
+}
+
+/// Names Git Credential Manager's provider in the repository's own config. Unasked, GCM probes an
+/// unknown host such as the sign-in listener and saves `credential.<url>.provider` to the
+/// developer's global config, two entries per run that outlive the test (218 had built up). Named
+/// here, GCM still runs and still refuses to prompt, but has nothing to detect or save.
+pub fn name_the_credential_provider(dir: &Path) {
+	git_in(dir, &["config", "credential.provider", "generic"]);
+}
+
+/// Whether the developer's global config holds a GCM entry for this listener's port. It reads the
+/// real global config, the one the code under test uses, and changes nothing.
+pub fn gcm_remembered(port: u16) -> bool {
+	let pattern = format!(r"^credential\.http://127\.0\.0\.1:{port}\.");
+	let out = Command::new("git")
+		.args([
+			"config",
+			"--global",
+			"--name-only",
+			"--get-regexp",
+			&pattern,
+		])
+		.output()
+		.expect("git runs");
+	!out.stdout.is_empty()
 }
