@@ -256,6 +256,27 @@ fn a_truncated_read_is_shown_as_a_floor() {
 	assert!(header.name.contains(&note), "{header:?}");
 }
 
+/// An empty grid is still one Tab stop, so it carries the sentence it paints as its name: with no
+/// repository listed, and with a filter no repository matches (audit-frontend-1795315864).
+#[test]
+fn an_empty_grid_is_named_by_the_sentence_it_paints() {
+	let ctx = egui::Context::default();
+	let mut state = AppState::new(repose_core::config::Config::default());
+	state.activity.shown = true;
+	let painted = texts(&frame(&ctx, &mut state, Vec::new()));
+	assert!(painted.iter().any(|t| t == "No repositories listed yet."));
+	let grid = find(&a11y_frame(&ctx, &mut state), Role::Grid, "No repositories");
+	assert_eq!(grid.name, "No repositories listed yet.");
+
+	let ctx = egui::Context::default();
+	let mut state = shown_fleet();
+	state.activity.filter = Some(Tile::Behind);
+	let painted = texts(&frame(&ctx, &mut state, Vec::new()));
+	assert!(painted.iter().any(|t| t == "No repository matches."));
+	let grid = find(&a11y_frame(&ctx, &mut state), Role::Grid, "No repository");
+	assert_eq!(grid.name, "No repository matches.");
+}
+
 // Local days from the first frame (remediation-20261116-activity-days-before-the-first-scan).
 #[path = "ui_activity_days_tests.rs"]
 mod days;

@@ -76,6 +76,13 @@ pub(super) fn grid(
 		};
 		let at = pos2(rect.left(), rect.top() + HEADER_HEIGHT + 12.0);
 		painter.text(at, egui::Align2::LEFT_CENTER, msg, font, MUTED.get());
+		// Still one Tab stop: it carries the sentence as its name and shows focus as a focused cell
+		// does, drawn inside because this painter is clipped to the grid (audit-frontend-1795315864).
+		a11y::control(&response, Role::Grid, None, msg);
+		if response.has_focus() {
+			let ring = Stroke::new(2.0, ACCENT.get());
+			painter.rect_stroke(rect, RADIUS, ring, StrokeKind::Inside);
+		}
 		return;
 	}
 	let focused = response.has_focus();
@@ -282,19 +289,4 @@ pub(super) fn quiet_row(ui: &mut Ui, state: &mut AppState, count: usize) {
 	if ui.add(button.frame(false)).clicked() {
 		state.activity.quiet_open = !open;
 	}
-}
-
-pub(super) fn legend(ui: &mut Ui) {
-	ui.add_space(8.0);
-	ui.horizontal(|ui| {
-		ui.label(RichText::new("Less").size(TEXT_SMALL).color(MUTED));
-		for s in 0..5 {
-			let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
-			let outline = Stroke::new(1.0, LINE_SOFT.get());
-			ui.painter()
-				.rect(rect, 2.0, step_colour(s), outline, StrokeKind::Inside);
-		}
-		let scale = "More · per day: 0, 1–3, 4–7, 8–15, 16+ commits";
-		ui.label(RichText::new(scale).size(TEXT_SMALL).color(MUTED));
-	});
 }

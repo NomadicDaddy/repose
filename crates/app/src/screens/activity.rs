@@ -9,7 +9,7 @@ use std::cmp::Reverse;
 use eframe::egui::{self, RichText, Role, Sense, Stroke, Ui};
 use repose_core::model::RepoSummary;
 
-use super::activity_grid::{grid, legend, quiet_row};
+use super::activity_grid::{grid, quiet_row, step_colour};
 use super::{a11y, activity_glyphs};
 use crate::state::AppState;
 use crate::state::activity::{
@@ -223,4 +223,20 @@ fn rows(state: &AppState, now: i64, today: Option<i64>) -> (Vec<GridRow>, Vec<Gr
 		.map(|(_, row)| row)
 		.partition(|r| r.counts.is_some_and(|c| c.iter().all(|n| *n == 0)));
 	(active, quiet)
+}
+
+/// The grid's five steps, from "Less" to "More", with the commits per day each one stands for.
+fn legend(ui: &mut Ui) {
+	ui.add_space(8.0);
+	ui.horizontal(|ui| {
+		ui.label(RichText::new("Less").size(TEXT_SMALL).color(MUTED));
+		for s in 0..5 {
+			let (rect, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), Sense::hover());
+			let outline = Stroke::new(1.0, LINE_SOFT.get());
+			ui.painter()
+				.rect(rect, 2.0, step_colour(s), outline, egui::StrokeKind::Inside);
+		}
+		let scale = "More · per day: 0, 1–3, 4–7, 8–15, 16+ commits";
+		ui.label(RichText::new(scale).size(TEXT_SMALL).color(MUTED));
+	});
 }

@@ -14,6 +14,9 @@ All notable changes to repose are recorded here. The format follows
 - (v2.1.1) An Activity filter card that has keyboard focus now shows the same one-pixel accent
   outline as a focused row, so you can see which card Enter or Space will press. A card that is
   lit and focused shows both.
+- (v2.1.1) An empty Activity grid, with no repositories listed or a filter that matches none,
+  now tells a screen reader what it shows ("No repositories listed yet." or "No repository
+  matches.") and shows a focus ring when Tab lands on it, instead of being a silent, unmarked stop.
 
 ### Security
 
