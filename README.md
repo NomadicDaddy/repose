@@ -49,7 +49,8 @@ changed; the GitHub releases are the published ones. The specification is in
   exactly the same inputs prints `CACHED` with the time of that pass instead of running again.
   This covers the leak guard's self-test, format, clippy, tests, the release build, the 300-line
   check, the notices check and the startup and idle measurements. The self-test's inputs are the
-  delivered `scripts/smokestack` folder, the gate scripts and the Git version. The other inputs are
+  delivered `scripts/smokestack` folder, the gate scripts, the Git version and the bash beside Git
+  (its path and hash); with no such bash the step fails, never cached. The other inputs are
   the files under `crates`, the manifests, the
   lockfile, the tool configuration and the gate scripts, plus `assets/icon` for clippy, the tests
   and the release build, the three steps that compile the executable with its icon. They also include the Rust tool versions

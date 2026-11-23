@@ -53,8 +53,11 @@ Step 'gate cache self-test' { pwsh -NoProfile -File (Join-Path $PSScriptRoot 'ga
 # hooks use, found beside git: a bare `bash` can be WSL's. It takes about 55 seconds, so it is cached
 # (audit-qc-pipeline-1795320111) on everything it runs: the delivered scripts/smokestack tree (the
 # self-test, its setup and cases, and the hooks its scratch repositories copy), the gate scripts, and
-# the installed Git's version. It sets its scratch repositories' own configuration, so global and
-# system Git configuration are not part of the key. A missing bash or a non-zero exit still fails.
+# the installed Git's version, and the bash that runs it (path and SHA-256), so a replaced launcher
+# reruns it. It sets its scratch repositories' own configuration, so global and system Git
+# configuration are not part of the key. The launcher is checked before any cache lookup: with no
+# bash beside git the step fails, never reports CACHED (Roger 5Q-1 on 1566344). A non-zero exit
+# also fails and clears any recorded pass.
 $gitVersion = "git $(git --version 2>&1)"
 $gitBash = $null
 $gitDir = Split-Path -Parent "$((Get-Command git -ErrorAction SilentlyContinue).Source)"
@@ -63,9 +66,13 @@ while ($gitDir -and -not $gitBash) {
         Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     $gitDir = Split-Path -Parent $gitDir
 }
-CachedStep 'leak guard self-test' (@('scripts/smokestack') + $gateScripts) @($gitVersion) {
-    if (-not $gitBash) { throw "no bash.exe beside git" }
-    & $gitBash (Join-Path $PSScriptRoot 'smokestack\check-leak-guard.sh')
+if (-not $gitBash) {
+    Step 'leak guard self-test' { throw "no bash.exe beside git" }
+} else {
+    $bashFact = "bash $gitBash $((Get-FileHash -LiteralPath $gitBash -Algorithm SHA256).Hash)"
+    CachedStep 'leak guard self-test' (@('scripts/smokestack') + $gateScripts) @($gitVersion, $bashFact) {
+        & $gitBash (Join-Path $PSScriptRoot 'smokestack\check-leak-guard.sh')
+    }
 }
 CachedStep 'cargo fmt --check' $rustInputs $rustFacts { cargo fmt --all -- --check }
 # --locked on every compiling step: a Cargo.lock that does not match the manifests fails here at
