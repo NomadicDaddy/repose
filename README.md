@@ -49,7 +49,8 @@ changed; the GitHub releases are the published ones. The specification is in
   exactly the same inputs prints `CACHED` with the time of that pass instead of running again.
   This covers format, clippy, tests, the release build, the 300-line check, the notices check and
   the startup and idle measurements. The inputs are the files under `crates`, the manifests, the
-  lockfile, the tool configuration and the gate scripts. They also include the Rust tool versions
+  lockfile, the tool configuration and the gate scripts, plus `assets/icon` for clippy, the tests
+  and the release build, the three steps that compile the executable with its icon. They also include the Rust tool versions
   and the cargo environment variables, the Git version and a hash of the global and system Git
   configuration for the tests (the code under test runs Git with them), and the licence inputs
   for the notices. The release build's inputs also include the commit and whether tracked files are

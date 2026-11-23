@@ -117,6 +117,18 @@ foreach ($gate in 1, 2) {
     $uncovered = @($reads | Where-Object { $r = $_; -not ($listed | Where-Object { $r -eq $_ -or $r.StartsWith("$_/") }) })
     $missing = if ($uncovered) { " (missing: $($uncovered -join ', '))" } else { '' }
     Check "qc.ps1's notices list covers every path the generator reads$missing" ($uncovered.Count -eq 0)
+
+    # The three steps that compile the executable must key on assets/icon, by name or by a folder
+    # above it, since build.rs embeds the icon and folds the folder into the build id
+    # (audit-qc-pipeline-1795320110).
+    $qc = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'qc.ps1')
+    $compileLine = $qc | Where-Object { $_ -match '^\$compileInputs = ' } | Select-Object -First 1
+    $coversIcon = $compileLine -match "'assets/icon'" -or $compileLine -match "'assets'"
+    Check 'qc.ps1 defines compile inputs that cover assets/icon' ([bool] $coversIcon)
+    foreach ($step in @('cargo clippy', 'cargo test', 'cargo build --release')) {
+        $line = $qc | Where-Object { $_ -like "CachedStep '$step' *" } | Select-Object -First 1
+        Check "qc.ps1's $step step keys on the compile inputs" ($line -like "CachedStep '$step' `$compileInputs *")
+    }
 } finally {
     Remove-Item -LiteralPath $GateRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
