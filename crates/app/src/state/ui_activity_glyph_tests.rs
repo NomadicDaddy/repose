@@ -16,7 +16,7 @@ use super::ui_a11y_tests::{a11y_frame, find};
 use super::ui_activity_tests::{fleet, path_of, read_as};
 use super::ui_frame::{run, screen_input};
 use crate::theme::fonts::GLYPH_FAMILY;
-use crate::theme::{ACCENT, ACCENT_LINE, BG_PANEL, mark_motion_known, set_motion};
+use crate::theme::{ACCENT, ACCENT_LINE, BG_PANEL, LINE_SOFT, mark_motion_known, set_motion};
 
 const DIGITS: &str = "0123456789";
 const KANA: &str = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ";
@@ -58,7 +58,7 @@ pub(super) fn cells(shapes: &[ClippedShape]) -> Vec<(Rect, egui::Color32)> {
 	day_cells(shapes).map(|r| (r.rect, r.fill)).collect()
 }
 
-/// The day cells' outline colours, in ACCENT_LINE once they are boxes.
+/// The day cells' outline colours once they are boxes: ACCENT_LINE with commits, else LINE_SOFT.
 fn outlines(shapes: &[ClippedShape]) -> Vec<egui::Color32> {
 	day_cells(shapes).map(|r| r.stroke.color).collect()
 }
@@ -190,9 +190,7 @@ fn glyphs_fall_while_a_row_reads_and_fade_once_the_last_lands() {
 		"half faded"
 	);
 	assert!(
-		outlines(&mid)
-			.iter()
-			.all(|c| c.a() > 0 && c.a() < ACCENT_LINE.get().a()),
+		outlines(&mid).iter().all(|c| c.a() > 0 && c.a() < 255),
 		"the boxes fade in as the glyphs fade out"
 	);
 
@@ -204,10 +202,22 @@ fn glyphs_fall_while_a_row_reads_and_fade_once_the_last_lands() {
 		cells(&end).iter().any(|(_, f)| *f != BG_PANEL.get()),
 		"real fills"
 	);
+	// Full boxes: the accent line on a day with commits, the faint line on an empty one (#65460).
+	let settled: Vec<_> = cells(&end).into_iter().zip(outlines(&end)).collect();
+	let line = |fill: egui::Color32| {
+		if fill == BG_PANEL.get() {
+			LINE_SOFT.get()
+		} else {
+			ACCENT_LINE.get()
+		}
+	};
 	assert!(
-		outlines(&end).iter().all(|c| *c == ACCENT_LINE.get()),
+		settled.iter().all(|((_, f), c)| *c == line(*f)),
 		"full boxes"
 	);
+	for want in [ACCENT_LINE.get(), LINE_SOFT.get()] {
+		assert!(settled.iter().any(|(_, c)| *c == want), "both kinds of day");
+	}
 	assert_eq!(delay, Duration::MAX, "no repaint once the fade ends");
 
 	// A later refresh reads every row again; it shows plain boxes, not glyphs.

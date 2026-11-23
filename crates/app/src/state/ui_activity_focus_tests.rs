@@ -1,7 +1,8 @@
 //! activity-screen, checked on what a frame paints: the Activity filter card that holds keyboard
 //! focus shows the one-pixel accent outline every focused row uses, over its own border, and a
 //! lit card without focus keeps its lit border alone (audit-frontend-1795315864,
-//! audit-web-design-guidelines-1795327983); and an empty grid is named by the sentence it paints.
+//! audit-web-design-guidelines-1795327983); the legend shows each step as a day cell paints it;
+//! and an empty grid is named by the sentence it paints.
 
 use eframe::egui::{self, Color32, Rect, Role, Stroke};
 use repose_core::config::Config;
@@ -12,7 +13,7 @@ use super::ui_a11y_tests::{a11y_frame, find};
 use super::ui_activity_tests::{fleet, tab_to_all_card, with_reads};
 use super::ui_frame::tab;
 use super::ui_harness::{all_rects, frame, rect_with, texts};
-use crate::theme::{ACCENT, ACCENT_BG, ACCENT_LINE, BG_PANEL, LINE, SIDEBAR_WIDTH};
+use crate::theme::{ACCENT, ACCENT_BG, ACCENT_LINE, BG_PANEL, LINE, LINE_SOFT, SIDEBAR_WIDTH};
 
 type Drawn = Vec<(Rect, Color32, Stroke)>;
 
@@ -107,6 +108,36 @@ fn the_focused_activity_card_shows_the_accent_outline() {
 		Some(lit),
 		"the lit card keeps its look"
 	);
+}
+
+/// Phillip #65461: the legend paints each of the five steps as a day cell does, with its fill, its
+/// outline (the faint line for none, the accent line for the rest) and its 0 to 4 marks.
+#[test]
+fn the_legend_shows_each_step_with_its_marks() {
+	let (ctx, mut state) = shown();
+	let drawn = all_rects(&frame(&ctx, &mut state, Vec::new()));
+	// The swatches are 12 by 26 points with a one-point outline (LEGEND_CELL in screens/activity).
+	let mut swatches: Vec<_> = drawn
+		.iter()
+		.filter(|(r, _, s)| s.width == 1.0 && r.width() == 12.0 && r.height() == 26.0)
+		.collect();
+	swatches.sort_by(|a, b| a.0.left().total_cmp(&b.0.left()));
+	assert_eq!(swatches.len(), 5);
+	for (step, (rect, fill, stroke)) in swatches.into_iter().enumerate() {
+		let t = [0.0, 0.25, 0.5, 0.75, 1.0][step];
+		assert_eq!(
+			*fill,
+			BG_PANEL.get().lerp_to_gamma(ACCENT.get(), t),
+			"step {step}"
+		);
+		let line = if step == 0 { LINE_SOFT } else { ACCENT_LINE };
+		assert_eq!(stroke.color, line.get(), "step {step}");
+		let marks = drawn
+			.iter()
+			.filter(|(r, _, s)| rect.contains_rect(*r) && s.width == 0.0)
+			.count();
+		assert_eq!(marks, step, "step {step} shows {marks} marks");
+	}
 }
 
 /// An empty grid is still one Tab stop, so it carries the sentence it paints as its name: with no

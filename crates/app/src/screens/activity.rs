@@ -226,16 +226,21 @@ fn rows(state: &AppState, now: i64, today: Option<i64>) -> (Vec<GridRow>, Vec<Gr
 	(active, quiet)
 }
 
+/// A legend swatch's height: a little shorter than a grid cell's 28 points, and still tall enough
+/// for the four marks of the top step.
+const LEGEND_CELL: f32 = 26.0;
+
 /// The grid's five steps, from "Less" to "More", with the commits per day each one stands for.
+/// Each swatch is painted as a day cell in that step, outline and marks included (Phillip #65461).
 fn legend(ui: &mut Ui) {
 	ui.add_space(8.0);
 	ui.horizontal(|ui| {
 		ui.label(RichText::new("Less").size(TEXT_SMALL).color(MUTED));
 		for s in 0..5 {
-			let (rect, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), Sense::hover());
-			let outline = Stroke::new(1.0, LINE_SOFT.get());
-			ui.painter()
-				.rect(rect, 2.0, step_colour(s), outline, egui::StrokeKind::Inside);
+			let size = egui::vec2(12.0, LEGEND_CELL);
+			let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+			let fill = step_colour(s);
+			activity_glyphs::paint_cell(ui.painter(), rect, None, (0, 0, 0), fill, Some(s));
 		}
 		let scale = "More · per day: 0, 1–3, 4–7, 8–15, 16+ commits";
 		ui.label(RichText::new(scale).size(TEXT_SMALL).color(MUTED));

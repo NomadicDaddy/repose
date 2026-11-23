@@ -15,7 +15,7 @@ use super::ui_activity_tests::{fleet, path_of, read_as, with_reads};
 use super::ui_frame::{run, screen_input};
 use super::ui_harness::{click, frame, key, text_at, texts};
 use super::{AppState, View};
-use crate::theme::{ACCENT, ACCENT_LINE, BG_PANEL};
+use crate::theme::{ACCENT, ACCENT_LINE, BG_PANEL, LINE_SOFT};
 
 fn shown_fleet() -> AppState {
 	let mut state = fleet();
@@ -198,11 +198,13 @@ fn each_band_paints_its_cell_in_its_step() {
 				_ => None,
 			})
 			.collect();
-		// The cell is the smallest ACCENT_LINE-outlined rectangle under its centre; its marks are
-		// the unoutlined squares inside it (audit-web-design-guidelines-1795327983).
+		// The cell is the smallest rectangle under its centre outlined as its day calls for:
+		// ACCENT_LINE with commits, LINE_SOFT without (#65460). Its marks are the unoutlined
+		// squares inside it (audit-web-design-guidelines-1795327983).
+		let line = if *count > 0 { ACCENT_LINE } else { LINE_SOFT };
 		let cell = rects
 			.iter()
-			.filter(|r| r.rect.contains(at) && r.stroke.color == ACCENT_LINE.get())
+			.filter(|r| r.rect.contains(at) && r.stroke.color == line.get())
 			.min_by(|a, b| a.rect.area().total_cmp(&b.rect.area()));
 		assert_eq!(
 			cell.map(|r| r.fill),

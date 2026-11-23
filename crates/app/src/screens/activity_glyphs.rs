@@ -131,9 +131,10 @@ fn mix(a: u64, b: u64) -> u64 {
 /// stands alone, with no box behind it (Phillip #57200: boxed glyphs read as tiles), and the box,
 /// fill, outline and marks together, fades in as the glyph fades out. `at` is the row's repository
 /// seed, its place in the grid, and the day's column; `level` is the day's step once it is read.
-/// The outline is ACCENT_LINE, held at 3:1 on every pane fill in both themes, and the step is also
-/// shown as marks, so the count never rests on the fill alone (WCAG 1.4.11;
-/// audit-web-design-guidelines-1795327983).
+/// A day with commits is outlined in ACCENT_LINE, held at 3:1 on every pane fill in both themes;
+/// an empty or unread day keeps the faint LINE_SOFT, so the active days stand out (Phillip
+/// #65460). The step is also shown as marks, so the count never rests on the fill alone (WCAG
+/// 1.4.11; audit-web-design-guidelines-1795327983).
 pub(super) fn paint_cell(
 	painter: &Painter,
 	rect: Rect,
@@ -143,7 +144,12 @@ pub(super) fn paint_cell(
 	level: Option<usize>,
 ) {
 	let shown = glyphs.map_or(1.0, |g| g.fade);
-	let outline = Stroke::new(1.0, ACCENT_LINE.get().gamma_multiply(shown));
+	let line = if level.is_some_and(|l| l > 0) {
+		ACCENT_LINE
+	} else {
+		LINE_SOFT
+	};
+	let outline = Stroke::new(1.0, line.get().gamma_multiply(shown));
 	painter.rect(
 		rect,
 		RADIUS,
