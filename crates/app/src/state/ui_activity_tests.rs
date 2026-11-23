@@ -246,7 +246,7 @@ fn all_card_selected(ctx: &egui::Context, state: &mut AppState) -> Option<bool> 
 }
 
 /// Presses Tab until AccessKit reports the All card focused.
-fn tab_to_all_card(ctx: &egui::Context, state: &mut AppState) {
+pub(super) fn tab_to_all_card(ctx: &egui::Context, state: &mut AppState) {
 	ctx.enable_accesskit();
 	for _ in 0..40 {
 		let out = run(ctx, state, screen_input(key(egui::Key::Tab)));

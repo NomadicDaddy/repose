@@ -159,6 +159,18 @@ fn tiles(ui: &mut Ui, state: &mut AppState, now: i64) {
 			});
 			let id = col.scope_id().with(("activity-tile", i));
 			let response = col.interact(inner.response.rect, id, Sense::click());
+			// Keyboard focus draws the one-pixel accent outline every focused row uses (row::frame),
+			// over the card's own border, so a lit card that also has focus reads as both
+			// (audit-frontend-1795315864, audit-web-design-guidelines-1795327983).
+			if response.has_focus() {
+				let ring = Stroke::new(1.0, ACCENT.get());
+				col.painter().rect_stroke(
+					inner.response.rect,
+					RADIUS,
+					ring,
+					egui::StrokeKind::Inside,
+				);
+			}
 			let name = format!("{label}: {}. {note}", counts[i]);
 			a11y::control(&response, Role::Button, Some(on), &name);
 			// A lit filter card clears back to all; the All card always means all, so clicking it

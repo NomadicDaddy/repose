@@ -11,6 +11,9 @@ All notable changes to repose are recorded here. The format follows
 - (v2.1.1) In the dark theme, the D and C letters of deleted and conflicted files are readable on
   a selected row. The danger colour is a shade lighter (#f18383, from #f07878), which brings it to
   4.63:1 on the selected fill, where it was 4.26:1, under the 4.5:1 needed for 13 px text.
+- (v2.1.1) An Activity filter card that has keyboard focus now shows the same one-pixel accent
+  outline as a focused row, so you can see which card Enter or Space will press. A card that is
+  lit and focused shows both.
 
 ### Security
 

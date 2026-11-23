@@ -69,7 +69,7 @@ pub(super) fn text_at(shapes: &[ClippedShape], label: &str) -> Option<Pos2> {
 }
 
 /// Every rectangle the frame drew, with its fill and stroke.
-fn all_rects(shapes: &[ClippedShape]) -> Vec<(Rect, Color32, Stroke)> {
+pub(super) fn all_rects(shapes: &[ClippedShape]) -> Vec<(Rect, Color32, Stroke)> {
 	fn walk(shape: &Shape, out: &mut Vec<(Rect, Color32, Stroke)>) {
 		match shape {
 			Shape::Vec(inner) => inner.iter().for_each(|s| walk(s, out)),

@@ -1,0 +1,107 @@
+//! activity-screen, checked on what a frame paints: the Activity filter card that holds keyboard
+//! focus shows the one-pixel accent outline every focused row uses, over its own border, and a
+//! lit card without focus keeps its lit border alone (audit-frontend-1795315864,
+//! audit-web-design-guidelines-1795327983).
+
+use eframe::egui::{self, Color32, Rect, Stroke};
+
+use super::AppState;
+use super::ui_activity_tests::{fleet, tab_to_all_card, with_reads};
+use super::ui_frame::tab;
+use super::ui_harness::{all_rects, frame, rect_with};
+use crate::theme::{ACCENT, ACCENT_BG, ACCENT_LINE, BG_PANEL, LINE, SIDEBAR_WIDTH};
+
+type Drawn = Vec<(Rect, Color32, Stroke)>;
+
+/// Every rectangle drawn in the right pane, with its fill and stroke.
+fn pane(shapes: &[egui::epaint::ClippedShape]) -> Drawn {
+	let all = all_rects(shapes);
+	all.into_iter()
+		.filter(|(r, _, _)| r.left() >= SIDEBAR_WIDTH)
+		.collect()
+}
+
+/// The unfilled one-pixel accent outlines in the right pane: where keyboard focus is drawn.
+fn rings(drawn: &Drawn) -> Vec<Rect> {
+	drawn
+		.iter()
+		.filter(|(_, f, s)| *f == Color32::TRANSPARENT && s.color == ACCENT.get() && s.width == 1.0)
+		.map(|(r, _, _)| *r)
+		.collect()
+}
+
+/// The unlit cards: panel fill under the resting one-pixel line, at the lit card's height.
+fn resting(drawn: &Drawn, card: Rect) -> Vec<Rect> {
+	drawn
+		.iter()
+		.filter(|(r, f, s)| {
+			*f == BG_PANEL.get()
+				&& s.color == LINE.get()
+				&& s.width == 1.0
+				&& (r.height() - card.height()).abs() < 0.5
+		})
+		.map(|(r, _, _)| *r)
+		.collect()
+}
+
+/// `a` and `b` are the same box to within the one-pixel stroke.
+fn near(a: Rect, b: Rect) -> bool {
+	(a.min - b.min).length() <= 1.0 && (a.max - b.max).length() <= 1.0
+}
+
+fn shown() -> (egui::Context, AppState) {
+	let ctx = egui::Context::default();
+	let mut state = fleet();
+	with_reads(&mut state);
+	state.activity.shown = true;
+	(ctx, state)
+}
+
+#[test]
+fn the_focused_activity_card_shows_the_accent_outline() {
+	let (ctx, mut state) = shown();
+	let before = pane(&frame(&ctx, &mut state, Vec::new()));
+	assert!(
+		rings(&before).is_empty(),
+		"no focus outline before Tab: {before:?}"
+	);
+	let lit = rect_with(&before, ACCENT_BG, ACCENT_LINE)
+		.unwrap_or_else(|| panic!("the All card is not drawn lit: {before:?}"));
+	assert_eq!(
+		resting(&before, lit).len(),
+		4,
+		"four unlit cards beside the lit one"
+	);
+
+	// Focus on the lit All card: the accent outline lies over its border, and it stays lit.
+	tab_to_all_card(&ctx, &mut state);
+	let focused = pane(&frame(&ctx, &mut state, Vec::new()));
+	let on_all = rings(&focused);
+	assert!(
+		on_all.len() == 1 && near(on_all[0], lit),
+		"one outline, on the All card {lit:?}: {on_all:?}"
+	);
+	assert_eq!(
+		rect_with(&focused, ACCENT_BG, ACCENT_LINE),
+		Some(lit),
+		"still lit under focus"
+	);
+
+	// Tab on: the outline moves to an unlit card, and the lit card keeps its lit border alone.
+	let moved = pane(&frame(&ctx, &mut state, tab()));
+	let next = rings(&moved);
+	assert_eq!(next.len(), 1, "one outline after Tab: {next:?}");
+	assert!(
+		!near(next[0], lit),
+		"the outline left the All card: {next:?}"
+	);
+	assert!(
+		resting(&moved, lit).iter().any(|card| near(*card, next[0])),
+		"the outline is on an unlit card: {next:?}"
+	);
+	assert_eq!(
+		rect_with(&moved, ACCENT_BG, ACCENT_LINE),
+		Some(lit),
+		"the lit card keeps its look"
+	);
+}
