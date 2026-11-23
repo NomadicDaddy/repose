@@ -15,7 +15,7 @@ use super::ui_activity_tests::{fleet, path_of, read_as, with_reads};
 use super::ui_frame::{run, screen_input};
 use super::ui_harness::{click, frame, key, text_at, texts};
 use super::{AppState, View};
-use crate::theme::{ACCENT, BG_PANEL};
+use crate::theme::{ACCENT, ACCENT_LINE, BG_PANEL};
 
 fn shown_fleet() -> AppState {
 	let mut state = fleet();
@@ -160,9 +160,15 @@ fn each_band_paints_its_cell_in_its_step() {
 	let mut state = fleet();
 	let now = now_secs();
 	let today = local_today(now, 0);
-	let bands = [(20, 1.0), (10, 0.75), (5, 0.5), (2, 0.25), (0, 0.0)];
+	let bands = [
+		(20, 1.0, 4),
+		(10, 0.75, 3),
+		(5, 0.5, 2),
+		(2, 0.25, 1),
+		(0, 0.0, 0),
+	];
 	let mut commits = Vec::new();
-	for (back, (count, _)) in bands.iter().enumerate() {
+	for (back, (count, _, _)) in bands.iter().enumerate() {
 		let time = now - back as i64 * 86_400;
 		let local_day = today - back as i64;
 		commits.extend(std::iter::repeat_n(CommitDay { time, local_day }, *count));
@@ -180,21 +186,40 @@ fn each_band_paints_its_cell_in_its_step() {
 	read_as(&mut state, "c", 0, 0);
 	state.activity.shown = true;
 	let step = |t: f32| BG_PANEL.get().lerp_to_gamma(ACCENT.get(), t);
-	for (back, (count, t)) in bands.iter().enumerate() {
+	for (back, (count, t, pips)) in bands.iter().enumerate() {
 		let when = day_label(DAYS - 1 - back, today).0;
 		// No band holds exactly one commit, so every name is plural.
 		let at = centre_of(&ctx, &mut state, &format!("a, {when}, {count} commits"));
 		let shapes = frame(&ctx, &mut state, Vec::new());
-		// The cell is the smallest filled rectangle under its centre.
-		let fill = shapes
+		let rects: Vec<_> = shapes
 			.iter()
 			.filter_map(|s| match &s.shape {
-				Shape::Rect(r) if r.rect.contains(at) => Some((r.rect.area(), r.fill)),
+				Shape::Rect(r) => Some(r),
 				_ => None,
 			})
-			.min_by(|a, b| a.0.total_cmp(&b.0))
-			.map(|(_, fill)| fill);
-		assert_eq!(fill, Some(step(*t)), "{count} commits on {when}");
+			.collect();
+		// The cell is the smallest ACCENT_LINE-outlined rectangle under its centre; its marks are
+		// the unoutlined squares inside it (audit-web-design-guidelines-1795327983).
+		let cell = rects
+			.iter()
+			.filter(|r| r.rect.contains(at) && r.stroke.color == ACCENT_LINE.get())
+			.min_by(|a, b| a.rect.area().total_cmp(&b.rect.area()));
+		assert_eq!(
+			cell.map(|r| r.fill),
+			Some(step(*t)),
+			"{count} commits on {when}"
+		);
+		let inside = |c: egui::Rect| {
+			let marks = rects
+				.iter()
+				.filter(|r| c.contains_rect(r.rect) && r.stroke.width == 0.0);
+			marks.count()
+		};
+		assert_eq!(
+			cell.map_or(0, |c| inside(c.rect)),
+			*pips,
+			"{count} commits show {pips} marks"
+		);
 	}
 }
 
@@ -254,29 +279,6 @@ fn a_truncated_read_is_shown_as_a_floor() {
 	find(&nodes, Role::Cell, &format!("b, {today}, 0 commits"));
 	let header = find(&nodes, Role::RowHeader, "a, ");
 	assert!(header.name.contains(&note), "{header:?}");
-}
-
-/// An empty grid is still one Tab stop, so it carries the sentence it paints as its name: with no
-/// repository listed, and with a filter no repository matches (audit-frontend-1795315864).
-#[test]
-fn an_empty_grid_is_named_by_the_sentence_it_paints() {
-	let ctx = egui::Context::default();
-	let mut state = AppState::new(repose_core::config::Config::default());
-	state.activity.shown = true;
-	let painted = texts(&frame(&ctx, &mut state, Vec::new()));
-	assert!(painted.iter().any(|t| t == "No repositories listed yet."));
-	let nodes = a11y_frame(&ctx, &mut state);
-	let grid = find(&nodes, Role::Grid, "No repositories");
-	assert_eq!(grid.name, "No repositories listed yet.");
-
-	let ctx = egui::Context::default();
-	let mut state = shown_fleet();
-	state.activity.filter = Some(Tile::Behind);
-	let painted = texts(&frame(&ctx, &mut state, Vec::new()));
-	assert!(painted.iter().any(|t| t == "No repository matches."));
-	let nodes = a11y_frame(&ctx, &mut state);
-	let grid = find(&nodes, Role::Grid, "No repository");
-	assert_eq!(grid.name, "No repository matches.");
 }
 
 // Local days from the first frame (remediation-20261116-activity-days-before-the-first-scan).

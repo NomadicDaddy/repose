@@ -17,6 +17,10 @@ All notable changes to repose are recorded here. The format follows
 - (v2.1.1) An empty Activity grid, with no repositories listed or a filter that matches none,
   now tells a screen reader what it shows ("No repositories listed yet." or "No repository
   matches.") and shows a focus ring when Tab lands on it, instead of being a silent, unmarked stop.
+- (v2.1.1) Activity's day cells no longer show their commit count by shade alone, which was too
+  close to tell apart. Each cell with commits carries one to four small marks, for 1–3, 4–7, 8–15
+  and 16 or more commits, in an ink that reads clearly on its shade, and every cell has a visible
+  outline.
 
 ### Security
 

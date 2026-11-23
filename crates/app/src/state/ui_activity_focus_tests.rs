@@ -1,14 +1,17 @@
 //! activity-screen, checked on what a frame paints: the Activity filter card that holds keyboard
 //! focus shows the one-pixel accent outline every focused row uses, over its own border, and a
 //! lit card without focus keeps its lit border alone (audit-frontend-1795315864,
-//! audit-web-design-guidelines-1795327983).
+//! audit-web-design-guidelines-1795327983); and an empty grid is named by the sentence it paints.
 
-use eframe::egui::{self, Color32, Rect, Stroke};
+use eframe::egui::{self, Color32, Rect, Role, Stroke};
+use repose_core::config::Config;
 
 use super::AppState;
+use super::activity::Tile;
+use super::ui_a11y_tests::{a11y_frame, find};
 use super::ui_activity_tests::{fleet, tab_to_all_card, with_reads};
 use super::ui_frame::tab;
-use super::ui_harness::{all_rects, frame, rect_with};
+use super::ui_harness::{all_rects, frame, rect_with, texts};
 use crate::theme::{ACCENT, ACCENT_BG, ACCENT_LINE, BG_PANEL, LINE, SIDEBAR_WIDTH};
 
 type Drawn = Vec<(Rect, Color32, Stroke)>;
@@ -104,4 +107,26 @@ fn the_focused_activity_card_shows_the_accent_outline() {
 		Some(lit),
 		"the lit card keeps its look"
 	);
+}
+
+/// An empty grid is still one Tab stop, so it carries the sentence it paints as its name: with no
+/// repository listed, and with a filter no repository matches (audit-frontend-1795315864).
+#[test]
+fn an_empty_grid_is_named_by_the_sentence_it_paints() {
+	let ctx = egui::Context::default();
+	let mut state = AppState::new(Config::default());
+	state.activity.shown = true;
+	let painted = texts(&frame(&ctx, &mut state, Vec::new()));
+	assert!(painted.iter().any(|t| t == "No repositories listed yet."));
+	let nodes = a11y_frame(&ctx, &mut state);
+	let grid = find(&nodes, Role::Grid, "No repositories");
+	assert_eq!(grid.name, "No repositories listed yet.");
+
+	let (ctx, mut state) = shown();
+	state.activity.filter = Some(Tile::Behind);
+	let painted = texts(&frame(&ctx, &mut state, Vec::new()));
+	assert!(painted.iter().any(|t| t == "No repository matches."));
+	let nodes = a11y_frame(&ctx, &mut state);
+	let grid = find(&nodes, Role::Grid, "No repository");
+	assert_eq!(grid.name, "No repository matches.");
 }

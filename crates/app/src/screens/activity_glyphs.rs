@@ -13,9 +13,10 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 use std::time::Duration;
 
-use eframe::egui::{Color32, FontFamily, FontId, Painter, Rect, Stroke, StrokeKind, Ui};
+use eframe::egui::{
+	Color32, FontFamily, FontId, Painter, Rect, Stroke, StrokeKind, Ui, pos2, vec2,
+};
 
-use super::activity_grid::step_colour;
 use crate::state::AppState;
 use crate::state::activity::{ActivityRead, GlyphPhase};
 use crate::theme::fonts::{GLYPH_FAMILY, add_glyph_font};
@@ -128,17 +129,21 @@ fn mix(a: u64, b: u64) -> u64 {
 
 /// One day cell at `rect`. Without glyphs it is the plain box in `fill`; with them the glyph
 /// stands alone, with no box behind it (Phillip #57200: boxed glyphs read as tiles), and the box,
-/// fill and outline together, fades in as the glyph fades out. `at` is the row's repository seed,
-/// its place in the grid, and the day's column.
+/// fill, outline and marks together, fades in as the glyph fades out. `at` is the row's repository
+/// seed, its place in the grid, and the day's column; `level` is the day's step once it is read.
+/// The outline is ACCENT_LINE, held at 3:1 on every pane fill in both themes, and the step is also
+/// shown as marks, so the count never rests on the fill alone (WCAG 1.4.11;
+/// audit-web-design-guidelines-1795327983).
 pub(super) fn paint_cell(
 	painter: &Painter,
 	rect: Rect,
 	glyphs: Option<&Glyphs>,
 	at: (u64, usize, usize),
 	fill: Color32,
+	level: Option<usize>,
 ) {
 	let shown = glyphs.map_or(1.0, |g| g.fade);
-	let outline = Stroke::new(1.0, LINE_SOFT.get().gamma_multiply(shown));
+	let outline = Stroke::new(1.0, ACCENT_LINE.get().gamma_multiply(shown));
 	painter.rect(
 		rect,
 		RADIUS,
@@ -149,6 +154,37 @@ pub(super) fn paint_cell(
 	if let Some(g) = glyphs {
 		g.glyph(painter, rect, at);
 	}
+	if let Some(level) = level {
+		pips(painter, rect, level, shown);
+	}
+}
+
+/// A step as marks: none for no commits, then one to four small squares stacked at the cell's
+/// centre for 1–3, 4–7, 8–15 and 16+ commits. Cells are taller than wide, so they stack.
+fn pips(painter: &Painter, rect: Rect, level: usize, shown: f32) {
+	let n = level.min(4);
+	if n == 0 {
+		return;
+	}
+	let side = (rect.width() * 0.4).clamp(2.0, 4.0);
+	let gap = side * 0.6;
+	let total = n as f32 * side + (n - 1) as f32 * gap;
+	let ink = pip_ink(level).get().gamma_multiply(shown);
+	let left = rect.center().x - side / 2.0;
+	for k in 0..n {
+		let top = rect.center().y - total / 2.0 + k as f32 * (side + gap);
+		painter.rect_filled(
+			Rect::from_min_size(pos2(left, top), vec2(side, side)),
+			0.0,
+			ink,
+		);
+	}
+}
+
+/// The marks' ink for a step: TEXT_BRIGHT on the three lightest fills, BG_APP on the two darkest,
+/// each at least 3:1 on its fill in both themes (pip_ink_reads_at_three_to_one).
+pub(super) fn pip_ink(level: usize) -> Colour {
+	if level <= 2 { TEXT_BRIGHT } else { BG_APP }
 }
 
 impl Glyphs {
@@ -181,10 +217,47 @@ impl Glyphs {
 	}
 }
 
+/// Five steps from the panel colour to the accent.
+pub(super) fn step_colour(step: usize) -> Color32 {
+	step_between(BG_PANEL.get(), ACCENT.get(), step)
+}
+
+/// The same five steps between any panel and accent: each theme's, for the contrast checks.
+pub(super) fn step_between(panel: Color32, accent: Color32, step: usize) -> Color32 {
+	let t = [0.0, 0.25, 0.5, 0.75, 1.0][step.min(4)];
+	panel.lerp_to_gamma(accent, t)
+}
+
 #[cfg(test)]
 mod tests {
-	use super::{FADE, next};
+	use super::{FADE, next, pip_ink, step_between};
 	use crate::state::activity::GlyphPhase::{Done, Fading, Falling, Waiting};
+	use crate::theme::contrast::contrast;
+	use crate::theme::{ACCENT, BG_PANEL};
+
+	/// Every marked step's ink reads at 3:1 on that step's fill, in both themes. Neighbouring fills
+	/// need not be 3:1 apart: the marks carry the step (audit-web-design-guidelines-1795327983).
+	#[test]
+	fn pip_ink_reads_at_three_to_one() {
+		for level in 1..=4 {
+			let ink = pip_ink(level);
+			for (theme, fill, ink) in [
+				(
+					"dark",
+					step_between(BG_PANEL.dark, ACCENT.dark, level),
+					ink.dark,
+				),
+				(
+					"light",
+					step_between(BG_PANEL.light, ACCENT.light, level),
+					ink.light,
+				),
+			] {
+				let ratio = contrast(ink, fill);
+				assert!(ratio >= 3.0, "{theme} ink on step {level} is {ratio:.2}:1");
+			}
+		}
+	}
 
 	/// Clauses 2 and 3: glyphs fall only while a row reads, fade from the moment the last row
 	/// lands, end after the fade, and never come back; with animations off there is no fade.

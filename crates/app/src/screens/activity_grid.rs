@@ -14,7 +14,7 @@ use repose_core::git::activity::MAX_WALK;
 use repose_core::model::RepoSummary;
 
 use super::activity::GridRow;
-use super::activity_glyphs::{Glyphs, paint_cell, seed};
+use super::activity_glyphs::{Glyphs, paint_cell, seed, step_colour};
 use super::{a11y, count_label, row};
 use crate::state::activity::{DAYS, day_label, step};
 use crate::state::{AppState, View};
@@ -163,10 +163,18 @@ pub(super) fn grid(
 				pos2(rect.left() + name_w + cell * d as f32 + 2.0, top + 6.0),
 				vec2(cell - 4.0, ROW_HEIGHT - 12.0),
 			);
-			let fill = r.counts.map_or(BG_PANEL.get(), |c| step_colour(step(c[d])));
+			let level = r.counts.map(|c| step(c[d]));
+			let fill = level.map_or(BG_PANEL.get(), step_colour);
 			// A failed row ends on plain boxes; every other row holds its glyphs until all land.
 			let at = (seed(&r.repo.path), i, d);
-			paint_cell(&painter, cell_rect, glyphs.filter(|_| !r.failed), at, fill);
+			paint_cell(
+				&painter,
+				cell_rect,
+				glyphs.filter(|_| !r.failed),
+				at,
+				fill,
+				level,
+			);
 			spot(ui, cell_rect, (i, Some(d)), Role::Cell);
 		}
 	}
@@ -270,12 +278,6 @@ fn badges(painter: &egui::Painter, repo: &RepoSummary, right: f32, cy: f32) {
 	if s.changed() > 0 {
 		row::pill(painter, right, cy, &s.changed().to_string(), WARN);
 	}
-}
-
-/// Five steps from the panel colour to the accent.
-pub(super) fn step_colour(step: usize) -> egui::Color32 {
-	let t = [0.0, 0.25, 0.5, 0.75, 1.0][step.min(4)];
-	BG_PANEL.get().lerp_to_gamma(ACCENT.get(), t)
 }
 
 /// The closing row for the repositories with no commit in the grid's days: activating it opens

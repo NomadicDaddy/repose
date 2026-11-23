@@ -9,7 +9,8 @@ use std::cmp::Reverse;
 use eframe::egui::{self, RichText, Role, Sense, Stroke, Ui};
 use repose_core::model::RepoSummary;
 
-use super::activity_grid::{grid, quiet_row, step_colour};
+use super::activity_glyphs::step_colour;
+use super::activity_grid::{grid, quiet_row};
 use super::{a11y, activity_glyphs};
 use crate::state::AppState;
 use crate::state::activity::{
