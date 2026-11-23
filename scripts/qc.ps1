@@ -50,8 +50,12 @@ Step 'gate cache self-test' { pwsh -NoProfile -File (Join-Path $PSScriptRoot 'ga
 # installed (audit-secret-handling-retention-1794018053), by the self-test smokestack delivers with
 # it (scripts/smokestack/check-leak-guard.sh, its cases and setup; it builds scratch repositories in
 # a temp folder and always names a fixture pattern file). It runs under Git's own bash, the one the
-# hooks use, found beside git: a bare `bash` can be WSL's. Never cached: it is quick, and its input
-# includes the machine's git.
+# hooks use, found beside git: a bare `bash` can be WSL's. It takes about 55 seconds, so it is cached
+# (audit-qc-pipeline-1795320111) on everything it runs: the delivered scripts/smokestack tree (the
+# self-test, its setup and cases, and the hooks its scratch repositories copy), the gate scripts, and
+# the installed Git's version. It sets its scratch repositories' own configuration, so global and
+# system Git configuration are not part of the key. A missing bash or a non-zero exit still fails.
+$gitVersion = "git $(git --version 2>&1)"
 $gitBash = $null
 $gitDir = Split-Path -Parent "$((Get-Command git -ErrorAction SilentlyContinue).Source)"
 while ($gitDir -and -not $gitBash) {
@@ -59,7 +63,7 @@ while ($gitDir -and -not $gitBash) {
         Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     $gitDir = Split-Path -Parent $gitDir
 }
-Step 'leak guard self-test' {
+CachedStep 'leak guard self-test' (@('scripts/smokestack') + $gateScripts) @($gitVersion) {
     if (-not $gitBash) { throw "no bash.exe beside git" }
     & $gitBash (Join-Path $PSScriptRoot 'smokestack\check-leak-guard.sh')
 }
@@ -71,7 +75,7 @@ CachedStep 'cargo clippy' $compileInputs $rustFacts { cargo clippy --locked --wo
 # git configuration: the tests' own fixture git calls set it aside (crates/core/tests/support),
 # but the code under test spawns git as the app does, with the developer's global and system
 # config, so a change to either is a miss. Only a hash of each enters the key, never the text.
-$gitFacts = @("git $(git --version 2>&1)")
+$gitFacts = @($gitVersion)
 foreach ($scope in @('global', 'system')) {
     $config = [System.Text.Encoding]::UTF8.GetBytes((@(git config "--$scope" --includes --list 2>$null) -join "`n"))
     $gitFacts += "git $scope config $([System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($config)))"

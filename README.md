@@ -47,8 +47,10 @@ changed; the GitHub releases are the published ones. The specification is in
   `QC_EXIT=<code>`.
 - The gate remembers passes, never failures, in `target/gate-cache`. A step that passed with
   exactly the same inputs prints `CACHED` with the time of that pass instead of running again.
-  This covers format, clippy, tests, the release build, the 300-line check, the notices check and
-  the startup and idle measurements. The inputs are the files under `crates`, the manifests, the
+  This covers the leak guard's self-test, format, clippy, tests, the release build, the 300-line
+  check, the notices check and the startup and idle measurements. The self-test's inputs are the
+  delivered `scripts/smokestack` folder, the gate scripts and the Git version. The other inputs are
+  the files under `crates`, the manifests, the
   lockfile, the tool configuration and the gate scripts, plus `assets/icon` for clippy, the tests
   and the release build, the three steps that compile the executable with its icon. They also include the Rust tool versions
   and the cargo environment variables, the Git version and a hash of the global and system Git
