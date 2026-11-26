@@ -38,6 +38,10 @@ All notable changes to repose are recorded here. The format follows
   gate's test step miss its cache on every run.
   The tests now name the provider in their own repositories, so GCM still refuses to prompt but
   saves nothing, and each test checks that no entry was saved for its port.
+- (v2.1.1) The gate's leak guard self-test passes when `qc.ps1` runs from a plain Windows
+  terminal, not only from a Git Bash session. It runs Git's own bash, which found no `dirname` and
+  failed the gate, because that terminal's PATH holds only Git's `cmd` folder. The step now puts
+  the bash's own folder first on PATH, and the gate's self-test checks that it does.
 - (v2.1.1) `rust-toolchain.toml` pins Rust 1.100.0 instead of "stable", so the local gate and
   GitHub's runner build, format and lint with the same release. The runner had moved to 1.100.0 on
   its own and failed 2.1.0's run. Two `let` chains are rewrapped by the newer rustfmt, and

@@ -129,6 +129,10 @@ foreach ($gate in 1, 2) {
         $line = $qc | Where-Object { $_ -like "CachedStep '$step' *" } | Select-Object -First 1
         Check "qc.ps1's $step step keys on the compile inputs" ($line -like "CachedStep '$step' `$compileInputs *")
     }
+    # Git's bash needs its own folder on PATH, or a plain Windows shell's gate fails the leak guard
+    # self-test with "dirname: command not found" (Phillip, 2026-11-26).
+    $prepends = @($qc | Where-Object { $_ -match '^\s*\$env:PATH = "\$\(Split-Path -Parent \$gitBash\);\$callerPath"' })
+    Check "qc.ps1's leak guard step puts Git's bash folder first on PATH" ($prepends.Count -eq 1)
 } finally {
     Remove-Item -LiteralPath $GateRoot -Recurse -Force -ErrorAction SilentlyContinue
 }

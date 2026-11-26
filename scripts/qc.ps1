@@ -70,8 +70,14 @@ if (-not $gitBash) {
     Step 'leak guard self-test' { throw "no bash.exe beside git" }
 } else {
     $bashFact = "bash $gitBash $((Get-FileHash -LiteralPath $gitBash -Algorithm SHA256).Hash)"
+    # Git's bash finds dirname, sed and its other tools through PATH, and a plain Windows shell's
+    # PATH carries only Git's cmd folder, so outside a Git Bash session the self-test failed with
+    # "dirname: command not found" (Phillip, 2026-11-26). The bash's own folder goes first on PATH
+    # for this step only, and the caller's PATH comes back however the step ends.
     CachedStep 'leak guard self-test' (@('scripts/smokestack') + $gateScripts) @($gitVersion, $bashFact) {
-        & $gitBash (Join-Path $PSScriptRoot 'smokestack\check-leak-guard.sh')
+        $callerPath = $env:PATH
+        $env:PATH = "$(Split-Path -Parent $gitBash);$callerPath"
+        try { & $gitBash (Join-Path $PSScriptRoot 'smokestack\check-leak-guard.sh') } finally { $env:PATH = $callerPath }
     }
 }
 CachedStep 'cargo fmt --check' $rustInputs $rustFacts { cargo fmt --all -- --check }
