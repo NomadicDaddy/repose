@@ -17,6 +17,7 @@ pub mod remote;
 pub mod status;
 mod tail;
 pub mod tree;
+mod verb;
 pub mod write;
 
 pub use commands::{Cancel, GitError, Verb, run};

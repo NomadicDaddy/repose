@@ -1,23 +1,24 @@
 //! The Activity screen's grid (activity-screen clauses 4, 6 and 7): one row per repository, its
-//! name then one cell per day in five steps from the panel colour to the accent, and a legend
-//! under it. The grid is one Tab stop: arrow keys move the focus between the row names and the
-//! cells (Home and End to a row's first and last day), and Enter or a click on a name or a cell
-//! opens that repository's History. Every name and cell is its own node in the accessibility tree,
-//! named as its tooltip reads (Roger 5Q-2 on 4051085), without adding a Tab stop.
+//! name then one cell per day in five steps from the panel colour to the accent (activity.rs
+//! draws the legend under it). The grid is one Tab stop: arrow keys move the focus between the row
+//! names and the cells (Home and End to a row's first and last day), and Enter or a click on a name
+//! or a cell opens that repository's History. Every name and cell is its own node in the
+//! accessibility tree, named as its tooltip reads (Roger 5Q-2 on 4051085), without adding a Tab
+//! stop. A row's second line, cell names, key moves and pills are in activity_grid_row.rs.
 
-use eframe::egui::text::{LayoutJob, TextWrapping};
 use eframe::egui::{
-	self, FontFamily, FontId, Key, Pos2, Rect, RichText, Role, Sense, Stroke, StrokeKind, Ui, pos2,
-	vec2,
+	self, FontFamily, FontId, Key, Rect, RichText, Role, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
 };
 use repose_core::git::activity::MAX_WALK;
-use repose_core::model::RepoSummary;
 
 use super::activity::GridRow;
 use super::activity_glyphs::{Glyphs, paint_cell, seed, step_colour};
-use super::{a11y, count_label, row};
+use super::activity_grid_row::{
+	badges, describe_cell, move_cell, note_line, open_history, truncated_note,
+};
+use super::{a11y, count_label};
+use crate::state::AppState;
 use crate::state::activity::{DAYS, day_label, step};
-use crate::state::{AppState, View};
 use crate::theme::*;
 
 const ROW_HEIGHT: f32 = 40.0;
@@ -187,96 +188,6 @@ pub(super) fn grid(
 		}
 	} else if focused && ui.input(|i| i.key_pressed(Key::Enter)) {
 		open_history(state, &rows[fr].repo);
-	}
-}
-
-/// A row's second line: its branch (clause 4), then, for a failed or cut read, why. The status is
-/// laid out first and its width kept, and the branch is cut with an ellipsis to the room left, so
-/// no branch is long enough to hide it (Roger 5Q-1 on 5c2b7f0 and 72644e1).
-fn note_line(
-	painter: &egui::Painter,
-	at: Pos2,
-	right: f32,
-	branch: &str,
-	status: Option<String>,
-	font: &FontId,
-) {
-	let colour = MUTED.get();
-	let status = status.map(|s| painter.layout_no_wrap(format!(" · {s}"), font.clone(), colour));
-	let room = right - at.x - status.as_ref().map_or(0.0, |g| g.size().x);
-	let mut job = LayoutJob::simple_singleline(branch.to_string(), font.clone(), colour);
-	job.wrap = TextWrapping::truncate_at_width(room.max(0.0));
-	let branch = painter.layout_job(job);
-	let after = at.x + branch.size().x;
-	painter.galley(pos2(at.x, at.y - branch.size().y / 2.0), branch, colour);
-	if let Some(status) = status {
-		painter.galley(pos2(after, at.y - status.size().y / 2.0), status, colour);
-	}
-}
-
-/// Why a row's counts may be low: its read stopped at the walk's bound (Roger 5Q-1 on 4431bdb).
-fn truncated_note() -> String {
-	format!("newest {MAX_WALK} commits only")
-}
-
-/// A cell's tooltip and accessible name: "ledger-api, Tue 4 Nov, 6 commits", or "at least 6
-/// commits" on a row whose read was cut short, since the true count can only be higher.
-fn describe_cell(r: &GridRow, when: &str, d: usize) -> String {
-	match r.counts {
-		Some(c) => {
-			let commits = count_label(c[d] as usize, "commit", "commits");
-			let floor = if r.truncated { "at least " } else { "" };
-			format!("{}, {when}, {floor}{commits}", r.repo.name)
-		}
-		None if r.failed => format!("{}, could not read", r.repo.name),
-		None => format!("{}, reading", r.repo.name),
-	}
-}
-
-/// Left from the first day reaches the row's name and Right from the name its first day; Home and
-/// End go to the first and last day.
-fn move_cell(ui: &Ui, state: &mut AppState, rows: usize) {
-	let (mut r, mut d) = state.activity.cell;
-	ui.input(|i| {
-		if i.key_pressed(Key::ArrowUp) {
-			r = r.saturating_sub(1);
-		}
-		if i.key_pressed(Key::ArrowDown) {
-			r += 1;
-		}
-		if i.key_pressed(Key::ArrowLeft) {
-			d = d.and_then(|d| d.checked_sub(1));
-		}
-		if i.key_pressed(Key::ArrowRight) {
-			d = Some(d.map_or(0, |d| (d + 1).min(DAYS - 1)));
-		}
-		if i.key_pressed(Key::Home) {
-			d = Some(0);
-		}
-		if i.key_pressed(Key::End) {
-			d = Some(DAYS - 1);
-		}
-	});
-	state.activity.cell = (r.min(rows - 1), d);
-}
-
-fn open_history(state: &mut AppState, repo: &RepoSummary) {
-	state.select(repo.path.clone());
-	state.view = View::History;
-}
-
-/// The change count and ahead/behind pills, right-aligned at `right`, as on the list rows.
-fn badges(painter: &egui::Painter, repo: &RepoSummary, right: f32, cy: f32) {
-	let Some(s) = &repo.status else { return };
-	let mut right = right;
-	if let Some(b) = s.behind.filter(|n| *n > 0) {
-		right = row::pill(painter, right, cy, &format!("↓{b}"), INFO) - 4.0;
-	}
-	if let Some(a) = s.ahead.filter(|n| *n > 0) {
-		right = row::pill(painter, right, cy, &format!("↑{a}"), ACCENT) - 4.0;
-	}
-	if s.changed() > 0 {
-		row::pill(painter, right, cy, &s.changed().to_string(), WARN);
 	}
 }
 

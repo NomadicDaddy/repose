@@ -42,6 +42,11 @@ All notable changes to repose are recorded here. The format follows
   GitHub's runner build, format and lint with the same release. The runner had moved to 1.100.0 on
   its own and failed 2.1.0's run. Two `let` chains are rewrapped by the newer rustfmt, and
   THIRD-PARTY-NOTICES.md is regenerated under the pin.
+- (v2.1.1) Nine source files that were within four lines of the gate's 300-line limit are split,
+  each now 280 lines or fewer, so the next edit to any of them doesn't fail the gate. Their code
+  moves unchanged into new files beside them: the Activity grid's row helpers, the row menu's
+  actions, the detail header's path and remotes lines, the Verb list, startup, the settings form,
+  the repository list's keys, and the merge and diff state tests. The app is unchanged.
 
 - The shared gate scripts under `scripts/smokestack/` are at smokestack 0.8.0. The delivery adds a
   pre-push hook and the aidd-history, force-push and screenshot guards beside the leak guard, and
