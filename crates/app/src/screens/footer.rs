@@ -3,7 +3,9 @@
 //! stamped by build.rs. The line is a link to repose's repository, as Summon's footer is to
 //! Summon's (footer-repository-link, Phillip via Steward #63334).
 
-use eframe::egui::{self, CursorIcon, Rect, Role, Sense, Stroke, Ui};
+use eframe::egui::{
+	self, CursorIcon, Event, Id, Key, PointerButton, Rect, Role, Sense, Stroke, Ui,
+};
 
 use super::a11y;
 use crate::platform::Zone;
@@ -94,16 +96,22 @@ pub fn link(root: &mut Ui, area: Rect) {
 	build_link(&mut ui, build_info(zone.as_ref()));
 }
 
+/// The build line's widget id, fixed so an assistive technology's Click can target it.
+pub fn link_id() -> Id {
+	Id::new("footer-build-link")
+}
+
 /// The build line as a link, styled the way Summon's is: muted at rest with no underline; on
 /// hover the brighter text colour, an underline and the pointing hand, with the destination as
-/// its tooltip. A click, or Enter or Space with it focused, hands [`REPOSITORY`] to the OS
-/// browser through the same call Open remote page uses, and does nothing else. Tab reaches it,
-/// its focus shows the accent outline every focused control uses, and a screen reader hears a
-/// link named by the line.
+/// its tooltip. A click, a screen reader's Click, or a fresh press of Enter or Space with it
+/// focused hands [`REPOSITORY`] to the OS browser through the same call Open remote page uses,
+/// and does nothing else. Tab reaches it, its focus shows the accent outline every focused control
+/// uses, and a screen reader hears a link named by the line.
 fn build_link(ui: &mut Ui, text: String) {
 	let font = egui::FontId::proportional(TEXT_SMALL);
 	let galley = ui.painter().layout_no_wrap(text.clone(), font, MUTED.get());
-	let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::click());
+	let (rect, _) = ui.allocate_exact_size(galley.size(), Sense::hover());
+	let response = ui.interact(rect, link_id(), Sense::click());
 	let colour = if response.hovered() {
 		TEXT.get()
 	} else {
@@ -124,7 +132,27 @@ fn build_link(ui: &mut Ui, text: String) {
 		);
 	}
 	a11y::control(&response, Role::Link, None, &text);
-	if response.on_hover_text(REPOSITORY).clicked() {
+	let response = response.on_hover_text(REPOSITORY);
+	// Not `clicked()`: egui 0.37 counts a key repeat as a fresh Enter or Space, so a held key
+	// would hand the page off again every repeat frame (Roger 5Q-1 on 06e73a8). One hand-off per
+	// press: the pointer's click, a screen reader's Click, or a press that is not a repeat.
+	let fresh_key = response.has_focus()
+		&& ui.input(|i| {
+			i.events.iter().any(|e| {
+				matches!(
+					e,
+					Event::Key {
+						key: Key::Enter | Key::Space,
+						pressed: true,
+						repeat: false,
+						..
+					}
+				)
+			})
+		});
+	let assistive =
+		ui.input(|i| i.has_accesskit_action_request(link_id(), egui::accesskit::Action::Click));
+	if response.clicked_by(PointerButton::Primary) || fresh_key || assistive {
 		ui.ctx().open_url(egui::OpenUrl::new_tab(REPOSITORY));
 	}
 }

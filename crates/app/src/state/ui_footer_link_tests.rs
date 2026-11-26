@@ -143,6 +143,37 @@ fn a_click_opens_exactly_the_repository_once() {
 	assert!(opened(&out).is_empty(), "nothing more after the click");
 }
 
+/// Tabs from a fresh frame until the build line holds focus, returning the Tab presses it took
+/// and the frame time reached.
+fn tab_to_line(ctx: &egui::Context, state: &mut AppState) -> (usize, f64) {
+	let text = line();
+	run(ctx, state, Vec::new(), 0.0);
+	let mut time = 0.0;
+	for presses in 1..=40 {
+		time += 0.1;
+		let (_, out) = run(ctx, state, tab(), time);
+		let focused = out.events.iter().any(|e| {
+			matches!(e, egui::output::OutputEvent::FocusGained(w)
+				if w.role == egui::Role::Link && w.label.as_deref() == Some(text.as_str()))
+		});
+		if focused {
+			return (presses, time);
+		}
+	}
+	panic!("Tab did not reach the build line in 40 presses");
+}
+
+/// One Event::Key for `k`, pressed or released, a repeat or not.
+fn key_event(k: Key, pressed: bool, repeat: bool) -> Event {
+	Event::Key {
+		key: k,
+		physical_key: None,
+		pressed,
+		repeat,
+		modifiers: egui::Modifiers::default(),
+	}
+}
+
 /// Tab reaches the build line after the panes, never first; with focus it shows the accent
 /// outline and is named a link, and Enter and Space each open the repository once.
 #[test]
@@ -150,23 +181,7 @@ fn tab_reaches_the_line_last_and_enter_or_space_opens_it() {
 	let mut state = AppState::new(Config::default());
 	let ctx = egui::Context::default();
 	let text = line();
-	run(&ctx, &mut state, Vec::new(), 0.0);
-	let mut time = 0.0;
-	let mut presses = 0;
-	let mut focused = false;
-	for _ in 0..40 {
-		time += 0.1;
-		presses += 1;
-		let (_, out) = run(&ctx, &mut state, tab(), time);
-		focused = out.events.iter().any(|e| {
-			matches!(e, egui::output::OutputEvent::FocusGained(w)
-				if w.role == egui::Role::Link && w.label.as_deref() == Some(text.as_str()))
-		});
-		if focused {
-			break;
-		}
-	}
-	assert!(focused, "Tab did not reach the build line in 40 presses");
+	let (presses, mut time) = tab_to_line(&ctx, &mut state);
 	assert!(presses > 1, "the build line is not the first stop");
 	time += 0.1;
 	let (shapes, _) = run(&ctx, &mut state, Vec::new(), time);
@@ -182,4 +197,54 @@ fn tab_reaches_the_line_last_and_enter_or_space_opens_it() {
 		let (_, out) = run(&ctx, &mut state, key(k), time + t);
 		assert_eq!(opened(&out), [REPOSITORY], "{k:?} on the focused line");
 	}
+}
+
+/// Roger 5Q-1 on 06e73a8: egui counts a key repeat as a press, so a held Enter or Space must not
+/// hand the page off again on each repeat frame. One press, one hand-off.
+#[test]
+fn holding_enter_or_space_opens_the_repository_once() {
+	let mut state = AppState::new(Config::default());
+	let ctx = egui::Context::default();
+	let (_, mut time) = tab_to_line(&ctx, &mut state);
+	for k in [Key::Enter, Key::Space] {
+		time += 0.1;
+		let (_, out) = run(&ctx, &mut state, vec![key_event(k, true, false)], time);
+		assert_eq!(opened(&out), [REPOSITORY], "{k:?} pressed opens once");
+		for _ in 0..5 {
+			time += 0.05;
+			let (_, out) = run(&ctx, &mut state, vec![key_event(k, true, true)], time);
+			assert!(
+				opened(&out).is_empty(),
+				"{k:?} held: a repeat opens nothing"
+			);
+		}
+		time += 0.1;
+		let (_, out) = run(&ctx, &mut state, vec![key_event(k, false, false)], time);
+		assert!(opened(&out).is_empty(), "{k:?} released opens nothing");
+	}
+}
+
+/// A screen reader's Click on the link opens the repository once, with no keyboard focus needed.
+#[test]
+fn a_screen_reader_click_opens_the_repository_once() {
+	use egui::accesskit::{Action, ActionRequest, TreeId};
+
+	let mut state = AppState::new(Config::default());
+	let ctx = egui::Context::default();
+	run(&ctx, &mut state, Vec::new(), 0.0);
+	let request = ActionRequest {
+		action: Action::Click,
+		target_tree: TreeId::ROOT,
+		target_node: footer::link_id().accesskit_id(),
+		data: None,
+	};
+	let (_, out) = run(
+		&ctx,
+		&mut state,
+		vec![Event::AccessKitActionRequest(request)],
+		0.5,
+	);
+	assert_eq!(opened(&out), [REPOSITORY], "one Click, one page");
+	let (_, out) = run(&ctx, &mut state, Vec::new(), 1.0);
+	assert!(opened(&out).is_empty(), "nothing more after it");
 }
