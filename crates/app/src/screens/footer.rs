@@ -98,7 +98,7 @@ pub fn link(root: &mut Ui, area: Rect) {
 
 /// The build line's widget id, fixed so an assistive technology's Click can target it.
 pub fn link_id() -> Id {
-	Id::new("footer-build-link")
+	Id::NULL.with("footer-build-link")
 }
 
 /// The build line as a link, styled the way Summon's is: muted at rest with no underline; on

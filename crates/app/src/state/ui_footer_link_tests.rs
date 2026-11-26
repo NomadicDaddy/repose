@@ -136,7 +136,8 @@ fn a_click_opens_exactly_the_repository_once() {
 	let ctx = egui::Context::default();
 	let (shapes, out) = run(&ctx, &mut state, Vec::new(), 0.0);
 	assert!(opened(&out).is_empty(), "nothing opens unasked");
-	let at: Pos2 = text_at(&shapes, &line()).expect("build line");
+	let at: Pos2 = text_at(&shapes, &line())
+		.unwrap_or_else(|| panic!("no build line in {:?}", texts(&shapes)));
 	let (_, out) = run(&ctx, &mut state, click(at), 0.5);
 	assert_eq!(opened(&out), [REPOSITORY], "one click, one page");
 	let (_, out) = run(&ctx, &mut state, Vec::new(), 1.0);
@@ -185,7 +186,8 @@ fn tab_reaches_the_line_last_and_enter_or_space_opens_it() {
 	assert!(presses > 1, "the build line is not the first stop");
 	time += 0.1;
 	let (shapes, _) = run(&ctx, &mut state, Vec::new(), time);
-	let (rect, _) = painted(&shapes, &text).expect("build line");
+	let (rect, _) =
+		painted(&shapes, &text).unwrap_or_else(|| panic!("no build line in {:?}", texts(&shapes)));
 	let accent = ACCENT.get();
 	assert!(
 		all_rects(&shapes)
