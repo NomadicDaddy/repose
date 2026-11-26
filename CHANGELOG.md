@@ -51,8 +51,9 @@ All notable changes to repose are recorded here. The format follows
 - The shared gate scripts under `scripts/smokestack/` are at smokestack 0.8.0. The delivery adds a
   pre-push hook and the aidd-history, force-push and screenshot guards beside the leak guard, and
   updates the leak guard's self-test.
-- The leak guard and its self-test are at smokestack 1.0.6. Its private tier now warns about a
-  private name instead of refusing the commit, through the new `leak-guard-private.sh`.
+- The leak guard and its self-test are at smokestack 1.0.7. Its private tier now warns about a
+  private name instead of refusing the commit, through the new `leak-guard-private.sh` (1.0.6),
+  and it runs under bash 3.2, which macOS ships, without stopping on an empty pattern list (1.0.7).
 - (v2.1.1) Three of 2.1.0's known gate gaps are closed:
   - Clippy, the tests and the release build run with `--locked`, so a lockfile that doesn't match
     the manifests fails the gate instead of being rewritten.
