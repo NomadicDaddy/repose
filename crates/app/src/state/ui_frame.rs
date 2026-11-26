@@ -1,5 +1,6 @@
 //! The one frame every UI test draws through the real screens (audit-hygiene-1794007485): the
-//! left list, then the right pane, with the theme tokens set first as main.rs does. A test that
+//! bottom row's frame, the left list, the right pane, then the bottom row's link, with the theme
+//! tokens set first, as main.rs does. A test that
 //! needs more than the painted shapes (the AccessKit tree, the platform's commands, the window's
 //! commands) takes the whole output from [`run`], and a test that sets the input's time or a
 //! window event builds it from [`screen_input`]. Nothing else in the tests composes a frame. The
@@ -11,7 +12,7 @@ use eframe::egui::{self, Event, MouseWheelUnit, Pos2, Rect, vec2};
 use super::AppState;
 use super::ui_harness::{Headless, SCREEN};
 use crate::platform::Platform;
-use crate::screens::{detail, repo_list};
+use crate::screens::{detail, footer, repo_list};
 
 /// The input of one frame at the tests' screen size, carrying `events`.
 pub(super) fn screen_input(events: Vec<Event>) -> egui::RawInput {
@@ -31,8 +32,10 @@ pub(super) fn run_on(
 ) -> egui::FullOutput {
 	let mut out = ctx.run_ui(input, |root| {
 		crate::theme::begin_frame(root.ctx());
+		let bottom = footer::show(root);
 		repo_list::show(root, state, platform);
 		detail::show(root, state, platform);
+		footer::link(root, bottom);
 	});
 	// No renderer takes the font texture here; epaint insists the deltas are cleared, not dropped.
 	out.textures_delta.clear();

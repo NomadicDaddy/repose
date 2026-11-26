@@ -98,10 +98,12 @@ impl eframe::App for App {
 		}
 		self.state.pump(&ctx);
 		self.state.tick(&ctx);
-		// The bottom row goes first so it spans the window under both panes.
-		screens::footer::show(root);
+		// The bottom row goes first so it spans the window under both panes; its link is drawn
+		// last, so Tab reaches it after the panes.
+		let footer = screens::footer::show(root);
 		screens::repo_list::show(root, &mut self.state, self.platform.as_ref());
 		screens::detail::show(root, &mut self.state, self.platform.as_ref());
+		screens::footer::link(root, footer);
 		self.tray.sync(&ctx, &mut self.state);
 		if let Some(single) = &self.single {
 			single.drain(&ctx, &mut self.state);

@@ -1,13 +1,19 @@
 //! The bottom row: build information at the right, in the same form as Summon's status bar
 //! (Phillip #31631, #56423). The version is the crate's; the commit, build id and build time are
-//! stamped by build.rs.
+//! stamped by build.rs. The line is a link to repose's repository, as Summon's footer is to
+//! Summon's (footer-repository-link, Phillip via Steward #63334).
 
-use eframe::egui::{self, RichText, Ui};
+use eframe::egui::{self, CursorIcon, Rect, Role, Sense, Stroke, Ui};
 
+use super::a11y;
 use crate::platform::Zone;
 use crate::theme::*;
 
 pub const FOOTER_HEIGHT: f32 = 22.0;
+
+/// The page the build line opens. A constant: never read from a repository, the config or the
+/// build, so the line can only ever hand this one address to the browser (assertion A1).
+pub const REPOSITORY: &str = "https://github.com/NomadicDaddy/repose";
 
 /// `repose v1.9.1 cb72b8a · build 3f2a9c01de · 2026-11-17 12:21:04 CST`. A build outside a
 /// checkout reads `unknown` for the commit, and one with uncommitted tracked changes carries
@@ -60,8 +66,10 @@ fn civil(secs: i64) -> String {
 	format!("{y:04}-{mo:02}-{d:02} {h:02}:{m:02}:{s:02}")
 }
 
-pub fn show(root: &mut Ui) {
-	let zone = crate::platform::cached_zone();
+/// The bottom row's frame, drawn first so it spans the window under both panes. It returns the
+/// rect its content goes in; [`link`] fills it after the panes, so Tab reaches the build line
+/// last, after everything above it, rather than first.
+pub fn show(root: &mut Ui) -> Rect {
 	egui::Panel::bottom("footer")
 		.exact_size(FOOTER_HEIGHT)
 		.resizable(false)
@@ -71,12 +79,54 @@ pub fn show(root: &mut Ui) {
 				.stroke(egui::Stroke::new(1.0, LINE_SOFT))
 				.inner_margin(egui::Margin::symmetric(10, 0)),
 		)
-		.show(root, |ui| {
-			ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-				let text = build_info(zone.as_ref());
-				ui.label(RichText::new(text).size(TEXT_SMALL).color(MUTED));
-			});
-		});
+		.show(root, |ui| ui.max_rect())
+		.inner
+}
+
+/// The build line, at the right of the row [`show`] reserved.
+pub fn link(root: &mut Ui, area: Rect) {
+	let zone = crate::platform::cached_zone();
+	let mut ui = root.new_child(
+		egui::UiBuilder::new()
+			.max_rect(area)
+			.layout(egui::Layout::right_to_left(egui::Align::Center)),
+	);
+	build_link(&mut ui, build_info(zone.as_ref()));
+}
+
+/// The build line as a link, styled the way Summon's is: muted at rest with no underline; on
+/// hover the brighter text colour, an underline and the pointing hand, with the destination as
+/// its tooltip. A click, or Enter or Space with it focused, hands [`REPOSITORY`] to the OS
+/// browser through the same call Open remote page uses, and does nothing else. Tab reaches it,
+/// its focus shows the accent outline every focused control uses, and a screen reader hears a
+/// link named by the line.
+fn build_link(ui: &mut Ui, text: String) {
+	let font = egui::FontId::proportional(TEXT_SMALL);
+	let galley = ui.painter().layout_no_wrap(text.clone(), font, MUTED.get());
+	let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::click());
+	let colour = if response.hovered() {
+		TEXT.get()
+	} else {
+		MUTED.get()
+	};
+	let painter = ui.painter();
+	painter.galley_with_override_text_color(rect.min, galley, colour);
+	if response.hovered() {
+		painter.hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, colour));
+		ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+	}
+	if response.has_focus() {
+		painter.rect_stroke(
+			rect.expand(2.0),
+			RADIUS,
+			Stroke::new(1.0, ACCENT.get()),
+			egui::StrokeKind::Inside,
+		);
+	}
+	a11y::control(&response, Role::Link, None, &text);
+	if response.on_hover_text(REPOSITORY).clicked() {
+		ui.ctx().open_url(egui::OpenUrl::new_tab(REPOSITORY));
+	}
 }
 
 #[cfg(test)]

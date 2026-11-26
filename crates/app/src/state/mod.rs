@@ -62,6 +62,8 @@ mod ui_filter_tests;
 #[cfg(test)]
 mod ui_focus_tests;
 #[cfg(test)]
+mod ui_footer_link_tests;
+#[cfg(test)]
 mod ui_frame;
 #[cfg(test)]
 mod ui_harness;
