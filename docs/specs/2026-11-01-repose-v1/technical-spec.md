@@ -270,8 +270,10 @@ pixels. Phillip chooses from the screenshots and numbers; `decisions.md` records
 
 ## Quality gate
 
-`scripts/qc.ps1`: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
-`cargo test --workspace`, `cargo audit` (through `scripts/audit.ps1`), `cargo build --release`,
+`scripts/qc.ps1` starts with the gate-cache and leak-guard self-tests. It then runs
+`cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`,
+`cargo test --locked --workspace --no-fail-fast`, `cargo audit` (through `scripts/audit.ps1`),
+`cargo build --locked --workspace --release`,
 staging the release files in `target/dist` (`scripts/stage-release.ps1`), a 300 physical-line file check (blank lines count)
 over `crates/**/*.rs`, the third-party notices check (`scripts/third-party-notices.ps1 -Check`),
 then the measurements: the executable size and, unless `-SkipMeasure` is given, the median of
@@ -283,11 +285,14 @@ exists, the gate refreshes that copy from `target/dist`, but only for a clean tr
 otherwise it prints why the copy was kept. That refresh never changes the exit code either.
 
 The gate caches passes only, never failures (`scripts/gate-cache.ps1`, records in
-`target/gate-cache`). The format, clippy, test, release-build, file-length and notices steps
-are skipped as `CACHED` when the key of their complete inputs matches an earlier pass. That key
+`target/gate-cache`). The leak-guard self-test, format, clippy, test, release-build, file-length
+and notices steps are skipped as `CACHED` when their inputs match an earlier pass. Each key
 covers each input file's path and SHA-256, plus the tool versions and cargo environment, the Git
 version and the SHA-256 of the global and system git config for the tests (a hash only, never the
 config text), and the licence inputs and standard-library notice hash for the notices.
+The clippy, test and release-build keys include `assets/icon`. The leak-guard self-test key
+includes the delivered scripts and the installed Git version and Bash launcher. The gate checks
+for that launcher before looking in the cache.
 The release build's key also carries `git rev-parse HEAD` and the dirty bit `build.rs` stamps
 (tracked files differing from the commit), so a commit of the same bytes rebuilds and the
 executable names its own commit. A cached release build also requires the executable it
