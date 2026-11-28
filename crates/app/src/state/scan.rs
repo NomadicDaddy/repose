@@ -83,7 +83,7 @@ const OFFSET_WAIT: Duration = Duration::from_secs(1);
 /// Walks the roots, sends the rows, then reads every status through eight workers. The clock
 /// offset is read beside the walk (about 60 ms against the walk's hundreds) and sent before the
 /// rows, so Activity never counts days from UTC once it has rows to count
-/// (remediation-20261116-activity-days-before-the-first-scan).
+/// (activity-screen clauses 14 to 16).
 pub fn start(generation: u64, config: Config, tx: Sender<Msg>, ctx: egui::Context) {
 	std::thread::spawn(move || {
 		let (offset_tx, offset_rx) = channel();
@@ -135,8 +135,8 @@ mod tests {
 	use super::start;
 	use crate::state::{AppState, Msg};
 
-	/// remediation-20261116-activity-days-before-the-first-scan clause 1: a scan sends the clock
-	/// offset before its rows, so the offset is in the state before Activity has a row to count.
+	/// activity-screen clause 14: a scan sends the clock offset before its rows, so the offset is
+	/// in the state before Activity has a row to count.
 	#[test]
 	fn a_scan_sends_the_offset_before_its_rows() {
 		let (tx, rx) = channel();

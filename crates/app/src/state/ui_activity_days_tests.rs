@@ -1,5 +1,5 @@
 //! Activity's days are local from the first frame
-//! (remediation-20261116-activity-days-before-the-first-scan), driven through the real frame and
+//! (activity-screen clauses 14 to 16), driven through the real frame and
 //! read back from the AccessKit tree. While the scan runs and the offset is unknown, no cell names
 //! a day; once the offset is in, still mid-scan, a commit made today local time sits under the
 //! local today, a date the UTC clock has already left; and a failed offset read settles on UTC

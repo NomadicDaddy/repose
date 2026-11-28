@@ -80,7 +80,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 	ui.add_space(12.0);
 	// Days count from the local date only once the offset is known. It is read beside the scan's
 	// walk and lands before the rows; if that read failed, the scan's end settles on UTC, as the
-	// clocks do (remediation-20261116-activity-days-before-the-first-scan).
+	// clocks do (activity-screen clauses 14 to 16).
 	let known = state.utc_offset.is_some() || !state.scanning;
 	let today = known.then(|| local_today(now, state.utc_offset.unwrap_or(0)));
 	let (mut drawn, quiet) = rows(state, now, today);
