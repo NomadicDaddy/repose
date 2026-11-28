@@ -4,8 +4,9 @@ repose is a Rust desktop application that shows many Git repositories at once: a
 with branch and state, the selected repository's working-tree changes, its linear commit history,
 read-only diffs and files, and staging and committing. It drives the installed `git` executable. Its
 Git network operations are Fetch, Pull and Push, each only when the user chooses it. Check
-visibility asks GitHub through the installed `gh`, and Suggest message sends staged changes to
-the installed Claude Code. Open remote page hands a remote URL to the browser on request. The
+visibility asks GitHub through the installed `gh`. Suggest message sends the staged diff, plus the
+recent commit subjects when style hints are on, to the installed Claude Code, which sends it to
+Anthropic under its own sign-in. Open remote page hands a remote URL to the browser on request. The
 blueprint lives in `.aidd/` and `docs/specs/2026-11-01-repose-v1/`.
 
 ## Glossary
