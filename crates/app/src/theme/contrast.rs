@@ -120,8 +120,8 @@ mod tests {
 			for span in line {
 				for (name, bg) in SPAN_BACKGROUNDS {
 					for (theme, fg, bg) in [
-						("dark", span.color.dark, bg.dark),
-						("light", span.color.light, bg.light),
+						("dark", span.colour.dark, bg.dark),
+						("light", span.colour.light, bg.light),
 					] {
 						let ratio = contrast(fg, bg);
 						assert!(ratio >= AA, "{theme} {fg:?} on {name} is {ratio:.2}:1");
@@ -133,8 +133,8 @@ mod tests {
 		assert!(checked >= 8, "the fixture produced real spans ({checked})");
 		// Recognition is unchanged: the comment and the keyword still get different colours, in
 		// each theme.
-		let comment = spans[0].first().map(|s| s.color);
-		let keyword = spans[2].first().map(|s| s.color);
+		let comment = spans[0].first().map(|s| s.colour);
+		let keyword = spans[2].first().map(|s| s.colour);
 		assert!(comment.is_some() && keyword.is_some());
 		assert!(comment.map(|c| c.dark) != keyword.map(|c| c.dark));
 		assert!(comment.map(|c| c.light) != keyword.map(|c| c.light));

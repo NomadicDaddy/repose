@@ -226,7 +226,7 @@ fn marked_job(text: &str, marks: &[Range<usize>], mark_bg: Color32, spans: &[Spa
 		let color = spans
 			.get(si)
 			.filter(|s| s.range.start <= a && b <= s.range.end)
-			.map_or(TEXT.get(), |s| s.color.get());
+			.map_or(TEXT.get(), |s| s.colour.get());
 		let shown = text[a..b].replace('\r', "␍");
 		job.append(
 			&shown,
@@ -265,7 +265,7 @@ mod tests {
 			let word = format!("w{i} ");
 			spans.push(Span {
 				range: pos..pos + 2,
-				color: crate::theme::INFO,
+				colour: crate::theme::INFO,
 			});
 			pos += word.len();
 		}

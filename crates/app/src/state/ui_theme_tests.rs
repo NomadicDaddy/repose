@@ -65,7 +65,7 @@ fn first_span(state: &AppState) -> Option<Colour> {
 		.flatten()
 		.flatten()
 		.next()
-		.map(|s| s.color)
+		.map(|s| s.colour)
 }
 
 #[test]
