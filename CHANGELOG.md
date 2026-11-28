@@ -6,6 +6,12 @@ All notable changes to repose are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- (v2.1.1) The installer's publisher link, shown for repose in Settings > Apps, opens repose's
+  page at https://beazley.org/projects/repose/, which links on to the repository. The support
+  link still opens the repository's issues.
+
 ### Fixed
 
 - (v2.1.1) In the dark theme, the D and C letters of deleted and conflicted files are readable on
