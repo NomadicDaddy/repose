@@ -8,8 +8,8 @@ All notable changes to repose are recorded here. The format follows
 
 ### Added
 
-- (v2.1.1) The build line at the bottom right of the window is a link to repose's repository,
-  https://github.com/NomadicDaddy/repose, as Summon's is to Summon's. It looks as before until
+- (v2.1.1) The build line at the bottom right of the window is a link to repose's project page,
+  https://beazley.org/projects/repose/, which links on to the repository. It looks as before until
   the pointer is over it, then brightens and underlines, with the address as its tooltip. A click,
   or Enter or Space once Tab reaches it, opens that page in your browser. Tab reaches it after
   everything above it. The address is fixed in repose, never read from a repository or settings.

@@ -1,7 +1,8 @@
 //! The bottom row: build information at the right, in the same form as Summon's status bar
 //! (Phillip #31631, #56423). The version is the crate's; the commit, build id and build time are
-//! stamped by build.rs. The line is a link to repose's repository, as Summon's footer is to
-//! Summon's (footer-repository-link, Phillip via Steward #63334).
+//! stamped by build.rs. The line links back to the project, as Summon's footer does
+//! (footer-repository-link, Phillip via Steward #63334): to repose's page on beazley.org, which
+//! links on to the repository (Phillip #72950).
 
 use eframe::egui::{
 	self, CursorIcon, Event, Id, Key, PointerButton, Rect, Role, Sense, Stroke, Ui,
@@ -15,7 +16,7 @@ pub const FOOTER_HEIGHT: f32 = 22.0;
 
 /// The page the build line opens. A constant: never read from a repository, the config or the
 /// build, so the line can only ever hand this one address to the browser (assertion A1).
-pub const REPOSITORY: &str = "https://github.com/NomadicDaddy/repose";
+pub const PROJECT_PAGE: &str = "https://beazley.org/projects/repose/";
 
 /// `repose v1.9.1 cb72b8a · build 3f2a9c01de · 2026-11-17 12:21:04 CST`. A build outside a
 /// checkout reads `unknown` for the commit, and one with uncommitted tracked changes carries
@@ -104,7 +105,7 @@ pub fn link_id() -> Id {
 /// The build line as a link, styled the way Summon's is: muted at rest with no underline; on
 /// hover the brighter text colour, an underline and the pointing hand, with the destination as
 /// its tooltip. A click, a screen reader's Click, or a fresh press of Enter or Space with it
-/// focused hands [`REPOSITORY`] to the OS browser through the same call Open remote page uses,
+/// focused hands [`PROJECT_PAGE`] to the OS browser through the same call Open remote page uses,
 /// and does nothing else. Tab reaches it, its focus shows the accent outline every focused control
 /// uses, and a screen reader hears a link named by the line.
 fn build_link(ui: &mut Ui, text: String) {
@@ -132,7 +133,7 @@ fn build_link(ui: &mut Ui, text: String) {
 		);
 	}
 	a11y::control(&response, Role::Link, None, &text);
-	let response = response.on_hover_text(REPOSITORY);
+	let response = response.on_hover_text(PROJECT_PAGE);
 	// Not `clicked()`: egui 0.37 counts a key repeat as a fresh Enter or Space, so a held key
 	// would hand the page off again every repeat frame (Roger 5Q-1 on 06e73a8). One hand-off per
 	// press: the pointer's click, a screen reader's Click, or a press that is not a repeat.
@@ -153,7 +154,7 @@ fn build_link(ui: &mut Ui, text: String) {
 	let assistive =
 		ui.input(|i| i.has_accesskit_action_request(link_id(), egui::accesskit::Action::Click));
 	if response.clicked_by(PointerButton::Primary) || fresh_key || assistive {
-		ui.ctx().open_url(egui::OpenUrl::new_tab(REPOSITORY));
+		ui.ctx().open_url(egui::OpenUrl::new_tab(PROJECT_PAGE));
 	}
 }
 

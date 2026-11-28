@@ -1,8 +1,9 @@
-//! footer-repository-link: the footer's build line opens repose's repository in the browser, as
-//! Summon's footer opens Summon's. Its text and place are unchanged; it is muted at rest with no
-//! underline and takes the brighter text colour, an underline and the pointing hand on hover, with
-//! the destination as its tooltip; a click, Enter or Space opens exactly the one constant page;
-//! Tab reaches it after the panes, shows the accent outline and names it a link.
+//! footer-repository-link: the footer's build line opens repose's project page in the browser,
+//! which links on to the repository (Phillip #72950). Its text and place are unchanged; it is
+//! muted at rest with no underline and takes the brighter text colour, an underline and the
+//! pointing hand on hover, with the destination as its tooltip; a click, Enter or Space opens
+//! exactly the one constant page; Tab reaches it after the panes, shows the accent outline and
+//! names it a link.
 
 use eframe::egui::epaint::{ClippedShape, Shape};
 use eframe::egui::{self, CursorIcon, Event, Key, OutputCommand, Pos2, Rect};
@@ -11,7 +12,7 @@ use repose_core::config::Config;
 use super::AppState;
 use super::ui_frame::{self, screen_input};
 use super::ui_harness::{SCREEN, all_rects, click, key, tab, text_at, texts};
-use crate::screens::footer::{self, FOOTER_HEIGHT, REPOSITORY};
+use crate::screens::footer::{self, FOOTER_HEIGHT, PROJECT_PAGE};
 use crate::theme::{ACCENT, MUTED, TEXT};
 
 fn line() -> String {
@@ -116,7 +117,7 @@ fn the_line_keeps_its_text_and_place_and_reads_as_a_link_on_hover() {
 		};
 		let (shapes, out) = run(&ctx, &mut state, events, f64::from(i) * 0.1);
 		hand |= out.cursor_icon == CursorIcon::PointingHand;
-		tip |= text_at(&shapes, REPOSITORY).is_some();
+		tip |= text_at(&shapes, PROJECT_PAGE).is_some();
 		if hovered.is_none() {
 			hovered = painted(&shapes, &text).map(|(r, c)| (c, underlines(&shapes, r)));
 		}
@@ -127,11 +128,11 @@ fn the_line_keeps_its_text_and_place_and_reads_as_a_link_on_hover() {
 		"hover takes the brighter text colour and one underline"
 	);
 	assert!(hand, "the pointing hand shows over the line");
-	assert!(tip, "the tooltip names {REPOSITORY}");
+	assert!(tip, "the tooltip names {PROJECT_PAGE}");
 }
 
 #[test]
-fn a_click_opens_exactly_the_repository_once() {
+fn a_click_opens_exactly_the_project_page_once() {
 	let mut state = AppState::new(Config::default());
 	let ctx = egui::Context::default();
 	let (shapes, out) = run(&ctx, &mut state, Vec::new(), 0.0);
@@ -139,7 +140,7 @@ fn a_click_opens_exactly_the_repository_once() {
 	let at: Pos2 = text_at(&shapes, &line())
 		.unwrap_or_else(|| panic!("no build line in {:?}", texts(&shapes)));
 	let (_, out) = run(&ctx, &mut state, click(at), 0.5);
-	assert_eq!(opened(&out), [REPOSITORY], "one click, one page");
+	assert_eq!(opened(&out), [PROJECT_PAGE], "one click, one page");
 	let (_, out) = run(&ctx, &mut state, Vec::new(), 1.0);
 	assert!(opened(&out).is_empty(), "nothing more after the click");
 }
@@ -176,7 +177,7 @@ fn key_event(k: Key, pressed: bool, repeat: bool) -> Event {
 }
 
 /// Tab reaches the build line after the panes, never first; with focus it shows the accent
-/// outline and is named a link, and Enter and Space each open the repository once.
+/// outline and is named a link, and Enter and Space each open the project page once.
 #[test]
 fn tab_reaches_the_line_last_and_enter_or_space_opens_it() {
 	let mut state = AppState::new(Config::default());
@@ -197,21 +198,21 @@ fn tab_reaches_the_line_last_and_enter_or_space_opens_it() {
 	);
 	for (k, t) in [(Key::Enter, 0.1), (Key::Space, 0.2)] {
 		let (_, out) = run(&ctx, &mut state, key(k), time + t);
-		assert_eq!(opened(&out), [REPOSITORY], "{k:?} on the focused line");
+		assert_eq!(opened(&out), [PROJECT_PAGE], "{k:?} on the focused line");
 	}
 }
 
 /// Roger 5Q-1 on 06e73a8: egui counts a key repeat as a press, so a held Enter or Space must not
 /// hand the page off again on each repeat frame. One press, one hand-off.
 #[test]
-fn holding_enter_or_space_opens_the_repository_once() {
+fn holding_enter_or_space_opens_the_project_page_once() {
 	let mut state = AppState::new(Config::default());
 	let ctx = egui::Context::default();
 	let (_, mut time) = tab_to_line(&ctx, &mut state);
 	for k in [Key::Enter, Key::Space] {
 		time += 0.1;
 		let (_, out) = run(&ctx, &mut state, vec![key_event(k, true, false)], time);
-		assert_eq!(opened(&out), [REPOSITORY], "{k:?} pressed opens once");
+		assert_eq!(opened(&out), [PROJECT_PAGE], "{k:?} pressed opens once");
 		for _ in 0..5 {
 			time += 0.05;
 			let (_, out) = run(&ctx, &mut state, vec![key_event(k, true, true)], time);
@@ -226,9 +227,9 @@ fn holding_enter_or_space_opens_the_repository_once() {
 	}
 }
 
-/// A screen reader's Click on the link opens the repository once, with no keyboard focus needed.
+/// A screen reader's Click on the link opens the project page once, with no keyboard focus needed.
 #[test]
-fn a_screen_reader_click_opens_the_repository_once() {
+fn a_screen_reader_click_opens_the_project_page_once() {
 	use egui::accesskit::{Action, ActionRequest, TreeId};
 
 	let mut state = AppState::new(Config::default());
@@ -246,7 +247,7 @@ fn a_screen_reader_click_opens_the_repository_once() {
 		vec![Event::AccessKitActionRequest(request)],
 		0.5,
 	);
-	assert_eq!(opened(&out), [REPOSITORY], "one Click, one page");
+	assert_eq!(opened(&out), [PROJECT_PAGE], "one Click, one page");
 	let (_, out) = run(&ctx, &mut state, Vec::new(), 1.0);
 	assert!(opened(&out).is_empty(), "nothing more after it");
 }
