@@ -107,6 +107,20 @@ if ($missing.Count -gt 0) {
     exit 1
 }
 
+# Ubuntu Light's copyright line is only in the font's name table, not in UFL.txt, so it is read
+# from the compiled font and printed above that licence text (audit-licensing-1795339886).
+. (Join-Path $PSScriptRoot 'font-copyright.ps1')
+$fontNotices = @{}
+foreach ($c in @($crates | Where-Object { $_.name -eq 'epaint_default_fonts' })) {
+    $ttf = Join-Path (Split-Path -Parent $c.manifest_path) 'fonts/Ubuntu-Light.ttf'
+    if (-not (Test-Path -LiteralPath $ttf)) { Write-Host "FAILED: $($c.name) $($c.version) has no fonts/Ubuntu-Light.ttf"; exit 1 }
+    $notice = @(Get-FontCopyright $ttf | Where-Object { $_ -match '^Copyright 2011 Canonical Ltd\..*Ubuntu Font Licence 1\.0$' })
+    if ($notice.Count -ne 1) { Write-Host 'FAILED: Ubuntu-Light.ttf has no Canonical copyright notice in its name table'; exit 1 }
+    $user = "$($c.name) $($c.version): fonts/UFL.txt"
+    if (-not @($texts.Values | Where-Object { $_.users -contains $user })) { Write-Host "FAILED: $user is not reproduced"; exit 1 }
+    $fontNotices[$user] = $notice[0]
+}
+
 # two-face compiles syntax and theme dumps into the executable. Their collected notices are
 # separate from the crate's own MIT/Apache licence files and must travel with the release pair.
 $twoFace = @($crates | Where-Object { $_.name -eq 'two-face' })
@@ -253,6 +267,9 @@ foreach ($hash in $texts.Keys) {
     $lines.Add("### $hash")
     $lines.Add('')
     foreach ($u in $texts[$hash].users) { $lines.Add("- $u") }
+    foreach ($u in $texts[$hash].users) {
+        if ($fontNotices.ContainsKey($u)) { $lines.Add(''); $lines.Add("Ubuntu Light copyright notice, from the font's name table: $($fontNotices[$u])") }
+    }
     $lines.Add('')
     $lines.Add('```')
     foreach ($l in ($texts[$hash].text -split "`r?`n")) { $lines.Add($l) }

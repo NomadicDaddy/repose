@@ -7721,6 +7721,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 - epaint_default_fonts 0.37.0: fonts/UFL.txt
 
+Ubuntu Light copyright notice, from the font's name table: Copyright 2011 Canonical Ltd.  Licensed under the Ubuntu Font Licence 1.0
+
 ```
 -------------------------------
 UBUNTU FONT LICENCE Version 1.0
