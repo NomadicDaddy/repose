@@ -184,8 +184,11 @@ pub(super) fn real_repo(name: &str) -> PathBuf {
 	let _ = std::fs::remove_dir_all(&dir);
 	std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
 	std::fs::write(dir.join("x.txt"), "one\n").unwrap_or_else(|e| panic!("{e}"));
+	// Line endings pinned in the fixture, as crates/core/tests/support does, so the code under
+	// test and the developer's global core.autocrlf agree on what "unchanged" means.
 	for args in [
 		vec!["init", "-q"],
+		vec!["config", "core.autocrlf", "false"],
 		vec!["add", "--", "x.txt"],
 		vec![
 			"-c",

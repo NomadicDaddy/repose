@@ -132,12 +132,24 @@ fn refresh_preserves_selection() {
 		.unwrap_or_else(|e| panic!("{e}"));
 	state.pump(&ctx);
 	// That status started a real re-read of the open diff; see the fixture above for why it
-	// sends nothing. The settle frames give it time to run and prove the queue stays empty.
+	// sends nothing. The settle frames give it time to run and prove no diff result arrives. The
+	// same frames draw the detail header, whose origin read (ensure_remote) may land a
+	// Msg::Remote first; that is not the diff and is drained.
 	settle(&ctx, &mut state);
-	assert!(
-		state.rx.try_recv().is_err(),
-		"the real re-read of an unchanged diff sent nothing"
-	);
+	while let Ok(msg) = state.rx.try_recv() {
+		if let Msg::Diff(d) = msg {
+			let content = match &d.content {
+				DiffContent::Loading => "Loading".to_string(),
+				DiffContent::TooLarge(bytes) => format!("TooLarge({bytes})"),
+				DiffContent::Files(files) => format!("Files({} files)", files.len()),
+				DiffContent::Error(e) => format!("Error({e:?})"),
+			};
+			panic!(
+				"the real re-read of an unchanged diff sent a result: generation {}, {content}",
+				d.generation
+			);
+		}
+	}
 
 	assert_eq!(
 		state.selected,
