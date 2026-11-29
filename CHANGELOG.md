@@ -51,6 +51,10 @@ All notable changes to repose are recorded here. The format follows
 
 ### Development
 
+- The gate's notices step now keys on `scripts/font-copyright.ps1`, the helper the notices
+  generator loads, so editing that helper reruns the check instead of replaying a cached pass.
+  The gate's self-test now also finds helpers the generator loads from its own folder, and fails
+  if the notices step leaves one out.
 - (v2.1.1) The sign-in tests no longer write to the developer's global git config. Git Credential
   Manager probed each test's local listener and saved a
   `credential.http://127.0.0.1:<port>.provider` entry, two per run, which piled up and made the
