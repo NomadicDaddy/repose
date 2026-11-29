@@ -3,10 +3,11 @@
 repose is a Rust desktop application that shows many Git repositories at once: a repository list
 with branch and state, the selected repository's working-tree changes, its linear commit history,
 read-only diffs and files, and staging and committing. It drives the installed `git` executable. Its
-Git network operations are Fetch, Pull and Push, each only when the user chooses it, and Check
-visibility asks GitHub the same way through the installed `gh`; otherwise the only thing it sends
-outward is a remote URL handed to the browser when the user asks. This file is the glossary; the blueprint lives in `.aidd/` (local only) and
-in `docs/specs/2026-11-01-repose-v1/`.
+Git network operations are Fetch, Pull and Push, each only when the user chooses it. Check
+visibility asks GitHub through the installed `gh`. Suggest message sends the staged diff, plus the
+recent commit subjects when style hints are on, to the installed Claude Code, which sends it to
+Anthropic under its own sign-in. Open remote page hands a remote URL to the browser on request. The
+blueprint lives in `.aidd/` and `docs/specs/2026-11-01-repose-v1/`.
 
 ## Glossary
 
@@ -31,9 +32,9 @@ shows a count.
 
 **Saved refs**
 : The remote-tracking refs already in `.git` (`refs/remotes/...`). Ahead and behind counts compare
-the current branch with its upstream using these refs only. repose fetches only when the user
-clicks Fetch, so the status line says "Saved refs; no fetch" until then, and a count can be out of
-date until someone fetches. After a Fetch, that repository's line says "Fetched HH:MM".
+the current branch with its upstream using these refs. A count can be out of date until the user
+chooses Fetch or Pull. The status line starts at "Saved refs; no fetch" and shows "Fetched HH:MM"
+after a successful Fetch or Pull.
 
 **State badges**
 : The marks on a repository row: changed-file count, ahead `↑n`, behind `↓n`, detached HEAD,

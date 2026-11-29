@@ -15,7 +15,7 @@ toml = "1"
 # Rewrites one key of config.toml in place, keeping every other key and comment (pin saves).
 toml_edit = "0.25"
 eframe = "0.37"
-similar = "2"
+similar = "3"
 # Syntax colouring: fancy-regex engines only, so no C dependency (resolved:
 # docs/specs/2026-11-01-repose-v1/technical-spec.md, Open decisions item 3).
 syntect = { version = "5", default-features = false, features = ["default-fancy"] }

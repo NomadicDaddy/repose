@@ -175,7 +175,7 @@ run it after a dependency change (the gate fails when this file is stale).
 | serde_json | 1.0.154 | MIT OR Apache-2.0 | https://github.com/serde-rs/json | LICENSE-APACHE (62C7A1E35F564068), LICENSE-MIT (23F18E03DC49DF91) |
 | serde_spanned | 1.1.2 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE (249FDB6694467DD6), LICENSE-MIT (6EFB0476A1CC0850) |
 | simd-adler32 | 0.3.10 | MIT | https://github.com/mcountryman/simd-adler32 | LICENSE.md (42A35170233E83E1) |
-| similar | 2.7.0 | Apache-2.0 | https://github.com/mitsuhiko/similar | LICENSE (A60EEA8175145316) |
+| similar | 3.2.1 | Apache-2.0 | https://github.com/mitsuhiko/similar | LICENSE (A60EEA8175145316) |
 | skrifa | 0.44.0 | MIT OR Apache-2.0 | https://github.com/googlefonts/fontations | LICENSE-APACHE (EBA684204073ED71), LICENSE-MIT (7B4C9A3946DFCEA7) |
 | smallvec | 1.16.4 | MIT OR Apache-2.0 | https://github.com/servo/rust-smallvec | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (0B28172679E0009B) |
 | smol_str | 0.2.2 | MIT OR Apache-2.0 | https://github.com/rust-analyzer/smol_str | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (23F18E03DC49DF91) |
@@ -4036,7 +4036,7 @@ limitations under the License.
 - renderdoc-sys 1.1.0: LICENSE-APACHE
 - rustc-hash 1.1.0: LICENSE-APACHE
 - scopeguard 1.2.0: LICENSE-APACHE
-- similar 2.7.0: LICENSE
+- similar 3.2.1: LICENSE
 - smallvec 1.16.4: LICENSE-APACHE
 - smol_str 0.2.2: LICENSE-APACHE
 - stable_deref_trait 1.2.1: LICENSE-APACHE
@@ -7720,6 +7720,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ### 2F0015108D68627B
 
 - epaint_default_fonts 0.37.0: fonts/UFL.txt
+
+Ubuntu Light copyright notice, from the font's name table: Copyright 2011 Canonical Ltd.  Licensed under the Ubuntu Font Licence 1.0
 
 ```
 -------------------------------

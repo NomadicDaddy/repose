@@ -107,10 +107,17 @@ foreach ($gate in 1, 2) {
 
     # So qc.ps1's notices list must cover every path the generator reads under the repository
     # root, by name or by a folder above it (audit-qc-pipeline-1794018419). The read paths are
-    # the literal part of each `Join-Path $root '...'` in the generator. A read written another
-    # way (a bare relative path, which works after its `Set-Location $root`) escapes this check.
-    $reads = @(Select-String -LiteralPath (Join-Path $PSScriptRoot 'third-party-notices.ps1') -Pattern 'Join-Path \$root [''"]([^''"$]+)' -AllMatches |
-        ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value.TrimEnd('/') } | Sort-Object -Unique)
+    # the literal part of each `Join-Path $root '...'` in the generator, and each helper it
+    # dot-sources from its own folder (`. (Join-Path $PSScriptRoot '...')`, as scripts/<name>), since
+    # a change to that helper changes the generator. A read written another way (a bare relative
+    # path, which works after its `Set-Location $root`) escapes this check.
+    $generator = Join-Path $PSScriptRoot 'third-party-notices.ps1'
+    $rootReads = @(Select-String -LiteralPath $generator -Pattern 'Join-Path \$root [''"]([^''"$]+)' -AllMatches |
+        ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value.TrimEnd('/') })
+    $helpers = @(Select-String -LiteralPath $generator -Pattern '^\s*\.\s+\(Join-Path \$PSScriptRoot [''"]([^''"$]+)[''"]\)' -AllMatches |
+        ForEach-Object { $_.Matches } | ForEach-Object { "scripts/$($_.Groups[1].Value)" })
+    Check 'the generator dot-sources font-copyright.ps1, found as a helper' ($helpers -contains 'scripts/font-copyright.ps1')
+    $reads = @(($rootReads + $helpers) | Sort-Object -Unique)
     $listLine = Select-String -LiteralPath (Join-Path $PSScriptRoot 'qc.ps1') -Pattern '^\$noticeInputs = @\(([^)]*)\)' | Select-Object -First 1
     $listed = @($listLine.Matches[0].Groups[1].Value -split ',' | ForEach-Object { $_.Trim().Trim("'") })
     Check 'the generator read paths are found, LICENSE among them' ($reads.Count -ge 4 -and $reads -contains 'LICENSE')

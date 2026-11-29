@@ -14,6 +14,15 @@ All notable changes to repose are recorded here. The format follows
   or Enter or Space once Tab reaches it, opens that page in your browser. Tab reaches it after
   everything above it. The address is fixed in repose, never read from a repository or settings.
 
+### Changed
+
+- (v2.1.1) The installer's publisher link, shown for repose in Settings > Apps, opens repose's
+  page at https://beazley.org/projects/repose/, which links on to the repository. The support
+  link still opens the repository's issues.
+- (v2.1.1) The word highlights in a diff come from similar 3.2.1, up from 2.7.0. The same words
+  are marked as before, within the same 20 ms limit, and THIRD-PARTY-NOTICES.md lists the new
+  version under its Apache-2.0 licence.
+
 ### Fixed
 
 - (v2.1.1) In the dark theme, the D and C letters of deleted and conflicted files are readable on
@@ -30,6 +39,16 @@ All notable changes to repose are recorded here. The format follows
   and 16 or more commits, in an ink that reads clearly on its shade. Days with commits have a
   green outline, and empty days keep their faint one. The legend under the grid shows the same
   marks and outlines.
+- (v2.1.1) repose's own icon no longer carries the date and time it was drawn. The window icon
+  and the icon compiled into repose.exe had ImageMagick's creation and change times written into
+  them; both are now redrawn without any text or time data, and look the same.
+- (v2.1.1) The 256-pixel image in repose.exe's icon is stored as a compressed PNG rather than an
+  uncompressed bitmap, as Windows allows at that size. The icon file shrinks from 306 KB to 75 KB,
+  and the smaller sizes are unchanged.
+- (v2.1.1) THIRD-PARTY-NOTICES.md now carries Ubuntu Light's own copyright line, "Copyright 2011
+  Canonical Ltd. Licensed under the Ubuntu Font Licence 1.0", read from the font repose embeds and
+  printed above the font's licence text. The notices generator fails if the font stops carrying
+  it. Notices already attached to published releases are unchanged.
 
 ### Security
 
@@ -40,6 +59,10 @@ All notable changes to repose are recorded here. The format follows
 
 ### Development
 
+- The gate's notices step now keys on `scripts/font-copyright.ps1`, the helper the notices
+  generator loads, so editing that helper reruns the check instead of replaying a cached pass.
+  The gate's self-test now also finds helpers the generator loads from its own folder, and fails
+  if the notices step leaves one out.
 - (v2.1.1) The sign-in tests no longer write to the developer's global git config. Git Credential
   Manager probed each test's local listener and saved a
   `credential.http://127.0.0.1:<port>.provider` entry, two per run, which piled up and made the
@@ -59,6 +82,13 @@ All notable changes to repose are recorded here. The format follows
   moves unchanged into new files beside them: the Activity grid's row helpers, the row menu's
   actions, the detail header's path and remotes lines, the Verb list, startup, the settings form,
   the repository list's keys, and the merge and diff state tests. The app is unchanged.
+- (v2.1.1) Three more files that had crept to within eight lines of that limit are split the same
+  way: the application state moves out of the state module, the History pane's background reads
+  move beside it, and a Changes row moves into its own file. The app is unchanged.
+- (v2.1.1) The refresh test no longer fails now and then when the detail header's read of the
+  remote lands during it. It still fails if a refresh sends a new diff, and its test repository
+  pins `core.autocrlf` off. The diff highlighter's colour field is spelled the way the theme
+  spells it.
 
 - The shared gate scripts under `scripts/smokestack/` are at smokestack 0.8.0. The delivery adds a
   pre-push hook and the aidd-history, force-push and screenshot guards beside the leak guard, and
@@ -66,6 +96,8 @@ All notable changes to repose are recorded here. The format follows
 - The leak guard and its self-test are at smokestack 1.0.7. Its private tier now warns about a
   private name instead of refusing the commit, through the new `leak-guard-private.sh` (1.0.6),
   and it runs under bash 3.2, which macOS ships, without stopping on an empty pattern list (1.0.7).
+- Smokestack 1.0.8 makes the leak guard self-test report which test process left missing or
+  incomplete results and include its exit status in the failure output.
 - (v2.1.1) Three of 2.1.0's known gate gaps are closed:
   - Clippy, the tests and the release build run with `--locked`, so a lockfile that doesn't match
     the manifests fails the gate instead of being rewritten.

@@ -20,7 +20,7 @@ use syntect::parsing::{ParseState, ScopeStack, SyntaxDefinition, SyntaxReference
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Span {
 	pub range: Range<usize>,
-	pub color: Colour,
+	pub colour: Colour,
 }
 
 struct Engine {
@@ -127,15 +127,15 @@ pub fn colour_lines(path: &str, lines: &[&str]) -> Vec<Vec<Span>> {
 				if d.is_none() && l.is_none() {
 					continue;
 				}
-				let color = Colour {
+				let colour = Colour {
 					dark: d.unwrap_or(dark.text),
 					light: l.unwrap_or(light.text),
 				};
 				match spans.last_mut() {
-					Some(last) if last.range.end == range.start && last.color == color => {
+					Some(last) if last.range.end == range.start && last.colour == colour => {
 						last.range.end = range.end;
 					}
-					_ => spans.push(Span { range, color }),
+					_ => spans.push(Span { range, colour }),
 				}
 			}
 			spans
@@ -242,7 +242,7 @@ mod tests {
 		] {
 			let out = colour_lines(path, &[comment, code]);
 			assert!(!out[0].is_empty(), "{path}: the comment line is coloured");
-			let comment_colour = out[0].first().map(|s| s.color);
+			let comment_colour = out[0].first().map(|s| s.colour);
 			assert!(
 				out[0].iter().all(|s| s.range.end <= comment.len()),
 				"ranges clipped to the text: {:?}",
@@ -251,7 +251,7 @@ mod tests {
 			let next_all_comment = !out[1].is_empty()
 				&& out[1]
 					.iter()
-					.all(|s| Some(s.color) == comment_colour && s.range == (0..code.len()));
+					.all(|s| Some(s.colour) == comment_colour && s.range == (0..code.len()));
 			assert!(!next_all_comment, "{path}: {:?}", out[1]);
 			assert!(!out[1].is_empty(), "{path}: the code line is coloured");
 		}
