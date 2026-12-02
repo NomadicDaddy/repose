@@ -17,6 +17,12 @@ All notable changes to repose are recorded here. The format follows
 
 ### Fixed
 
+- (v2.1.1) Staging, unstaging, discarding, committing, fetching, pulling and pushing no longer
+  pass repose's literal-pathspec setting to the hooks git runs, so a hook that runs
+  `git check-ignore` or a similar command works from repose as it does from a terminal. A commit
+  in a repository with smokestack's pre-commit hook had failed with "pathspec magic not supported
+  by this command: literal". Each path repose hands git is still matched as written, including
+  when repose itself was started with a case-insensitive or glob pathspec setting.
 - (v2.1.1) In the dark theme, the D and C letters of deleted and conflicted files are readable on
   a selected row. The danger colour is a shade lighter (#f18383, from #f07878), which brings it to
   4.63:1 on the selected fill, where it was 4.26:1, under the 4.5:1 needed for 13 px text.
