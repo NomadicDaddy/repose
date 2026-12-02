@@ -45,8 +45,10 @@ fn chatty_hook_on_a_write_does_not_deadlock() {
 		"#!/bin/sh\nhead -c 300000 /dev/zero | tr '\\0' 'a'\necho\nexit 0\n",
 	);
 	repo.git(&["config", "core.hooksPath", ".githooks"]);
+	// Commit takes only -F <message file>; the file is untracked and is not staged.
+	repo.write("msg.txt", "chatty\n");
 	let started = Instant::now();
-	let result = run(&repo.path, Verb::Commit, &["-q", "-m", "chatty"]);
+	let result = run(&repo.path, Verb::Commit, &["-F", "msg.txt"]);
 	assert!(result.is_ok(), "commit failed: {result:?}");
 	assert!(
 		started.elapsed() < Duration::from_secs(20),
@@ -203,8 +205,9 @@ fn remote_list_rejects_extra_arguments() {
 	}
 }
 
+/// The pathspec settings per verb, and the commit argument contract, are in pathspec_env.rs.
 #[test]
-fn every_spawn_sets_literal_pathspecs_and_reads_set_optional_locks_off() {
+fn reads_set_optional_locks_off_and_every_spawn_sets_no_prompt() {
 	let read = commands::command(Path::new("."), Verb::Status, &["--porcelain=v2"]);
 	let env: Vec<(String, String)> = read
 		.get_envs()
@@ -215,7 +218,6 @@ fn every_spawn_sets_literal_pathspecs_and_reads_set_optional_locks_off() {
 			))
 		})
 		.collect();
-	assert!(env.contains(&("GIT_LITERAL_PATHSPECS".into(), "1".into())));
 	assert!(env.contains(&("GIT_OPTIONAL_LOCKS".into(), "0".into())));
 	assert!(env.contains(&("GIT_TERMINAL_PROMPT".into(), "0".into())));
 	let args: Vec<String> = read
@@ -229,7 +231,6 @@ fn every_spawn_sets_literal_pathspecs_and_reads_set_optional_locks_off() {
 		.get_envs()
 		.map(|(k, _)| k.to_string_lossy().to_string())
 		.collect();
-	assert!(wenv.contains(&"GIT_LITERAL_PATHSPECS".to_string()));
 	assert!(
 		!wenv.contains(&"GIT_OPTIONAL_LOCKS".to_string()),
 		"writes keep optional locks"
