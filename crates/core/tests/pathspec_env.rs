@@ -3,7 +3,7 @@
 //! environment to the hooks a write runs, and a hook's `git check-ignore` refuses literal mode
 //! with exit 128. Writes keep literal paths through the `:(literal)` prefix, so an inherited
 //! GIT_ICASE_PATHSPECS must not widen one to another case either. Commit takes only its message
-//! file, so no path can reach it without that prefix.
+//! file, so no path can reach it without that prefix. The hook tests are in pathspec_hooks.rs.
 #![allow(clippy::expect_used)]
 
 mod support;
@@ -11,8 +11,8 @@ mod support;
 use std::path::Path;
 use std::process::Command;
 
-use repose_core::git::commands::{self, PATHSPEC_VARS};
-use repose_core::git::write::{commit, stage};
+use repose_core::git::commands;
+use repose_core::git::write::{stage, unstage};
 use repose_core::git::{GitError, Verb, run};
 use support::TempRepo;
 
@@ -26,9 +26,29 @@ fn envs(cmd: &Command) -> Vec<(String, Option<String>)> {
 		.collect()
 }
 
+/// Written out here, not read from commands.rs, so a name dropped there fails this test (Roger
+/// #80471).
+const WRITES: [Verb; 8] = [
+	Verb::Add,
+	Verb::Restore,
+	Verb::Clean,
+	Verb::Commit,
+	Verb::RmCached,
+	Verb::Fetch,
+	Verb::Pull,
+	Verb::Push,
+];
+const REMOVED: [&str; 4] = [
+	"GIT_LITERAL_PATHSPECS",
+	"GIT_GLOB_PATHSPECS",
+	"GIT_NOGLOB_PATHSPECS",
+	"GIT_ICASE_PATHSPECS",
+];
+
 #[test]
 fn reads_set_literal_mode_and_writes_remove_every_pathspec_setting() {
 	for verb in Verb::ALL {
+		assert_eq!(verb.is_write(), WRITES.contains(&verb), "{verb:?}");
 		let cmd = commands::command(Path::new("."), verb, &[]);
 		let env = envs(&cmd);
 		let has = |k: &str, v: Option<&str>| env.contains(&(k.to_string(), v.map(str::to_string)));
@@ -45,7 +65,7 @@ fn reads_set_literal_mode_and_writes_remove_every_pathspec_setting() {
 			"{verb:?}: {args:?}"
 		);
 		if verb.is_write() {
-			for var in PATHSPEC_VARS {
+			for var in REMOVED {
 				assert!(
 					has(var, None),
 					"{verb:?}: {var} removed from the inherited environment"
@@ -58,6 +78,51 @@ fn reads_set_literal_mode_and_writes_remove_every_pathspec_setting() {
 			);
 		}
 	}
+}
+
+/// Clause 5: the [1].txt and 1.txt pair through stage and both unstage branches, restore
+/// --staged on a committed branch and rm --cached on an unborn one (Roger #80471).
+#[test]
+fn stage_and_unstage_take_a_bracketed_name_literally() {
+	let pair = |repo: &TempRepo| {
+		repo.write("1.txt", "one\n");
+		repo.write("[1].txt", "bracket\n");
+	};
+	let staged = |repo: &TempRepo| repo.git(&["diff", "--cached", "--name-only"]);
+	let committed = TempRepo::new("pair-committed");
+	pair(&committed);
+	committed.commit_all("base");
+	committed.write("1.txt", "one edited\n");
+	committed.write("[1].txt", "bracket edited\n");
+	stage(&committed.path, &["[1].txt".to_string()]).expect("stage");
+	assert_eq!(
+		staged(&committed),
+		"[1].txt\n",
+		"only the bracketed name staged"
+	);
+	committed.git(&["add", "1.txt"]);
+	unstage(&committed.path, &["[1].txt".to_string()]).expect("unstage");
+	assert_eq!(
+		staged(&committed),
+		"1.txt\n",
+		"only the bracketed name unstaged"
+	);
+
+	let unborn = TempRepo::new("pair-unborn");
+	pair(&unborn);
+	stage(&unborn.path, &["[1].txt".to_string()]).expect("stage");
+	assert_eq!(
+		unborn.git(&["ls-files"]),
+		"[1].txt\n",
+		"only the bracketed name staged"
+	);
+	unborn.git(&["add", "1.txt"]);
+	unstage(&unborn.path, &["[1].txt".to_string()]).expect("unstage");
+	assert_eq!(
+		unborn.git(&["ls-files"]),
+		"1.txt\n",
+		"only the bracketed name unstaged"
+	);
 }
 
 #[test]
@@ -86,104 +151,6 @@ fn commit_takes_only_a_message_file() {
 		"nothing was committed"
 	);
 	run(&repo.path, Verb::Commit, &["-F", "msg.txt"]).expect("the message file alone commits");
-}
-
-const MARKER: &str = ".git/hook-marker";
-
-/// A hook that runs `git check-ignore` on a tracked file and writes its exit status to MARKER;
-/// with `gate` it also fails unless that status is 0 (ignored) or 1 (not ignored).
-fn install_hook(repo: &TempRepo, hook: &str, gate: bool) {
-	let fail = if gate {
-		"case $s in 0|1) ;; *) exit 1 ;; esac\n"
-	} else {
-		""
-	};
-	let script = format!(
-		"#!/bin/sh\ngit check-ignore -q -- a.txt\ns=$?\necho $s > {MARKER}\n{fail}exit 0\n"
-	);
-	repo.write(&format!(".githooks/{hook}"), &script);
-	repo.git(&["config", "core.hooksPath", ".githooks"]);
-}
-
-/// Removes the marker, so a hook that did not run cannot pass on an old one.
-fn clear_marker(repo: &TempRepo) {
-	let _ = std::fs::remove_file(repo.path.join(MARKER));
-}
-
-fn marker(repo: &TempRepo) -> String {
-	std::fs::read_to_string(repo.path.join(MARKER))
-		.expect("the hook ran and wrote its marker")
-		.trim()
-		.to_string()
-}
-
-/// The command shape repose used before this fix: literal mode as a global setting and a bare
-/// path. Hooks run as they do from repose.
-fn legacy_git(repo: &TempRepo, args: &[&str]) -> bool {
-	Command::new("git")
-		.current_dir(&repo.path)
-		.env("GIT_LITERAL_PATHSPECS", "1")
-		.args(args)
-		.output()
-		.expect("git runs")
-		.status
-		.success()
-}
-
-/// git ignores post-index-change's exit status, so only the hook's own marker shows whether its
-/// git command worked (Roger #80457). The legacy shape reaches the hook and records 128 (Roger
-/// #80462); repose's stage records 0 or 1.
-#[test]
-fn a_hook_run_by_stage_can_use_check_ignore() {
-	let repo = TempRepo::new("stage-hook");
-	repo.write("a.txt", "a\n");
-	install_hook(&repo, "post-index-change", false);
-	clear_marker(&repo);
-	assert!(
-		legacy_git(&repo, &["add", "--", "a.txt"]),
-		"git add ignores the hook's status"
-	);
-	assert_eq!(
-		marker(&repo),
-		"128",
-		"control: literal mode reaches the hook"
-	);
-	repo.git(&["rm", "-q", "--cached", "a.txt"]);
-
-	clear_marker(&repo);
-	stage(&repo.path, &["a.txt".to_string()]).expect("stage");
-	let status = marker(&repo);
-	assert!(
-		status == "0" || status == "1",
-		"check-ignore in the hook exited {status}"
-	);
-	assert_eq!(repo.git(&["diff", "--cached", "--name-only"]), "a.txt\n");
-}
-
-#[test]
-fn a_hook_run_by_commit_can_use_check_ignore() {
-	let repo = TempRepo::new("commit-hook");
-	repo.write("a.txt", "a\n");
-	repo.write(".git/control-msg.txt", "control\n");
-	repo.git(&["add", "a.txt"]);
-	install_hook(&repo, "pre-commit", true);
-	clear_marker(&repo);
-	let control = legacy_git(&repo, &["commit", "-q", "-F", ".git/control-msg.txt"]);
-	assert!(!control, "control: the hook refuses literal mode");
-	assert_eq!(
-		marker(&repo),
-		"128",
-		"control: literal mode reaches the hook"
-	);
-
-	clear_marker(&repo);
-	commit(&repo.path, "through repose").expect("the commit and its hook succeed");
-	let status = marker(&repo);
-	assert!(
-		status == "0" || status == "1",
-		"check-ignore in the hook exited {status}"
-	);
-	assert!(repo.git(&["log", "--oneline"]).contains("through repose"));
 }
 
 const ICASE_CHILD: &str = "REPOSE_ICASE_CHILD_REPO";
