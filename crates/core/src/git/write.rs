@@ -1,23 +1,33 @@
 //! The write verbs: stage, unstage, discard and commit, through the installed git so hooks run.
-//! Every call goes through `commands::run`, which sets GIT_LITERAL_PATHSPECS=1, so a path is
-//! only ever the path named. Writes have no timeout.
+//! Every path goes to git with the `:(literal)` prefix, so a path is only ever the path named.
+//! Writes run with no global pathspec setting (commands::command), because git would hand it to
+//! the hooks. Writes have no timeout.
 
 use std::path::{Path, PathBuf};
 
 use super::commands::{Cancel, GitError, Verb, run, run_cancellable};
 
-fn with_paths<'a>(head: &[&'a str], paths: &'a [String]) -> Vec<&'a str> {
-	let mut args: Vec<&str> = head.to_vec();
-	args.push("--");
-	args.extend(paths.iter().map(String::as_str));
+/// The whole tree, as a literal pathspec.
+const ALL: &str = ":(literal).";
+
+fn with_paths(head: &[&str], paths: &[String]) -> Vec<String> {
+	let mut args: Vec<String> = head.iter().map(|s| (*s).to_string()).collect();
+	args.push("--".to_string());
+	args.extend(paths.iter().map(|p| format!(":(literal){p}")));
 	args
+}
+
+fn run_paths(repo: &Path, verb: Verb, head: &[&str], paths: &[String]) -> Result<(), GitError> {
+	let args = with_paths(head, paths);
+	let args: Vec<&str> = args.iter().map(String::as_str).collect();
+	run(repo, verb, &args).map(|_| ())
 }
 
 pub fn stage(repo: &Path, paths: &[String]) -> Result<(), GitError> {
 	if paths.is_empty() {
 		return Ok(());
 	}
-	run(repo, Verb::Add, &with_paths(&[], paths)).map(|_| ())
+	run_paths(repo, Verb::Add, &[], paths)
 }
 
 pub fn stage_all(repo: &Path) -> Result<(), GitError> {
@@ -79,15 +89,15 @@ pub fn unstage(repo: &Path, paths: &[String]) -> Result<(), GitError> {
 		return Ok(());
 	}
 	match head_state(repo)? {
-		Head::Present => run(repo, Verb::Restore, &with_paths(&["--staged"], paths)).map(|_| ()),
-		Head::Unborn => run(repo, Verb::RmCached, &with_paths(&[], paths)).map(|_| ()),
+		Head::Present => run_paths(repo, Verb::Restore, &["--staged"], paths),
+		Head::Unborn => run_paths(repo, Verb::RmCached, &[], paths),
 	}
 }
 
 pub fn unstage_all(repo: &Path) -> Result<(), GitError> {
 	match head_state(repo)? {
-		Head::Present => run(repo, Verb::Restore, &["--staged", "--", "."]).map(|_| ()),
-		Head::Unborn => run(repo, Verb::RmCached, &["-r", "--", "."]).map(|_| ()),
+		Head::Present => run(repo, Verb::Restore, &["--staged", "--", ALL]).map(|_| ()),
+		Head::Unborn => run(repo, Verb::RmCached, &["-r", "--", ALL]).map(|_| ()),
 	}
 }
 
@@ -95,10 +105,10 @@ pub fn unstage_all(repo: &Path) -> Result<(), GitError> {
 /// shown every one of these paths to the user.
 pub fn discard(repo: &Path, tracked: &[String], untracked: &[String]) -> Result<(), GitError> {
 	if !tracked.is_empty() {
-		run(repo, Verb::Restore, &with_paths(&[], tracked))?;
+		run_paths(repo, Verb::Restore, &[], tracked)?;
 	}
 	if !untracked.is_empty() {
-		run(repo, Verb::Clean, &with_paths(&["-f"], untracked))?;
+		run_paths(repo, Verb::Clean, &["-f"], untracked)?;
 		let left: Vec<String> = untracked
 			.iter()
 			.filter(|p| repo.join(p).exists())

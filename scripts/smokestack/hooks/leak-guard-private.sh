@@ -30,7 +30,74 @@ configured=0
 [ -n "$patterns_file" ] && configured=1
 patterns_file="${patterns_file:-$HOME/.config/leak-guard/patterns}"
 [ -e "$patterns_file" ] && configured=1
-self_name="$(git rev-parse --show-toplevel)" || exit 1; self_name="${self_name##*/}"
+# The repository's own name comes from a record smokestack's delivery wrote after verifying the
+# checkout, never from a folder: nothing git keeps tells <checkout>/.git from git data stored as
+# <name>/.git, so no folder can prove a name (Roger #81277, #81281, #81888; register row E25). The
+# delivery checks that the target is the top level of its main checkout and that its common
+# directory lies inside it, then records the name and that common directory in the repository's
+# local config (lib/shared-core/self-record.ts). A name is cleared only when three things agree:
+# that record, read with --local (the config every linked worktree shares, so a task-named worktree
+# in applications.worktrees clears what its main checkout clears, Carl #79009); the common directory
+# git resolves for this commit, which must be the recorded one (-ef: the same directory, whatever
+# case a Windows path was typed in), so a moved or copied .git or a clone carrying the config fails;
+# and the commit's tracked scripts/smokestack/leak-guard-self, read from the INDEX. Each is read
+# exactly as git holds it and its form checked before anything is used (Roger #82249): one value per
+# key on one line with no CR, and a declaration of the name and one line ending, nothing else.
+# Anything else clears no name and says why in one line. A repository with neither record nor
+# declaration has never been verified and stays quiet, as it did before a name was ever recorded.
+self_unproven() { echo "leak-guard: this repository's own name is not cleared: $1" >&2; }
+# One plain name, the shape the delivery writes (lib/shared-core/self-record.ts).
+plain_name() { case "$1" in '' | [!a-z0-9]* | *[!a-z0-9._-]*) return 1 ;; esac; }
+# A local config key's one value, untrimmed. Exit 1 when the key is absent, 2 when git fails, and 3
+# when it holds anything but one value ending in one newline: a second value, even an empty one, a
+# CR, or a newline inside it. The x keeps the newlines that command substitution would drop.
+one_value() {
+	local raw status=0
+	raw="$(git config --local --get-all "$1" && printf x)" || status=$?
+	[ "$status" = 0 ] || { [ "$status" = 1 ] && return 1; return 2; }
+	raw="${raw%x}"
+	case "$raw" in '' | *$'\r'* | *$'\n'*$'\n'* | *[!$'\n']) return 3 ;; esac
+	printf '%s' "${raw%$'\n'}"
+}
+# The verified own name on stdout, or nothing (and at most one line on stderr saying why).
+own_name() {
+	local name dir entry blob size raw live name_status=0 dir_status=0
+	name="$(one_value smokestack.leakGuardSelf)" || name_status=$?
+	dir="$(one_value smokestack.leakGuardSelfCommonDir)" || dir_status=$?
+	{ [ "$name_status" != 2 ] && [ "$dir_status" != 2 ]; } || { self_unproven 'git could not read its record'; return 0; }
+	# The declaration's index entry: no line when it is absent, and a git failure is its own answer.
+	entry="$(git ls-files --full-name -s -- ':(top)scripts/smokestack/leak-guard-self')" || { self_unproven 'git could not read its declaration'; return 0; }
+	if [ -z "$entry" ]; then
+		[ "$name_status$dir_status" = 11 ] || self_unproven 'the commit declares no name in scripts/smokestack/leak-guard-self'
+		return 0
+	fi
+	[ "$name_status$dir_status" != 11 ] || { self_unproven "no verified record in this repository's local git config (smokestack's delivery writes it)"; return 0; }
+	{ [ "$name_status" = 0 ] && plain_name "$name"; } || { self_unproven 'its record does not hold exactly one plain name'; return 0; }
+	case "$dir_status:$dir" in 0:/* | 0:[A-Za-z]:/*) ;; *) self_unproven 'its record does not hold one absolute common directory'; return 0 ;; esac
+	# Both paths are compared as directories, not strings (-ef): git prints C:/ and Git Bash /c/ for
+	# one folder, and cd -P keeps whatever case a path was typed in (Morticia #82192).
+	live="$(git rev-parse --path-format=absolute --git-common-dir)" || { self_unproven 'git could not resolve the common directory'; return 0; }
+	{ [ -d "$dir" ] && [ "$dir" -ef "$live" ]; } || { self_unproven 'the recorded common directory is not this one (a moved or copied .git, or a clone)'; return 0; }
+	# One regular file at stage 0 at exactly this path (the pathspec also matches a directory of that
+	# name, so the path after the tab is compared too), its blob read whole: the name and one LF or
+	# CRLF, nothing else (Roger #82285, Morticia #82287).
+	case "$entry" in
+	*$'\n'*) blob='' ;;
+	100644' '*' 0'$'\t''scripts/smokestack/leak-guard-self') blob="${entry#100644 }" && blob="${blob%% *}" ;;
+	*) blob='' ;;
+	esac
+	case "$blob" in '' | *[!0-9a-f]*) blob='' ;; esac
+	[ -n "$blob" ] || { self_unproven 'scripts/smokestack/leak-guard-self is not one staged file'; return 0; }
+	# Command substitution drops NUL bytes, so a NUL must be refused before the blob becomes a string:
+	# its byte count with every NUL removed must still be its size.
+	size="$(git cat-file -s "$blob")" || { self_unproven 'git could not read its declaration'; return 0; }
+	[ "$(git cat-file blob "$blob" | tr -d '\000' | wc -c)" -eq "$size" ] || { self_unproven 'scripts/smokestack/leak-guard-self does not name the recorded repository'; return 0; }
+	raw="$(git cat-file blob "$blob" && printf x)" || { self_unproven 'git could not read its declaration'; return 0; }
+	raw="${raw%x}"
+	{ [ "$raw" = "$name"$'\n' ] || [ "$raw" = "$name"$'\r\n' ]; } || { self_unproven 'scripts/smokestack/leak-guard-self does not name the recorded repository'; return 0; }
+	printf '%s' "$name"
+}
+self_name="$(own_name)" || self_name=''
 # A public site may advertise sibling products whose names are private everywhere else, and the
 # self-name rule cannot express that. The tracked scripts/smokestack/leak-guard-publishes lists the
 # names this repository is cleared to publish, one per line. It is read from the INDEX, so what
@@ -89,13 +156,14 @@ else
 		while IFS= read -r pattern; do
 			if [ -n "$pattern" ]; then active="$active$pattern"$'\n' && pattern_args+=(-e "$pattern"); fi
 		done <<<"$read_patterns"
+		# No own name clears nothing, even for a pattern that matches an empty line.
 		# nonempty: read_patterns holds at least one active line here, so pattern_args has its -e pair.
-		grep -qEi "${pattern_args[@]}" <<<"$self_name" 2>/dev/null || cleared=$?
+		{ [ -n "$self_name" ] && grep -qEi "${pattern_args[@]}" <<<"$self_name"; } 2>/dev/null || cleared=$?
 		# nonempty: the same pattern_args as the line above.
 		if [ "$cleared" = 1 ] && [ -n "$publishes" ]; then cleared=0; grep -qxEi "${pattern_args[@]}" <<<"$publishes" 2>/dev/null || cleared=$?; fi
 		[ "$cleared" = 1 ] || { active='' pattern_args=(); while IFS= read -r pattern; do
 			[ -z "$pattern" ] && continue
-			cleared=0; grep -qEi -e "$pattern" <<<"$self_name" 2>/dev/null || cleared=$?
+			cleared=0; { [ -n "$self_name" ] && grep -qEi -e "$pattern" <<<"$self_name"; } 2>/dev/null || cleared=$?
 			[ "$cleared" = 0 ] && continue
 			cleared=0; [ -n "$publishes" ] && grep -qxEi -e "$pattern" <<<"$publishes" 2>/dev/null || cleared=$?
 			[ "$cleared" = 0 ] && echo "leak-guard: a private pattern is cleared for this repo by its leak-guard-publishes" >&2 && continue
@@ -107,18 +175,21 @@ else
 			# is kept above so that it stops the commit here, rather than the private tier going
 			# silently off. The staged text without its diff markers, the text private_lines numbers
 			# too, so a line-anchored pattern selects the same lines in both passes (Roger #63408).
-			# Done in this shell: a + after each newline goes, then the newline put in front to find
-			# the first one.
-			nl=$'\n'
+			# One sed pass drops each line's leading +, in time linear in the text: one bash substitution
+			# over all of it held a 1.6 MB commit for over an hour in a hook's UTF-8 locale (Hugo #83689).
+			# Every line sed sees ends in a newline, as BSD sed needs; the x keeps the ones $(…) drops.
+			grep_status=0 off=''
 			# shellcheck disable=SC2154 # added is set by leak-guard.sh before it sources this file
-			added_text="$nl$added" && added_text="${added_text//"$nl+"/$nl}" && added_text="${added_text#"$nl"}"
-			grep_status=0
+			added_text="$(printf '%s\n' "$added" | sed 's/^+//' && printf x)" ||
+				off='the staged text could not be prepared for the private patterns'
+			added_text="${added_text%$'\n'x}"
 			# nonempty: active is non-empty here, and each of its lines added its -e pair alongside.
-			local_hits="$(grep -nEi "${pattern_args[@]}" <<<"$added_text")" || grep_status=$?
-			if [ "$grep_status" -gt 1 ]; then
+			[ -n "$off" ] || local_hits="$(grep -nEi "${pattern_args[@]}" <<<"$added_text")" || grep_status=$?
+			[ "$grep_status" -le 1 ] || off='a private pattern is not a valid expression, so none could be applied'
+			if [ -n "$off" ]; then
 				# shellcheck disable=SC2034 # local_hits is read by leak-guard.sh after this file returns
 				local_hits=''
-				tier2_off 'a private pattern is not a valid expression, so none could be applied'
+				tier2_off "$off"
 			fi
 		fi
 	fi
@@ -133,21 +204,22 @@ numbered_additions() {
 }
 
 # "<section> <line>" for each row whose text matches a private pattern, once however many patterns
-# it matches. The text column alone is matched, so a number never is. Each step is its own: in one
-# pipeline a failure before grep left grep no input, and pipefail reported grep's 1, read as no match.
+# it matches, in row order. The text column alone is matched, so a number never is. Each step is its
+# own: in one pipeline a failure before grep left grep no input, and pipefail reported grep's 1, read
+# as no match. The rows are picked in one awk pass, linear in rows plus matches: a bash loop that
+# tested each row against every match took hours on a 505-file commit (Carl #78806, #79009).
 private_hits() {
-	local rows="$1" text matched row wanted=' ' index=0 status=0 tab=$'\t' rest
+	local rows="$1" text matched status=0
 	[ -n "$rows" ] || return 0
 	text="$(cut -f3- <<<"$rows")" || exit 1
 	# nonempty: private_hits runs only from warn_private, which runs only when local_hits matched.
 	matched="$(grep -nEi "${pattern_args[@]}" <<<"$text" 2>/dev/null)" || status=$?
 	[ "$status" -le 1 ] || { echo "x leak-guard: a private pattern could not be applied, so the staged content was not checked." >&2; exit 1; }
 	[ -n "$matched" ] || return 0
-	while IFS= read -r row; do wanted="$wanted${row%%:*} "; done <<<"$matched"
-	while IFS= read -r row; do
-		index=$((index + 1))
-		case "$wanted" in *" $index "*) rest="${row#*"$tab"}" && printf '%s %s\n' "${row%%"$tab"*}" "${rest%%"$tab"*}" || exit 1 ;; esac
-	done <<<"$rows"
+	# awk reads grep's matched lines, each opening with its row number and a colon, then one blank
+	# line, then the rows. No matched line is blank, so the first blank line is that separator.
+	awk -F'\t' 'part == 0 { if ($0 == "") { part = 1; next } sub(/:.*/, ""); want[$0]; next }
+		(++row in want) { print $1, $2 }' <<<"$matched"$'\n\n'"$rows" || exit 1
 }
 
 # One warning per matching line, with its file (control characters shown as ?) and new-file line,
@@ -160,6 +232,8 @@ private_hits() {
 # A pipeline, not < <(…): under pipefail a failed listing, or an exit inside the loop, fails the
 # group. The guard calls this on the right of &&, where errexit is off, so every step checks its
 # own status, and a section or warning count that disagrees with what was matched refuses.
+# Linear in files plus matches: the hits come in patch order, so in ascending section order, and one
+# cursor walks them as git lists the files. No file reads the whole list, and no name starts a process.
 warn_private() {
 	local rows hits sections
 	# shellcheck disable=SC2154 # patch is set by leak-guard.sh before it sources this file
@@ -168,31 +242,54 @@ warn_private() {
 	sections="$(printf '%s\n' "$patch" | awk '/^diff --git /{ s++ } END { print s + 0 }')" || exit 1
 	# shellcheck disable=SC2154 # scanned is set by leak-guard.sh, nonempty: it starts as (.)
 	git diff --cached --name-status -z -- "${scanned[@]}" | {
-		local status name first last section=0 dir own safe numbers sec line total=0 expected=0 hit
+		local status name first last section=0 dir own safe sec line total=0 expected=0 hit at=0 count=0 control
+		local had_lc_all=0 caller_lc_all=''
+		local -a hit_sec hit_line
+		# Every control character, listed one by one rather than as a range a locale could reorder, so a
+		# name is made safe in this shell: each control byte shows as ?, as LC_ALL=C tr did.
+		control="[$(printf '\001\002\003\004\005\006\007\010\011\012\013\014\015\016\017\020\021\022\023\024\025\026\027\030\031\032\033\034\035\036\037\177')]" || exit 1
+		[ -z "${LC_ALL+set}" ] || had_lc_all=1 caller_lc_all="$LC_ALL"
+		# The name made safe byte by byte, as LC_ALL=C tr did: the substitution alone runs under C, so
+		# an invalid UTF-8 byte beside a control byte is read the same in every locale, and the
+		# caller's LC_ALL, set or not, is put back before anything else runs (Roger #79096).
+		safe_name() {
+			LC_ALL=C
+			safe="${name//$control/?}"
+			if [ "$had_lc_all" = 1 ]; then LC_ALL="$caller_lc_all"; else unset LC_ALL; fi
+		}
+		# One warning for the current file at line $1, its safe name worked out at its first warning.
+		warn_at() {
+			[ -n "$safe" ] || safe_name
+			printf 'leak-guard warning: %s:%s: internal reference: make it generic, or confirm the use is appropriate\n' "$safe" "$1" >&2 || exit 1
+			total=$((total + 1))
+		}
 		while IFS= read -r hit; do [ -n "$hit" ] && expected=$((expected + 1)); done <<<"$local_hits"
+		# Read once into two arrays. A hit the cursor passes with no file to claim it is never warned
+		# on, so the count check below refuses rather than dropping it.
+		while read -r sec line; do
+			[ -n "$sec" ] || continue
+			hit_sec[count]=$sec hit_line[count]=$line count=$((count + 1))
+		done <<<"$hits"
 		while IFS= read -r -d '' status; do
 			case "$status" in
 			R* | C*) { IFS= read -r -d '' name && IFS= read -r -d '' name; } || exit 1 ;;
 			*) IFS= read -r -d '' name || exit 1 ;;
 			esac
-			first=$((section + 1)) section=$((section + 1)) numbers='' dir='' own="$hits"
+			first=$((section + 1)) section=$((section + 1)) dir='' safe=''
 			[ "$status" = T ] && section=$((section + 1))
 			last=$section
+			while [ "$at" -lt "$count" ] && [ "${hit_sec[at]}" -lt "$first" ]; do at=$((at + 1)); done
 			# A decoded UTF-16 file adds no line to the patch; its own decoded diff, all section 0, is read.
 			[ -n "${decoded:-}" ] && dir="$(decoded_dir_of "$name")"
 			if [ -n "$dir" ]; then
 				own="$(numbered_additions <"$dir/u0")" || exit 1
 				own="$(private_hits "$own")" || exit 1
-				first=0 last=0
+				while read -r sec line; do [ "$sec" != 0 ] || warn_at "$line"; done <<<"$own"
+				continue
 			fi
-			while read -r sec line; do
-				[ -n "$sec" ] && [ "$sec" -ge "$first" ] && [ "$sec" -le "$last" ] && numbers="$numbers $line"
-			done <<<"$own"
-			[ -n "$numbers" ] || continue
-			safe="$(printf '%s' "$name" | LC_ALL=C tr '\000-\037\177' '?')" || exit 1
-			for line in $numbers; do
-				printf 'leak-guard warning: %s:%s: internal reference: make it generic, or confirm the use is appropriate\n' "$safe" "$line" >&2 || exit 1
-				total=$((total + 1))
+			while [ "$at" -lt "$count" ] && [ "${hit_sec[at]}" -le "$last" ]; do
+				warn_at "${hit_line[at]}"
+				at=$((at + 1))
 			done
 		done
 		printf 'leak-guard warning: %d internal reference(s)\n' "$total" >&2 || exit 1

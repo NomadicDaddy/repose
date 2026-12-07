@@ -30,16 +30,34 @@ pub fn hide_console(cmd: &mut Command) {
 #[cfg(not(windows))]
 pub fn hide_console(_cmd: &mut Command) {}
 
-/// Builds the command every spawn shares: literal pathspecs, no fsmonitor program and no lazy
-/// fetch from a partial clone's promisor remote on every verb (A1: a missing object is an error,
-/// never a download); no optional locks on reads; stdin closed; no console window; the repository
-/// as working directory.
+/// The global pathspec settings git reads from the environment. Any of them would reach a write's
+/// hooks, and GIT_ICASE_PATHSPECS would widen a `:(literal)` path to another case.
+pub const PATHSPEC_VARS: [&str; 4] = [
+	"GIT_LITERAL_PATHSPECS",
+	"GIT_GLOB_PATHSPECS",
+	"GIT_NOGLOB_PATHSPECS",
+	"GIT_ICASE_PATHSPECS",
+];
+
+/// Builds the command every spawn shares: no fsmonitor program and no lazy fetch from a partial
+/// clone's promisor remote on every verb (A1: a missing object is an error, never a download);
+/// literal pathspecs and no optional locks on reads; stdin closed; no console window; the
+/// repository as working directory. A write gets no global pathspec setting at all, inherited or
+/// set here: git hands its environment to the hooks a write runs, and a hook's own git commands
+/// may refuse literal mode (remediation-20261202-literal-pathspecs-leak-into-hooks). Writes keep
+/// literal paths through the `:(literal)` prefix write.rs puts on each one instead.
 pub fn command(repo: &Path, verb: Verb, extra: &[&str]) -> Command {
 	let mut cmd = Command::new("git");
 	hide_console(&mut cmd);
+	if verb.is_write() {
+		for var in PATHSPEC_VARS {
+			cmd.env_remove(var);
+		}
+	} else {
+		cmd.env("GIT_LITERAL_PATHSPECS", "1");
+	}
 	cmd.current_dir(repo)
 		.env("GIT_TERMINAL_PROMPT", "0")
-		.env("GIT_LITERAL_PATHSPECS", "1")
 		.env("GIT_NO_LAZY_FETCH", "1")
 		.env("LC_ALL", "C")
 		.arg("-c")
@@ -108,6 +126,13 @@ pub fn run_cancellable(
 			"git {} refuses those arguments in repose",
 			verb.args()[0]
 		)));
+	}
+	// Commit runs with no global literal mode, so a path would be a pattern: it takes only the
+	// message file, `-F <file>`, with or without `--` around anything else refused.
+	if verb == Verb::Commit && !matches!(extra, ["-F", file] if !file.is_empty()) {
+		return Err(GitError::Spawn(
+			"git commit takes only -F <message file> in repose".into(),
+		));
 	}
 	let _permit = Permit::acquire(verb.is_write());
 	// A Cancel clicked while this request waited for the pool must not start git at all (Roger
