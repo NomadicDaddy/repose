@@ -62,6 +62,11 @@ All notable changes to repose are recorded here. The format follows
   `Url::origin()` on nested `blob:` URLs. repose never reached it: url comes in only through the
   webbrowser crate behind Open remote page, which calls `Url::parse` and not `origin()`.
   form_urlencoded moves to 1.2.3 with it, since url 2.5.9 requires that.
+- (v2.1.1) serde_json moves to 1.0.157, which fixes RUSTSEC-2026-0649 (deserializing `RawValue`
+  from a map skips JSON validation) and RUSTSEC-2026-0650 (a stack overflow parsing `Value` from
+  untrusted input). repose is not known to reach either: serde_json comes in only through syntect,
+  which reads the settings of the syntax and theme sets built into repose, never JSON from a
+  repository or the user.
 
 ### Development
 

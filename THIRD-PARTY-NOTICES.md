@@ -172,7 +172,7 @@ run it after a dependency change (the gate fails when this file is stale).
 | self_cell | 1.3.0 | Apache-2.0 OR GPL-2.0-only | https://github.com/Voultapher/self_cell | LICENSE-APACHE (C71D239DF91726FC), LICENSE-GPLv2 (F9C375A1BE4A41F7) |
 | serde | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde | LICENSE-APACHE (62C7A1E35F564068), LICENSE-MIT (23F18E03DC49DF91) |
 | serde_core | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde | LICENSE-APACHE (62C7A1E35F564068), LICENSE-MIT (23F18E03DC49DF91) |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | https://github.com/serde-rs/json | LICENSE-APACHE (62C7A1E35F564068), LICENSE-MIT (23F18E03DC49DF91) |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json | LICENSE-APACHE (62C7A1E35F564068), LICENSE-MIT (23F18E03DC49DF91) |
 | serde_spanned | 1.1.2 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE (249FDB6694467DD6), LICENSE-MIT (6EFB0476A1CC0850) |
 | simd-adler32 | 0.3.10 | MIT | https://github.com/mcountryman/simd-adler32 | LICENSE.md (42A35170233E83E1) |
 | similar | 3.2.1 | Apache-2.0 | https://github.com/mitsuhiko/similar | LICENSE (A60EEA8175145316) |
@@ -3504,7 +3504,7 @@ Each text once, headed by the crate files that carry it (text id in the table ab
 - libc 0.2.191: LICENSE-APACHE
 - serde 1.0.229: LICENSE-APACHE
 - serde_core 1.0.229: LICENSE-APACHE
-- serde_json 1.0.154: LICENSE-APACHE
+- serde_json 1.0.157: LICENSE-APACHE
 - thiserror 2.0.21: LICENSE-APACHE
 - unicode-ident 1.0.27: LICENSE-APACHE
 
@@ -3701,7 +3701,7 @@ END OF TERMS AND CONDITIONS
 - rustc-hash 1.1.0: LICENSE-MIT
 - serde 1.0.229: LICENSE-MIT
 - serde_core 1.0.229: LICENSE-MIT
-- serde_json 1.0.154: LICENSE-MIT
+- serde_json 1.0.157: LICENSE-MIT
 - smol_str 0.2.2: LICENSE-MIT
 - thiserror 2.0.21: LICENSE-MIT
 - unicode-ident 1.0.27: LICENSE-MIT
