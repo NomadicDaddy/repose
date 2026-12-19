@@ -4,11 +4,11 @@ All notable changes to repose are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-19
 
 ### Added
 
-- (v2.1.1) The build line at the bottom right of the window is a link to repose's project page,
+- The build line at the bottom right of the window is a link to repose's project page,
   https://beazley.org/projects/repose/, which links on to the repository. It looks as before until
   the pointer is over it, then brightens and underlines, with the address as its tooltip. A click,
   or Enter or Space once Tab reaches it, opens that page in your browser. Tab reaches it after
@@ -16,16 +16,16 @@ All notable changes to repose are recorded here. The format follows
 
 ### Changed
 
-- (v2.1.1) The installer's publisher link, shown for repose in Settings > Apps, opens repose's
+- The installer's publisher link, shown for repose in Settings > Apps, opens repose's
   page at https://beazley.org/projects/repose/, which links on to the repository. The support
   link still opens the repository's issues.
-- (v2.1.1) The word highlights in a diff come from similar 3.2.1, up from 2.7.0. The same words
+- The word highlights in a diff come from similar 3.2.1, up from 2.7.0. The same words
   are marked as before, within the same 20 ms limit, and THIRD-PARTY-NOTICES.md lists the new
   version under its Apache-2.0 licence.
 
 ### Fixed
 
-- (v2.2) A linked worktree whose folder has been deleted no longer shows two raw git failures
+- A linked worktree whose folder has been deleted no longer shows two raw git failures
   with "os error 267". Its row reads "missing" in amber, in place of "error", and its detail
   says "This worktree's folder no longer exists. Refresh to remove it from the list." Its menu
   keeps Copy path and turns off what needs the folder, saying why, and repose runs no git for
@@ -33,7 +33,7 @@ All notable changes to repose are recorded here. The format follows
   gone still shows "error", now with "This folder no longer exists. Refresh to remove it from
   the list." and no remotes line. A folder whose drive or network share can't be found says so
   instead. Whether a folder is gone is read from the disk, not from git's error text.
-- (v2.2) git started by repose acts only on the repository in the row's own folder. A folder
+- git started by repose acts only on the repository in the row's own folder. A folder
   that has lost its `.git` shows "This folder is no longer a git repository. Refresh to remove it
   from the list.", with no counts from before, and no git runs for it. A `.git` folder without a
   HEAD fails instead of reaching a repository around the folder, so Stage all and Commit can no
@@ -41,44 +41,44 @@ All notable changes to repose are recorded here. The format follows
   points git at a repository, as a hook or a shell can, no longer sends every row there, nor the
   terminal and editor repose opens. Where a folder above a repository has a semicolon in its
   name, git can't be kept below it, so repose runs no git there and says why.
-- (v2.1.1) Staging, unstaging, discarding, committing, fetching, pulling and pushing no longer
+- Staging, unstaging, discarding, committing, fetching, pulling and pushing no longer
   pass repose's literal-pathspec setting to the hooks git runs, so a hook that runs
   `git check-ignore` or a similar command works from repose as it does from a terminal. A commit
   in a repository with smokestack's pre-commit hook had failed with "pathspec magic not supported
   by this command: literal". Each path repose hands git is still matched as written, including
   when repose itself was started with a case-insensitive or glob pathspec setting.
-- (v2.1.1) In the dark theme, the D and C letters of deleted and conflicted files are readable on
+- In the dark theme, the D and C letters of deleted and conflicted files are readable on
   a selected row. The danger colour is a shade lighter (#f18383, from #f07878), which brings it to
   4.63:1 on the selected fill, where it was 4.26:1, under the 4.5:1 needed for 13 px text.
-- (v2.1.1) An Activity filter card that has keyboard focus now shows the same one-pixel accent
+- An Activity filter card that has keyboard focus now shows the same one-pixel accent
   outline as a focused row, so you can see which card Enter or Space will press. A card that is
   lit and focused shows both.
-- (v2.1.1) An empty Activity grid, with no repositories listed or a filter that matches none,
+- An empty Activity grid, with no repositories listed or a filter that matches none,
   now tells a screen reader what it shows ("No repositories listed yet." or "No repository
   matches.") and shows a focus ring when Tab lands on it, instead of being a silent, unmarked stop.
-- (v2.1.1) Activity's day cells no longer show their commit count by shade alone, which was too
+- Activity's day cells no longer show their commit count by shade alone, which was too
   close to tell apart. Each cell with commits carries one to four small marks, for 1–3, 4–7, 8–15
   and 16 or more commits, in an ink that reads clearly on its shade. Days with commits have a
   green outline, and empty days keep their faint one. The legend under the grid shows the same
   marks and outlines.
-- (v2.1.1) repose's own icon no longer carries the date and time it was drawn. The window icon
+- repose's own icon no longer carries the date and time it was drawn. The window icon
   and the icon compiled into repose.exe had ImageMagick's creation and change times written into
   them; both are now redrawn without any text or time data, and look the same.
-- (v2.1.1) The 256-pixel image in repose.exe's icon is stored as a compressed PNG rather than an
+- The 256-pixel image in repose.exe's icon is stored as a compressed PNG rather than an
   uncompressed bitmap, as Windows allows at that size. The icon file shrinks from 306 KB to 75 KB,
   and the smaller sizes are unchanged.
-- (v2.1.1) THIRD-PARTY-NOTICES.md now carries Ubuntu Light's own copyright line, "Copyright 2011
+- THIRD-PARTY-NOTICES.md now carries Ubuntu Light's own copyright line, "Copyright 2011
   Canonical Ltd. Licensed under the Ubuntu Font Licence 1.0", read from the font repose embeds and
   printed above the font's licence text. The notices generator fails if the font stops carrying
   it. Notices already attached to published releases are unchanged.
 
 ### Security
 
-- (v2.1.1) url moves to 2.5.9, which fixes RUSTSEC-2026-0592, a stack overflow in
+- url moves to 2.5.9, which fixes RUSTSEC-2026-0592, a stack overflow in
   `Url::origin()` on nested `blob:` URLs. repose never reached it: url comes in only through the
   webbrowser crate behind Open remote page, which calls `Url::parse` and not `origin()`.
   form_urlencoded moves to 1.2.3 with it, since url 2.5.9 requires that.
-- (v2.1.1) serde_json moves to 1.0.157, which fixes RUSTSEC-2026-0649 (deserializing `RawValue`
+- serde_json moves to 1.0.157, which fixes RUSTSEC-2026-0649 (deserializing `RawValue`
   from a map skips JSON validation) and RUSTSEC-2026-0650 (a stack overflow parsing `Value` from
   untrusted input). repose is not known to reach either: serde_json comes in only through syntect,
   which reads the settings of the syntax and theme sets built into repose, never JSON from a
@@ -90,33 +90,32 @@ All notable changes to repose are recorded here. The format follows
   generator loads, so editing that helper reruns the check instead of replaying a cached pass.
   The gate's self-test now also finds helpers the generator loads from its own folder, and fails
   if the notices step leaves one out.
-- (v2.1.1) The sign-in tests no longer write to the developer's global git config. Git Credential
+- The sign-in tests no longer write to the developer's global git config. Git Credential
   Manager probed each test's local listener and saved a
   `credential.http://127.0.0.1:<port>.provider` entry, two per run, which piled up and made the
   gate's test step miss its cache on every run.
   The tests now name the provider in their own repositories, so GCM still refuses to prompt but
   saves nothing, and each test checks that no entry was saved for its port.
-- (v2.1.1) The gate's leak guard self-test passes when `qc.ps1` runs from a plain Windows
+- The gate's leak guard self-test passes when `qc.ps1` runs from a plain Windows
   terminal, not only from a Git Bash session. It runs Git's own bash, which found no `dirname` and
   failed the gate, because that terminal's PATH holds only Git's `cmd` folder. The step now puts
   the bash's own folder first on PATH, and the gate's self-test checks that it does.
-- (v2.1.1) `rust-toolchain.toml` pins Rust 1.100.0 instead of "stable", so the local gate and
+- `rust-toolchain.toml` pins Rust 1.100.0 instead of "stable", so the local gate and
   GitHub's runner build, format and lint with the same release. The runner had moved to 1.100.0 on
   its own and failed 2.1.0's run. Two `let` chains are rewrapped by the newer rustfmt, and
   THIRD-PARTY-NOTICES.md is regenerated under the pin.
-- (v2.1.1) Nine source files that were within four lines of the gate's 300-line limit are split,
+- Nine source files that were within four lines of the gate's 300-line limit are split,
   each now 280 lines or fewer, so the next edit to any of them doesn't fail the gate. Their code
   moves unchanged into new files beside them: the Activity grid's row helpers, the row menu's
   actions, the detail header's path and remotes lines, the Verb list, startup, the settings form,
   the repository list's keys, and the merge and diff state tests. The app is unchanged.
-- (v2.1.1) Three more files that had crept to within eight lines of that limit are split the same
+- Three more files that had crept to within eight lines of that limit are split the same
   way: the application state moves out of the state module, the History pane's background reads
   move beside it, and a Changes row moves into its own file. The app is unchanged.
-- (v2.1.1) The refresh test no longer fails now and then when the detail header's read of the
+- The refresh test no longer fails now and then when the detail header's read of the
   remote lands during it. It still fails if a refresh sends a new diff, and its test repository
   pins `core.autocrlf` off. The diff highlighter's colour field is spelled the way the theme
   spells it.
-
 - The shared gate scripts under `scripts/smokestack/` are at smokestack 0.8.0. The delivery adds a
   pre-push hook and the aidd-history, force-push and screenshot guards beside the leak guard, and
   updates the leak guard's self-test.
@@ -125,7 +124,10 @@ All notable changes to repose are recorded here. The format follows
   and it runs under bash 3.2, which macOS ships, without stopping on an empty pattern list (1.0.7).
 - Smokestack 1.0.8 makes the leak guard self-test report which test process left missing or
   incomplete results and include its exit status in the failure output.
-- (v2.1.1) Three of 2.1.0's known gate gaps are closed:
+- Later deliveries bring the shared gate scripts to smokestack 1.3.10 (1.1.2, 1.1.4, 1.1.11,
+  1.1.16 and 1.3.6 on the way). The hooks and guards are delivered copies; repose's own gate,
+  `scripts/qc.ps1`, is unchanged by them.
+- Three of 2.1.0's known gate gaps are closed:
   - Clippy, the tests and the release build run with `--locked`, so a lockfile that doesn't match
     the manifests fails the gate instead of being rewritten.
   - Those three steps' cache keys include `assets/icon`, which the build embeds, and the gate's
