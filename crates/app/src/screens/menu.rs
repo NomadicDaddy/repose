@@ -93,10 +93,10 @@ pub(super) fn repo_items(ui: &mut Ui, repo: &Path, state: &AppState) -> Option<A
 	{
 		return Some(Action::TogglePin(repo.to_path_buf()));
 	}
-	// A folder that is gone, or whose drive is, has nothing to open and no remotes to read; only
+	// A folder the last status read found gone has nothing to open and no remotes to read; only
 	// Copy path still works (missing-worktree-folder-says-so clause 3).
-	if let Some(gone) = repose_core::git::own::folder_gone(repo) {
-		let why = gone.to_string();
+	if crate::state::find(&state.repos, repo).is_some_and(|r| r.missing) {
+		let why = repose_core::git::GitError::FolderMissing.to_string();
 		for label in [
 			"Open folder in Explorer",
 			"Open in VS Code",
