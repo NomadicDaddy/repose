@@ -40,6 +40,17 @@ impl AppState {
 		if close_file {
 			self.close_file();
 		}
+		// A removed row takes its discard question and waiting writes with it, so a folder that
+		// comes back never has an old discard or stage run on whatever is there by then
+		// (missing-worktree-folder-says-so clause 4, Roger #106456). Other rows' work stays.
+		let gone = |repo: &Path| find(&self.repos, repo).is_none();
+		if self.pending_discard.as_ref().is_some_and(|d| gone(&d.repo)) {
+			self.pending_discard = None;
+		}
+		let repos = &self.repos;
+		self.writes
+			.waiting
+			.retain(|w| find(repos, &w.repo).is_some());
 		landed
 	}
 

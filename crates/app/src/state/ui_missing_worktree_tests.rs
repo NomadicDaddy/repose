@@ -9,12 +9,13 @@ use std::time::SystemTime;
 use eframe::egui;
 use eframe::egui::accesskit::Role;
 use repose_core::config::Config;
-use repose_core::git::read_status_into;
+use repose_core::git::{Cancel, read_status_into};
 use repose_core::model::RepoKind;
 
-use super::AppState;
 use super::ui_a11y_tests::{a11y_frame, find};
 use super::ui_harness::{frame, repo, texts};
+use super::writes::WriteRequest;
+use super::{AppState, PendingDiscard, WriteKind};
 
 const SENTENCE: &str =
 	"This worktree's folder no longer exists. Refresh to remove it from the list.";
@@ -107,4 +108,42 @@ fn refresh_drops_the_row_and_selects_its_main_repository() {
 		parent.worktrees.is_empty(),
 		"p's worktree count drops by one"
 	);
+}
+
+/// Roger #106456: a discard question and waiting writes for the removed row go with it, so a
+/// folder that comes back never has them run on whatever is there; q's waiting write stays.
+#[test]
+fn refresh_drops_the_removed_rows_discard_question_and_waiting_writes() {
+	let (mut state, dir) = with_a_gone_worktree("pending");
+	let t0 = SystemTime::now();
+	let q = repo("q", t0).path;
+	state.pending_discard = Some(PendingDiscard {
+		repo: dir.clone(),
+		tracked: vec!["x.txt".into()],
+		untracked: Vec::new(),
+		return_focus: None,
+		focus_cancel: true,
+	});
+	for (path, kind) in [
+		(dir.clone(), WriteKind::StageAll),
+		(q.clone(), WriteKind::Fetch),
+	] {
+		state.writes.waiting.push_back(WriteRequest {
+			repo: path,
+			kind,
+			cancel: Cancel::new(),
+		});
+	}
+	state.merge_discovered(vec![repo("q", t0), repo("p", t0)]);
+	assert!(
+		state.pending_discard.is_none(),
+		"the discard question is dropped"
+	);
+	let left: Vec<_> = state
+		.writes
+		.waiting
+		.iter()
+		.map(|w| w.repo.clone())
+		.collect();
+	assert_eq!(left, vec![q], "only q's waiting write stays");
 }
