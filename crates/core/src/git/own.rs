@@ -1,4 +1,4 @@
-//! remediation-20261217-git-can-act-on-another-repository: every git repose starts acts on the
+//! stage-and-commit clause 19: every git repose starts acts on the
 //! repository in the row's own folder and no other. git is given no setting that points it at a
 //! repository, and it may not look in the folders above the row's folder for one, so a folder
 //! that has lost its `.git`, or whose `.git` has no HEAD, fails instead of reaching the

@@ -1,4 +1,4 @@
-//! remediation-20261202-literal-pathspecs-leak-into-hooks: reads run in literal pathspec mode;
+//! stage-and-commit clause 18: reads run in literal pathspec mode;
 //! writes run with no global pathspec setting, inherited or set, because git hands its
 //! environment to the hooks a write runs, and a hook's `git check-ignore` refuses literal mode
 //! with exit 128. Writes keep literal paths through the `:(literal)` prefix, so an inherited

@@ -1,4 +1,4 @@
-//! remediation-20261202-literal-pathspecs-leak-into-hooks, clause 4: a hook that a write runs
+//! stage-and-commit clause 18, the hook cases: a hook that a write runs
 //! can use `git check-ignore`, which refuses literal pathspec mode with exit 128. Each test runs
 //! the old command shape first as its control, so the control's evidence cannot go stale.
 #![allow(clippy::expect_used)]

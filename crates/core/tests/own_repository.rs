@@ -1,4 +1,4 @@
-//! remediation-20261217-git-can-act-on-another-repository, clauses 1, 3 and 4: a row's folder
+//! stage-and-commit clause 19, the folder cases: a row's folder
 //! inside another repository, with its `.git` gone or without a HEAD, fails every read and write,
 //! and the repository around it is left as it was. The cases were each run failing with the
 //! guard taken out of commands.rs before it went in.

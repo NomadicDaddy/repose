@@ -1,4 +1,4 @@
-//! remediation-20261217-git-can-act-on-another-repository, clauses 2, 4 and 5: no setting that
+//! stage-and-commit clause 19, the environment cases: no setting that
 //! points git at a repository reaches git from repose's own environment, the user's own
 //! GIT_CEILING_DIRECTORIES still applies, and the repositories that worked before still do.
 #![allow(clippy::expect_used)]

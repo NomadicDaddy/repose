@@ -37,7 +37,7 @@ pub enum GitError {
 		tree_killed: bool,
 	},
 	/// The row's folder has no `.git`, so git was not started: run there, it would find the
-	/// repository around the folder, if any (remediation-20261217-git-can-act-on-another-repository).
+	/// repository around the folder, if any (stage-and-commit clause 19).
 	NotARepository,
 	/// A folder above the repository has git's list separator in its name, so git cannot be told
 	/// to stay below it; git was not started.

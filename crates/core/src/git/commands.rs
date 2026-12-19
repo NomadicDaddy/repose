@@ -45,7 +45,7 @@ pub const PATHSPEC_VARS: [&str; 4] = [
 /// literal pathspecs and no optional locks on reads; stdin closed; no console window; the
 /// repository as working directory. A write gets no global pathspec setting at all, inherited or
 /// set here: git hands its environment to the hooks a write runs, and a hook's own git commands
-/// may refuse literal mode (remediation-20261202-literal-pathspecs-leak-into-hooks). Writes keep
+/// may refuse literal mode (stage-and-commit clause 18). Writes keep
 /// literal paths through the `:(literal)` prefix write.rs puts on each one instead.
 /// Every verb also gets no variable that points git at a repository, and a GIT_CEILING_DIRECTORIES
 /// that keeps it out of the folders above `repo` (own.rs).
