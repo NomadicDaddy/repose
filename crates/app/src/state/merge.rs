@@ -44,12 +44,20 @@ impl AppState {
 	}
 
 	fn replace_rows(&mut self, mut fresh: Vec<RepoSummary>) -> bool {
+		// A selected worktree that drops out of the list hands the selection to its main
+		// repository, not the first row (missing-worktree-folder-says-so clause 4).
+		let heir = self
+			.selected
+			.as_ref()
+			.and_then(|p| find(&self.repos, p))
+			.and_then(|r| r.main_path.clone());
 		// Keep statuses already known for paths that are still present.
 		for row in &mut fresh {
 			if let Some(old) = find(&self.repos, &row.path) {
 				row.status = old.status.clone();
 				row.changes = old.changes.clone();
 				row.error = old.error.clone();
+				row.missing = old.missing;
 				row.checked_at = old.checked_at;
 			}
 			for wt in &mut row.worktrees {
@@ -57,6 +65,7 @@ impl AppState {
 					wt.status = old.status.clone();
 					wt.changes = old.changes.clone();
 					wt.error = old.error.clone();
+					wt.missing = old.missing;
 					wt.checked_at = old.checked_at;
 				}
 			}
@@ -91,7 +100,8 @@ impl AppState {
 			.as_ref()
 			.is_none_or(|p| find(&self.repos, p).is_none())
 		{
-			self.selected = self.repos.first().map(|r| r.path.clone());
+			let main = heir.filter(|m| find(&self.repos, m).is_some());
+			self.selected = main.or_else(|| self.repos.first().map(|r| r.path.clone()));
 			self.reveal_selected = true;
 		}
 		landed
@@ -121,12 +131,14 @@ impl AppState {
 			|| (fresh.short_hash.is_some() && fresh.short_hash != row.short_hash)
 			|| fresh.status != row.status
 			|| fresh.changes != row.changes
-			|| fresh.error != row.error;
+			|| fresh.error != row.error
+			|| fresh.missing != row.missing;
 		row.branch = fresh.branch;
 		row.short_hash = fresh.short_hash.or(row.short_hash.take());
 		row.status = fresh.status;
 		row.changes = fresh.changes;
 		row.error = fresh.error;
+		row.missing = fresh.missing;
 		row.checked_at = fresh.checked_at;
 		Merged {
 			applied: true,

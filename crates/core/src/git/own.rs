@@ -40,15 +40,38 @@ pub fn clear_repository_vars(cmd: &mut Command) {
 	}
 }
 
-/// Why git must not start for `repo`, or None when it may: the folder has no `.git` at all, or
-/// the folder above it cannot be named to git as a limit.
+/// Why git must not start for `repo`, or None when it may: the folder is gone (or its drive or
+/// share is), the folder has no `.git` at all, or the folder above it cannot be named to git as a
+/// limit.
 pub fn refusal(repo: &Path) -> Option<GitError> {
+	if let Some(gone) = folder_gone(repo) {
+		return Some(gone);
+	}
 	if std::fs::symlink_metadata(repo.join(".git")).is_err() {
 		return Some(GitError::NotARepository);
 	}
 	ceiling(repo, std::env::var_os("GIT_CEILING_DIRECTORIES").as_deref())
 		.is_none()
 		.then_some(GitError::SemicolonAbove)
+}
+
+/// Decided from the file system, never from git's error text (missing-worktree-folder-says-so
+/// clause 1): None while the folder is there or cannot be told apart from there (a permission
+/// error, say); FolderMissing when it is not found but the drive or share at the root of its path
+/// is; FolderUnreachable when that root cannot be found either.
+pub fn folder_gone(repo: &Path) -> Option<GitError> {
+	let missing = |p: &Path| {
+		std::fs::symlink_metadata(p).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+	};
+	if !missing(repo) {
+		return None;
+	}
+	let root = repo.ancestors().last().unwrap_or(repo);
+	Some(if missing(root) {
+		GitError::FolderUnreachable
+	} else {
+		GitError::FolderMissing
+	})
 }
 
 /// The GIT_CEILING_DIRECTORIES git is given for `repo`: the folder above it, as given and as the

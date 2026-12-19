@@ -74,7 +74,9 @@ pub(super) fn repo_name(repo: &RepoSummary) -> String {
 		repo.branch_line().replace(" · ", " at "),
 		repo.path.display().to_string(),
 	];
-	if repo.error.is_some() {
+	if repo.worktree_missing() {
+		parts.push("missing".into());
+	} else if repo.error.is_some() {
 		parts.push("error".into());
 	} else if let Some(s) = &repo.status {
 		if let Some(b) = s.behind.filter(|b| *b > 0) {

@@ -193,6 +193,16 @@ mod tests {
 		assert!(label >= 4.5, "dark BG_APP on DANGER is {label:.2}:1");
 	}
 
+	/// Dark WARN is a row badge's text, "missing" among them (missing-worktree-folder-says-so
+	/// clause 2), on the same five row fills: rest, panel, raised, hover and selected.
+	#[test]
+	fn dark_warn_reads_at_aa_on_every_row_fill() {
+		for (fill, bg) in &FILLS[..5] {
+			let ratio = contrast(WARN.dark, bg.dark);
+			assert!(ratio >= 4.5, "dark WARN on {fill} is {ratio:.2}:1");
+		}
+	}
+
 	/// The selected or open outline (ACCENT_LINE) and the focus ring (ACCENT) are non-text and
 	/// need 3:1 (WCAG 1.4.11) against every fill a row or pane can have, in both themes. They stay
 	/// distinct colours, so focus never looks like selection (Morticia 5Q-2, #39664).

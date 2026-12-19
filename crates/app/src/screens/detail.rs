@@ -53,8 +53,20 @@ pub fn show(root: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 				.color(MUTED),
 			);
 			path_line(ui, &repo.path.display().to_string());
-			state.ensure_remote(&repo.path, &ctx);
-			remotes(ui, state.remotes.get(&repo.path));
+			// A worktree whose folder is gone gets one line in place of the remotes and the status
+			// (missing-worktree-folder-says-so clause 3); a main repository's gone folder keeps
+			// "Status unavailable" with its line, and neither reads the remotes.
+			if repo.worktree_missing() {
+				let line =
+					"This worktree's folder no longer exists. Refresh to remove it from the list.";
+				let shown = ui.label(RichText::new(line).color(WARN));
+				a11y::live(&shown, line);
+				return;
+			}
+			if !repo.missing {
+				state.ensure_remote(&repo.path, &ctx);
+				remotes(ui, state.remotes.get(&repo.path));
+			}
 			super::visibility::badge(ui, state, &repo.path);
 			if let Some(n) = &state.notice {
 				ui.label(RichText::new(n.as_str()).size(TEXT_SMALL).color(WARN));

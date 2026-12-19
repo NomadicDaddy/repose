@@ -84,6 +84,8 @@ mod ui_list_measure_tests;
 #[cfg(test)]
 mod ui_live_tests;
 #[cfg(test)]
+mod ui_missing_worktree_tests;
+#[cfg(test)]
 mod ui_origin_link_tests;
 #[cfg(test)]
 mod ui_pin_tests;

@@ -25,6 +25,14 @@ All notable changes to repose are recorded here. The format follows
 
 ### Fixed
 
+- (v2.2) A linked worktree whose folder has been deleted no longer shows two raw git failures
+  with "os error 267". Its row reads "missing" in amber, in place of "error", and its detail
+  says "This worktree's folder no longer exists. Refresh to remove it from the list." Its menu
+  keeps Copy path and turns off what needs the folder, saying why, and repose runs no git for
+  it. Refresh drops the row and selects its main repository. A main repository whose folder is
+  gone still shows "error", now with "This folder no longer exists. Refresh to remove it from
+  the list." and no remotes line. A folder whose drive or network share can't be found says so
+  instead. Whether a folder is gone is read from the disk, not from git's error text.
 - (v2.2) git started by repose acts only on the repository in the row's own folder. A folder
   that has lost its `.git` shows "This folder is no longer a git repository. Refresh to remove it
   from the list.", with no counts from before, and no git runs for it. A `.git` folder without a

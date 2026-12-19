@@ -189,6 +189,10 @@ pub(super) fn frame(
 
 fn badges(repo: &RepoSummary) -> Vec<(String, Colour)> {
 	let mut out = Vec::new();
+	if repo.worktree_missing() {
+		out.push(("missing".to_string(), WARN));
+		return out;
+	}
 	if repo.error.is_some() {
 		out.push(("error".to_string(), DANGER));
 		return out;

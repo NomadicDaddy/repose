@@ -70,6 +70,9 @@ pub struct RepoSummary {
 	/// The grouped file list behind `status`, for the Changes view.
 	pub changes: Option<Changes>,
 	pub error: Option<String>,
+	/// The folder itself is gone while its drive is there (missing-worktree-folder-says-so). Set
+	/// by each status read, from the file system, not from git.
+	pub missing: bool,
 	pub checked_at: Option<SystemTime>,
 	pub worktrees: Vec<RepoSummary>,
 }
@@ -92,9 +95,16 @@ impl RepoSummary {
 			status: None,
 			changes: None,
 			error: None,
+			missing: false,
 			checked_at: None,
 			worktrees: Vec::new(),
 		}
+	}
+
+	/// A linked worktree whose folder is gone: its row reads "missing" rather than "error", and
+	/// its detail says so in one line. A main repository whose folder is gone stays an error.
+	pub fn worktree_missing(&self) -> bool {
+		self.missing && self.kind == RepoKind::Worktree
 	}
 
 	/// The second line of a repository row: `main · ce0cc27`, `detached · ce0cc27`, `no commits`.

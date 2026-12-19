@@ -42,6 +42,12 @@ pub enum GitError {
 	/// A folder above the repository has git's list separator in its name, so git cannot be told
 	/// to stay below it; git was not started.
 	SemicolonAbove,
+	/// The row's folder itself is gone while its drive or share is there, so git was not started
+	/// (missing-worktree-folder-says-so).
+	FolderMissing,
+	/// The row's folder and the drive or network share that holds it cannot be found, as when a
+	/// drive is unplugged; git was not started.
+	FolderUnreachable,
 }
 
 impl std::fmt::Display for GitError {
@@ -72,6 +78,14 @@ impl std::fmt::Display for GitError {
 			Self::SemicolonAbove => write!(
 				f,
 				"repose can't safely run git here, because a folder above this one has a semicolon in its name."
+			),
+			Self::FolderMissing => write!(
+				f,
+				"This folder no longer exists. Refresh to remove it from the list."
+			),
+			Self::FolderUnreachable => write!(
+				f,
+				"This folder could not be reached: its drive or network share isn't available."
 			),
 			Self::NotFound => write!(f, "git was not found on PATH"),
 			Self::Spawn(e) => write!(f, "git could not start: {e}"),

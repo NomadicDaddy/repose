@@ -93,6 +93,29 @@ pub(super) fn repo_items(ui: &mut Ui, repo: &Path, state: &AppState) -> Option<A
 	{
 		return Some(Action::TogglePin(repo.to_path_buf()));
 	}
+	// A folder that is gone, or whose drive is, has nothing to open and no remotes to read; only
+	// Copy path still works (missing-worktree-folder-says-so clause 3).
+	if let Some(gone) = repose_core::git::own::folder_gone(repo) {
+		let why = gone.to_string();
+		for label in [
+			"Open folder in Explorer",
+			"Open in VS Code",
+			"Open a terminal here",
+		] {
+			disabled(ui, label, &why);
+		}
+		ui.separator();
+		if item(ui, "Copy path") {
+			return Some(Action::Copy(repo.display().to_string()));
+		}
+		for kind in super::fetch::ACTIONS {
+			disabled(ui, super::fetch::name(&kind), &why);
+		}
+		for label in ["Copy remote URL", "Open remote page", visibility::CHECK] {
+			disabled(ui, label, &why);
+		}
+		return None;
+	}
 	if item(ui, "Open folder in Explorer") {
 		return Some(Action::OpenFolder(repo.to_path_buf()));
 	}
