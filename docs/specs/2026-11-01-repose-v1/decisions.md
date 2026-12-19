@@ -68,7 +68,7 @@ reads set `GIT_OPTIONAL_LOCKS=0` and `-c core.fsmonitor=false`; writes have no t
 explicit `a/` and `b/` prefixes and both paths of a rename; a commit's files use
 `--diff-merges=first-parent`. The parity claim now names what VS Code sets rather than assuming it.
 
-Amended for 2.2.0 (shipped 2026-12-19): writes no longer set `GIT_LITERAL_PATHSPECS=1`, because the
+Amended for 2.2.0 (stamped 2026-12-19): writes no longer set `GIT_LITERAL_PATHSPECS=1`, because the
 hooks a commit runs inherited it and smokestack's pre-commit then failed; each write path carries
 `:(literal)` instead, and the four `GIT_*_PATHSPECS` variables are removed from what writes
 inherit (2026-12-02). Every spawn is also kept to the row's own repository with

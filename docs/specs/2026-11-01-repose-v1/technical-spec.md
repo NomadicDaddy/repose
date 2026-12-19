@@ -128,8 +128,9 @@ user has set, so a folder that has lost its `.git` fails instead of reaching a r
 it. The variables that point git at a repository (`git rev-parse --local-env-vars`, less the two
 that carry the user's own settings) are cleared from every spawn and from the terminal and editor
 repose opens, so a repose started from a hook with `GIT_DIR` set still shows each row's own
-repository. Where a folder above the repository has `;` in its name that limit can't be written,
-and repose starts no git there. A folder with no `.git` at all, or one that no longer exists,
+repository. The list's separator is `;` on Windows and `:` elsewhere, as git reads it; where a
+folder above the repository has that separator in its name the limit can't be written, and repose
+starts no git there. A folder with no `.git` at all, or one that no longer exists,
 starts no git either; its row says which. Reads carry a 10 s
 timeout, after which the row shows an error badge with the stderr tail. Writes (`add`, `restore`,
 `clean`, `commit`) have no timeout, because a hooked commit in this fleet can run format, leak
