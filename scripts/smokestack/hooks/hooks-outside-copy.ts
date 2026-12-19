@@ -189,7 +189,7 @@ export function verifiedAt(root: string, branch: string): Verified {
 			return refuse(`${installed} at ${branch} does not match the lock`);
 		}
 		hooks.push({ body: body.bytes, mode, name });
-		lines.push(`${name} ${mode} ${String(entry.sha256)}`);
+		lines.push(`${name} ${mode} ${entry.sha256}`);
 	}
 	return { hooks, lines, ok: true };
 }
