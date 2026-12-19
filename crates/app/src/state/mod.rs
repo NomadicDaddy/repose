@@ -40,6 +40,8 @@ mod ui_activity_glyph_tests;
 #[cfg(test)]
 mod ui_activity_grid_tests;
 #[cfg(test)]
+mod ui_activity_scale_tests;
+#[cfg(test)]
 mod ui_activity_tests;
 #[cfg(test)]
 mod ui_branch_menu_tests;

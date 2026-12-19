@@ -1,64 +1,22 @@
 //! The Activity screen (activity-screen): an "All repositories" card and four tiles for what needs
 //! attention, then a grid of each repository's local commits per day over the last 30 days
-//! (`activity_grid`). It reads only what repose already reads offline. A tile filters the grid to
-//! its repositories; activating it again, or the All card, shows them all
-//! (activity-all-repositories-card).
+//! (`activity_grid`). It reads only what repose already reads offline. The cards are in
+//! activity_tiles.rs.
 
 use std::cmp::Reverse;
 
-use eframe::egui::{self, RichText, Role, Sense, Stroke, Ui};
+use eframe::egui::{self, RichText, Sense, Ui};
 use repose_core::model::RepoSummary;
 
+use super::activity_glyphs;
 use super::activity_glyphs::step_colour;
 use super::activity_grid::{grid, quiet_row};
-use super::{a11y, activity_glyphs};
+use super::activity_tiles::tiles;
 use crate::state::AppState;
 use crate::state::activity::{
 	ActivityRead, DAYS, Tile, day_counts, in_tile, local_today, now_secs,
 };
 use crate::theme::*;
-
-/// A card: the filter it selects (None for every repository), its label, the note under it, and
-/// its number's colour.
-struct TileSpec {
-	tile: Option<Tile>,
-	label: &'static str,
-	note: &'static str,
-	colour: Colour,
-}
-
-const TILES: [TileSpec; 5] = [
-	TileSpec {
-		tile: None,
-		label: "All repositories",
-		note: "Every listed repository",
-		colour: TEXT_BRIGHT,
-	},
-	TileSpec {
-		tile: Some(Tile::Uncommitted),
-		label: "Uncommitted changes",
-		note: "Changed or staged files",
-		colour: WARN,
-	},
-	TileSpec {
-		tile: Some(Tile::Ahead),
-		label: "Ahead of upstream",
-		note: "From saved refs; no fetch",
-		colour: ACCENT,
-	},
-	TileSpec {
-		tile: Some(Tile::Behind),
-		label: "Behind upstream",
-		note: "From saved refs; no fetch",
-		colour: INFO,
-	},
-	TileSpec {
-		tile: Some(Tile::Quiet),
-		label: "Quiet for 60+ days",
-		note: "No local commit in 60 days",
-		colour: MUTED,
-	},
-];
 
 /// One grid row: a repository and its commits per day, or None while its read is pending or
 /// failed; `truncated` when the read stopped at its bound, so the counts may be low.
@@ -108,85 +66,6 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 				legend(ui);
 			});
 	});
-}
-
-fn tiles(ui: &mut Ui, state: &mut AppState, now: i64) {
-	let reads = &state.activity.reads;
-	let counts: Vec<usize> = TILES
-		.iter()
-		.map(|spec| match spec.tile {
-			None => state.repos.len(),
-			Some(tile) => {
-				let repos = state.repos.iter();
-				repos
-					.filter(|r| in_tile(tile, r, reads.get(&r.path), now))
-					.count()
-			}
-		})
-		.collect();
-	// Every card takes the tallest card's content height, measured on the previous frame, so a card
-	// whose label fits one line is not shorter than its wrapped neighbours (1440x900 capture at
-	// 07b268e). The measure is each card's own text, so it shrinks again when the pane widens.
-	let tall_id = ui.scope_id().with("activity-tile-height");
-	let tallest: f32 = ui.data(|d| d.get_temp(tall_id)).unwrap_or(0.0);
-	let mut measured: f32 = 0.0;
-	ui.columns(TILES.len(), |cols| {
-		for (i, (spec, col)) in TILES.iter().zip(cols.iter_mut()).enumerate() {
-			let TileSpec {
-				tile,
-				label,
-				note,
-				colour,
-			} = spec;
-			let on = state.activity.filter == *tile;
-			let line = if on { ACCENT_LINE.get() } else { LINE.get() };
-			let frame = egui::Frame::new()
-				.fill(if on { ACCENT_BG.get() } else { BG_PANEL.get() })
-				.stroke(Stroke::new(1.0, line))
-				.corner_radius(RADIUS)
-				.inner_margin(12.0);
-			let inner = frame.show(col, |ui| {
-				ui.set_min_width(ui.available_width());
-				ui.set_min_height(tallest);
-				// Left-aligned and unjustified: `columns` hands each column a justified layout, and a
-				// wrapped label there spaces its letters out to the full width (seen at 1440x900).
-				let text = ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-					let number = RichText::new(counts[i].to_string());
-					ui.label(number.size(28.0).color(*colour));
-					ui.label(RichText::new(*label).color(TEXT_BRIGHT).strong());
-					ui.label(RichText::new(*note).size(TEXT_SMALL).color(MUTED));
-				});
-				measured = measured.max(text.response.rect.height());
-			});
-			let id = col.scope_id().with(("activity-tile", i));
-			let response = col.interact(inner.response.rect, id, Sense::click());
-			// Keyboard focus draws the one-pixel accent outline every focused row uses (row::frame),
-			// over the card's own border, so a lit card that also has focus reads as both
-			// (audit-frontend-1795315864, audit-web-design-guidelines-1795327983).
-			if response.has_focus() {
-				let ring = Stroke::new(1.0, ACCENT.get());
-				col.painter().rect_stroke(
-					inner.response.rect,
-					RADIUS,
-					ring,
-					egui::StrokeKind::Inside,
-				);
-			}
-			let name = format!("{label}: {}. {note}", counts[i]);
-			a11y::control(&response, Role::Button, Some(on), &name);
-			// A lit filter card clears back to all; the All card always means all, so clicking it
-			// while lit changes nothing.
-			let next = if on { None } else { *tile };
-			if response.clicked() && next != state.activity.filter {
-				state.activity.filter = next;
-				state.activity.cell = (0, Some(DAYS - 1));
-			}
-		}
-	});
-	if (measured - tallest).abs() > 0.5 {
-		ui.data_mut(|d| d.insert_temp(tall_id, measured));
-		ui.ctx().request_repaint();
-	}
 }
 
 /// The rows to draw, filtered by the tile, newest activity first; and the quiet ones (read, with

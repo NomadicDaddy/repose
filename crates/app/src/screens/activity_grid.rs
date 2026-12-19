@@ -27,12 +27,38 @@ const HEADER_HEIGHT: f32 = 20.0;
 /// A place in the grid: the row, and the day, or None for the row's name.
 type Spot = (usize, Option<usize>);
 
-/// The name column's width for a grid `width` points wide: 30% of it, between 160 and 230 points.
-/// The days share the rest with no floor, so all 30 always fit and today is never cut off (clause
-/// 8; at 1440x900 and 150% scale the pane is about 612 points, which a fixed 230-point column and a
-/// 14-point cell floor overflowed).
+/// The width each day would like at least; the name column gives way before the days go below it.
+const MIN_DAY: f32 = 8.0;
+
+/// The name column's width for a grid `width` points wide: 30% of it, between 160 and 230 points,
+/// while that leaves each day at least MIN_DAY. Below that the name column gives way, down to 30%
+/// of the grid, and only then do the days narrow further. The days share the rest, so all 30
+/// always fit and today is never cut off (clause 8; at 150% scale on a 150% display a 1440x900
+/// window leaves a grid of about 296 points, where a 160-point column left each day 4.5).
 fn name_width(width: f32) -> f32 {
-	(width * 0.3).clamp(160.0, 230.0)
+	let preferred = (width * 0.3).clamp(160.0, 230.0);
+	let room = width - DAYS as f32 * MIN_DAY;
+	preferred.min(room.max(width * 0.3))
+}
+
+/// The gap on each side of a day cell: 2 points, or less on narrow days, so a cell keeps room for
+/// its marks inside it (clause 19).
+fn cell_inset(cell: f32) -> f32 {
+	(cell * 0.15).min(2.0)
+}
+
+/// Every how many days a label is drawn above the grid, so neighbouring labels never touch.
+fn label_step(painter: &egui::Painter, font: &FontId, today: i64, cell: f32) -> usize {
+	let widest = (0..DAYS)
+		.map(|d| {
+			let day = day_label(d, today).1.to_string();
+			painter
+				.layout_no_wrap(day, font.clone(), MUTED.get())
+				.size()
+				.x
+		})
+		.fold(0.0, f32::max);
+	((widest + 4.0) / cell).ceil().max(1.0) as usize
 }
 
 pub(super) fn grid(
@@ -55,7 +81,9 @@ pub(super) fn grid(
 	let font = FontId::new(TEXT_SMALL, FontFamily::Proportional);
 	// No day numbers until the local date is known (every row then counts as reading).
 	let (shown_days, today) = today.map_or((0, 0), |t| (DAYS, t));
-	for d in 0..shown_days {
+	// Today's label is always drawn; counting back from it, every step-th day (clause 2).
+	let every = label_step(&painter, &font, today, cell);
+	for d in (0..shown_days).filter(|d| (DAYS - 1 - d) % every == 0) {
 		let at = pos2(
 			rect.left() + name_w + cell * (d as f32 + 0.5),
 			rect.top() + 8.0,
@@ -159,10 +187,11 @@ pub(super) fn grid(
 			vec2(name_w - 4.0, ROW_HEIGHT - 4.0),
 		);
 		spot(ui, name_rect, (i, None), Role::RowHeader);
+		let inset = cell_inset(cell);
 		for d in 0..DAYS {
 			let cell_rect = Rect::from_min_size(
-				pos2(rect.left() + name_w + cell * d as f32 + 2.0, top + 6.0),
-				vec2(cell - 4.0, ROW_HEIGHT - 12.0),
+				pos2(rect.left() + name_w + cell * d as f32 + inset, top + 6.0),
+				vec2(cell - 2.0 * inset, ROW_HEIGHT - 12.0),
 			);
 			let level = r.counts.map(|c| step(c[d]));
 			let fill = level.map_or(BG_PANEL.get(), step_colour);

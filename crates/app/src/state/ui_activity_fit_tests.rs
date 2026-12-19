@@ -74,29 +74,48 @@ fn a_narrow_pane_keeps_today_and_unjustified_tiles() {
 /// activity-all-repositories-card clause 7: at widths where the cards' labels and notes wrap to
 /// different line counts, the five cards still come out the same height (1440x900 capture at
 /// 07b268e); and after the pane widens again they shrink back rather than keep the narrow height.
+/// The narrowest width is 900, just above the 896 where five cards first fit in a row; below it
+/// they are a list (activity-fits-at-150-percent-scale), and 760, this test's first width before
+/// the list, is covered in that layout by ui_activity_scale_tests.
 #[test]
 fn the_five_cards_share_one_height_when_labels_wrap() {
 	let ctx = egui::Context::default();
 	ctx.enable_accesskit();
 	let mut state = shown_fleet();
 	let mut last = Vec::new();
-	for width in [760.0, 1000.0, 1100.0] {
-		let heights = card_heights(&ctx, &mut state, width);
+	for width in [900.0, 1000.0, 1100.0] {
+		let (heights, tops, lines) = card_heights(&ctx, &mut state, width);
+		assert!(
+			tops.iter().all(|t| (t - tops[0]).abs() < 0.5),
+			"at {width} the cards are not in one row: tops {tops:?}"
+		);
+		if width == 900.0 {
+			let differ = lines.iter().any(|n| *n != lines[0]);
+			assert!(
+				differ,
+				"at 900 every card wraps to {lines:?} lines, so heights prove nothing"
+			);
+		}
 		let (low, high) = heights
 			.iter()
 			.fold((f64::MAX, 0.0_f64), |(lo, hi), h| (lo.min(*h), hi.max(*h)));
 		assert!(high - low < 0.5, "at {width}: card heights {heights:?}");
 		last = heights;
 	}
-	// Unequal by nature at 1100 (92 to 107 points without the shared height), and below 760's 176.
+	// Unequal by nature at 1100 (92 to 107 points without the shared height), and below 900's.
 	assert!(
 		last[0] < 120.0,
 		"the cards shrank back after widening: {last:?}"
 	);
 }
 
-/// The five cards' heights from AccessKit, after frames at `width` settle the shared height.
-fn card_heights(ctx: &egui::Context, state: &mut AppState, width: f32) -> Vec<f64> {
+/// The five cards' heights and top edges from AccessKit, and the lines each card's text wraps to,
+/// after frames at `width` settle the shared height.
+fn card_heights(
+	ctx: &egui::Context,
+	state: &mut AppState,
+	width: f32,
+) -> (Vec<f64>, Vec<f64>, Vec<usize>) {
 	let input = || egui::RawInput {
 		screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 600.0))),
 		..Default::default()
@@ -104,6 +123,17 @@ fn card_heights(ctx: &egui::Context, state: &mut AppState, width: f32) -> Vec<f6
 	run(ctx, state, input());
 	run(ctx, state, input());
 	let out = run(ctx, state, input());
+	let texts: Vec<(Rect, usize)> = out
+		.shapes
+		.iter()
+		.filter_map(|s| match &s.shape {
+			Shape::Text(t) => Some((
+				t.galley.rect.translate(t.pos.to_vec2()),
+				t.galley.rows.len(),
+			)),
+			_ => None,
+		})
+		.collect();
 	let nodes = out
 		.platform_output
 		.accesskit_update
@@ -116,18 +146,24 @@ fn card_heights(ctx: &egui::Context, state: &mut AppState, width: f32) -> Vec<f6
 		"Behind upstream: ",
 		"Quiet for 60+ days: ",
 	];
-	cards
-		.iter()
-		.map(|starts| {
-			let found = nodes
-				.iter()
-				.find(|(_, n)| n.label().is_some_and(|l| l.starts_with(starts)));
-			let Some(b) = found.and_then(|(_, n)| n.bounds()) else {
-				panic!("no card {starts:?}");
-			};
-			b.y1 - b.y0
-		})
-		.collect()
+	let mut found = (Vec::new(), Vec::new(), Vec::new());
+	for starts in cards {
+		let node = nodes
+			.iter()
+			.find(|(_, n)| n.label().is_some_and(|l| l.starts_with(starts)));
+		let Some(b) = node.and_then(|(_, n)| n.bounds()) else {
+			panic!("no card {starts:?}");
+		};
+		let card = Rect::from_min_max(
+			egui::pos2(b.x0 as f32, b.y0 as f32),
+			egui::pos2(b.x1 as f32, b.y1 as f32),
+		);
+		let lines = texts.iter().filter(|(r, _)| card.contains_rect(*r));
+		found.0.push(b.y1 - b.y0);
+		found.1.push(b.y0);
+		found.2.push(lines.map(|(_, n)| n).sum());
+	}
+	found
 }
 
 /// No painted rectangle (the bar's track or handle) crosses today's cell without containing it.

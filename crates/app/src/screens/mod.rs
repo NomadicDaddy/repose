@@ -5,6 +5,7 @@ mod activity;
 mod activity_glyphs;
 mod activity_grid;
 mod activity_grid_row;
+mod activity_tiles;
 pub mod branches;
 pub mod changes;
 mod close_guard;
