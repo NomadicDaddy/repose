@@ -108,7 +108,8 @@ if ($missing.Count -gt 0) {
 }
 
 # Ubuntu Light's copyright line is only in the font's name table, not in UFL.txt, so it is read
-# from the compiled font and printed above that licence text (audit-licensing-1795339886).
+# from the compiled font and printed above that licence text (quality-gate-and-release,
+# criterion 19).
 . (Join-Path $PSScriptRoot 'font-copyright.ps1')
 $fontNotices = @{}
 foreach ($c in @($crates | Where-Object { $_.name -eq 'epaint_default_fonts' })) {

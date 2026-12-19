@@ -1,7 +1,7 @@
 # Get-FontCopyright: the copyright strings (name ID 0) in a TrueType font's name table, from the
 # Windows Unicode records (platform 3, encoding 1, UTF-16BE). Dot-sourced by
 # third-party-notices.ps1, which needs Ubuntu-Light.ttf's own notice: the font's licence file,
-# UFL.txt, does not carry it (audit-licensing-1795339886).
+# UFL.txt, does not carry it (quality-gate-and-release, criterion 19).
 
 function Get-FontCopyright([string] $Path) {
     $b = [System.IO.File]::ReadAllBytes($Path)
