@@ -141,6 +141,12 @@ All notable changes to repose are recorded here. The format follows
   git config. The task order says v1.6 to v2.1 are implemented on main, with 2.1.0 the release
   candidate. The app is unchanged.
 
+### Known at release
+
+- repose's code audits were last run on 2026-11-22, before the 57 commits in this release, and
+  were not run again for it. The release was accepted on its full gate, its two code reviews, and
+  an install, upgrade and uninstall test on a clean Windows machine.
+
 ## [2.1.0] - 2026-11-21
 
 ### Added
