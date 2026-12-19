@@ -14,6 +14,7 @@ pub use super::cancel::Cancel;
 pub const READ_TIMEOUT: Duration = Duration::from_secs(10);
 use super::kill::kill_tree;
 use super::network;
+use super::own;
 pub use super::pool::POOL_SIZE;
 use super::pool::Permit;
 use super::tail::{tail, tail_lines};
@@ -46,9 +47,17 @@ pub const PATHSPEC_VARS: [&str; 4] = [
 /// set here: git hands its environment to the hooks a write runs, and a hook's own git commands
 /// may refuse literal mode (remediation-20261202-literal-pathspecs-leak-into-hooks). Writes keep
 /// literal paths through the `:(literal)` prefix write.rs puts on each one instead.
+/// Every verb also gets no variable that points git at a repository, and a GIT_CEILING_DIRECTORIES
+/// that keeps it out of the folders above `repo` (own.rs).
 pub fn command(repo: &Path, verb: Verb, extra: &[&str]) -> Command {
 	let mut cmd = Command::new("git");
 	hide_console(&mut cmd);
+	own::clear_repository_vars(&mut cmd);
+	if let Some(ceiling) =
+		own::ceiling(repo, std::env::var_os("GIT_CEILING_DIRECTORIES").as_deref())
+	{
+		cmd.env("GIT_CEILING_DIRECTORIES", ceiling);
+	}
 	if verb.is_write() {
 		for var in PATHSPEC_VARS {
 			cmd.env_remove(var);
@@ -133,6 +142,10 @@ pub fn run_cancellable(
 		return Err(GitError::Spawn(
 			"git commit takes only -F <message file> in repose".into(),
 		));
+	}
+	// No git at all for a folder without `.git`, or one git cannot be kept inside (own.rs).
+	if let Some(refused) = own::refusal(repo) {
+		return Err(refused);
 	}
 	let _permit = Permit::acquire(verb.is_write());
 	// A Cancel clicked while this request waited for the pool must not start git at all (Roger

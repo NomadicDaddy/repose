@@ -25,6 +25,14 @@ All notable changes to repose are recorded here. The format follows
 
 ### Fixed
 
+- (v2.2) git started by repose acts only on the repository in the row's own folder. A folder
+  that has lost its `.git` shows "This folder is no longer a git repository. Refresh to remove it
+  from the list.", with no counts from before, and no git runs for it. A `.git` folder without a
+  HEAD fails instead of reaching a repository around the folder, so Stage all and Commit can no
+  longer change that outer repository. Starting repose with GIT_DIR or another setting that
+  points git at a repository, as a hook or a shell can, no longer sends every row there, nor the
+  terminal and editor repose opens. Where a folder above a repository has a semicolon in its
+  name, git can't be kept below it, so repose runs no git there and says why.
 - (v2.1.1) Staging, unstaging, discarding, committing, fetching, pulling and pushing no longer
   pass repose's literal-pathspec setting to the hooks git runs, so a hook that runs
   `git check-ignore` or a similar command works from repose as it does from a terminal. A commit

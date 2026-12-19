@@ -161,6 +161,9 @@ fn spawn_detached(
 	use std::process::Stdio;
 	const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
 	let mut cmd = Command::new(program);
+	// A terminal or editor opened on a folder must find that folder's repository, not one named
+	// by a GIT_DIR repose itself was started with (own.rs).
+	repose_core::git::own::clear_repository_vars(&mut cmd);
 	cmd.args(args);
 	match console {
 		Console::Hidden => {

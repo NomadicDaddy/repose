@@ -36,6 +36,12 @@ pub enum GitError {
 	OutcomeUnknown {
 		tree_killed: bool,
 	},
+	/// The row's folder has no `.git`, so git was not started: run there, it would find the
+	/// repository around the folder, if any (remediation-20261217-git-can-act-on-another-repository).
+	NotARepository,
+	/// A folder above the repository has git's list separator in its name, so git cannot be told
+	/// to stay below it; git was not started.
+	SemicolonAbove,
 }
 
 impl std::fmt::Display for GitError {
@@ -58,6 +64,14 @@ impl std::fmt::Display for GitError {
 					"these paths"
 				},
 				paths.join(", ")
+			),
+			Self::NotARepository => write!(
+				f,
+				"This folder is no longer a git repository. Refresh to remove it from the list."
+			),
+			Self::SemicolonAbove => write!(
+				f,
+				"repose can't safely run git here, because a folder above this one has a semicolon in its name."
 			),
 			Self::NotFound => write!(f, "git was not found on PATH"),
 			Self::Spawn(e) => write!(f, "git could not start: {e}"),

@@ -36,6 +36,12 @@ pub fn read_status_into(summary: &mut RepoSummary) {
 			summary.error = None;
 		}
 		Err(e) => {
+			// A folder that is no longer a repository keeps no counts from before; any other
+			// error leaves the last good read beside it.
+			if matches!(e, GitError::NotARepository) {
+				summary.status = None;
+				summary.changes = None;
+			}
 			summary.error = Some(e.to_string());
 		}
 	}
