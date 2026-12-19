@@ -114,10 +114,23 @@ hook never holds a read permit. VS Code spawns the same status command, with
 `GIT_OPTIONAL_LOCKS=0`, which repose copies. If a later measurement shows the pools are the limit,
 the first optimisation is per-repository incremental refresh, not a library.
 
-Every spawn sets `-c core.quotePath=false`, `GIT_TERMINAL_PROMPT=0`, `GIT_LITERAL_PATHSPECS=1`,
-`LC_ALL=C` and a working directory of the repository. `GIT_LITERAL_PATHSPECS=1` is what makes "the
-paths passed to git are exactly the paths listed" true: without it `[` in a file name is a glob,
-and `git restore -- '[1].txt'` also restores `1.txt` (Morticia, 2026-11-01). Reads carry a 10 s
+Every spawn sets `-c core.quotePath=false`, `GIT_TERMINAL_PROMPT=0`, `LC_ALL=C` and a working
+directory of the repository. Paths are matched literally, so "the paths passed to git are exactly
+the paths listed" holds: without that `[` in a file name is a glob, and `git restore -- '[1].txt'`
+also restores `1.txt` (Morticia, 2026-11-01). Reads get it from `GIT_LITERAL_PATHSPECS=1`. Writes
+don't, because a hook they run would inherit it, and a hook's own `git check-ignore` then fails
+("pathspec magic not supported by this command: literal"). A write instead prefixes each path
+with `:(literal)` and removes the four `GIT_*_PATHSPECS` variables from what git inherits.
+
+git acts only on the repository in the row's own folder (`git/own.rs`). Every spawn gets a
+`GIT_CEILING_DIRECTORIES` of the folder's parent, as given and as canonicalized, ahead of any the
+user has set, so a folder that has lost its `.git` fails instead of reaching a repository around
+it. The variables that point git at a repository (`git rev-parse --local-env-vars`, less the two
+that carry the user's own settings) are cleared from every spawn and from the terminal and editor
+repose opens, so a repose started from a hook with `GIT_DIR` set still shows each row's own
+repository. Where a folder above the repository has `;` in its name that limit can't be written,
+and repose starts no git there. A folder with no `.git` at all, or one that no longer exists,
+starts no git either; its row says which. Reads carry a 10 s
 timeout, after which the row shows an error badge with the stderr tail. Writes (`add`, `restore`,
 `clean`, `commit`) have no timeout, because a hooked commit in this fleet can run format, leak
 guard and tests for minutes; the row shows a running state with a Cancel that kills the process
