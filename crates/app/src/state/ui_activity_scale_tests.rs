@@ -124,10 +124,10 @@ fn no_card_breaks_a_word_and_each_count_is_one_line() {
 				.iter()
 				.filter(|(r, _)| bounds.contains_rect(*r))
 				.collect();
+			// Top to bottom, then left to right: the count comes first in both layouts.
 			inside.sort_by(|a, b| {
-				(a.0.top(), a.0.left())
-					.partial_cmp(&(b.0.top(), b.0.left()))
-					.unwrap()
+				let rows = a.0.top().total_cmp(&b.0.top());
+				rows.then(a.0.left().total_cmp(&b.0.left()))
 			});
 			assert!(
 				inside.len() >= 3,

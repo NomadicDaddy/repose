@@ -83,7 +83,7 @@ pub(super) fn grid(
 	let (shown_days, today) = today.map_or((0, 0), |t| (DAYS, t));
 	// Today's label is always drawn; counting back from it, every step-th day (clause 2).
 	let every = label_step(&painter, &font, today, cell);
-	for d in (0..shown_days).filter(|d| (DAYS - 1 - d) % every == 0) {
+	for d in (0..shown_days).filter(|d| (DAYS - 1 - d).is_multiple_of(every)) {
 		let at = pos2(
 			rect.left() + name_w + cell * (d as f32 + 0.5),
 			rect.top() + 8.0,
