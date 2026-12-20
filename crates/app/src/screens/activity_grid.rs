@@ -51,10 +51,11 @@ fn cell_inset(cell: f32) -> f32 {
 }
 
 /// Every how many days a label is drawn above the grid, so neighbouring labels never touch.
-fn label_step(painter: &egui::Painter, font: &FontId, today: i64, cell: f32) -> usize {
-	let widest = (0..DAYS)
-		.map(|d| {
-			let day = day_label(d, today).1.to_string();
+fn label_step(painter: &egui::Painter, font: &FontId, days: &[(String, u32)], cell: f32) -> usize {
+	let widest = days
+		.iter()
+		.map(|(_, day)| {
+			let day = day.to_string();
 			painter
 				.layout_no_wrap(day, font.clone(), MUTED.get())
 				.size()
@@ -86,13 +87,16 @@ pub(super) fn grid(
 	let (shown_days, today) = today.map_or((0, 0), |t| (DAYS, t));
 	// Today's label is always drawn, kept inside the grid's right edge, which clips it; counting
 	// back from it, every step-th day, skipping one that would touch the label after it (clause 2).
-	let every = label_step(&painter, &font, today, cell);
+	// Each day's name and day of the month once per frame, for the header and every cell's name
+	// (audit-performance-1795318837).
+	let days: Vec<(String, u32)> = (0..DAYS).map(|d| day_label(d, today)).collect();
+	let every = label_step(&painter, &font, &days, cell);
 	let mut next_left = f32::INFINITY;
 	for d in (0..shown_days)
 		.rev()
 		.filter(|d| (DAYS - 1 - d).is_multiple_of(every))
 	{
-		let day = day_label(d, today).1.to_string();
+		let day = days[d].1.to_string();
 		let galley = painter.layout_no_wrap(day, font.clone(), MUTED.get());
 		let half = galley.size().x / 2.0;
 		let centre = (rect.left() + name_w + cell * (d as f32 + 0.5)).min(rect.right() - half);
@@ -135,10 +139,8 @@ pub(super) fn grid(
 	}
 	let (fr, fd) = state.activity.cell;
 	let fr = fr.min(rows.len() - 1);
-	// Each day's name once per frame, not once per cell of every row (audit-performance-1795318837).
-	let days: Vec<String> = (0..DAYS).map(|d| day_label(d, today).0).collect();
 	let describe = |(i, d): Spot| match d {
-		Some(d) => describe_cell(&rows[i], &days[d], d),
+		Some(d) => describe_cell(&rows[i], &days[d].0, d),
 		None if rows[i].truncated => {
 			let name = rows[i].repo.accessible_name();
 			format!("{name}, {}, open History", truncated_note())
