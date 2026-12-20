@@ -2,10 +2,12 @@
 //! the names and tooltips of its cells, the arrow keys that move the focused cell, opening History
 //! and the change pills. activity_grid.rs lays the grid out and calls these.
 
+use std::path::Path;
+
 use eframe::egui::text::{LayoutJob, TextWrapping};
 use eframe::egui::{self, FontId, Key, Pos2, Ui, pos2};
 use repose_core::git::activity::MAX_WALK;
-use repose_core::model::RepoSummary;
+use repose_core::model::StatusSummary;
 
 use super::activity::GridRow;
 use super::{count_label, row};
@@ -83,16 +85,21 @@ pub(super) fn move_cell(ui: &Ui, state: &mut AppState, rows: usize) {
 	state.activity.cell = (r.min(rows - 1), d);
 }
 
-pub(super) fn open_history(state: &mut AppState, repo: &RepoSummary) {
-	state.select(repo.path.clone());
+pub(super) fn open_history(state: &mut AppState, path: &Path) {
+	state.select(path.to_path_buf());
 	state.view = View::History;
 }
 
 /// The change count and ahead/behind pills, right-aligned at `right`, as on the list rows.
 /// Returns the left edge of the leftmost pill, or `right` when there is none, so the name and
 /// branch can stop short of them.
-pub(super) fn badges(painter: &egui::Painter, repo: &RepoSummary, right: f32, cy: f32) -> f32 {
-	let Some(s) = &repo.status else { return right };
+pub(super) fn badges(
+	painter: &egui::Painter,
+	status: Option<&StatusSummary>,
+	right: f32,
+	cy: f32,
+) -> f32 {
+	let Some(s) = status else { return right };
 	let mut left = right;
 	if let Some(b) = s.behind.filter(|n| *n > 0) {
 		left = row::pill(painter, left, cy, &format!("↓{b}"), INFO) - 4.0;

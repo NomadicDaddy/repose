@@ -42,6 +42,8 @@ mod ui_activity_grid_tests;
 #[cfg(test)]
 mod ui_activity_pill_tests;
 #[cfg(test)]
+mod ui_activity_rows_tests;
+#[cfg(test)]
 mod ui_activity_scale_tests;
 #[cfg(test)]
 mod ui_activity_tests;

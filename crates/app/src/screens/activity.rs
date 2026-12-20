@@ -4,9 +4,10 @@
 //! activity_tiles.rs.
 
 use std::cmp::Reverse;
+use std::path::PathBuf;
 
 use eframe::egui::{self, RichText, Sense, Ui};
-use repose_core::model::RepoSummary;
+use repose_core::model::{RepoSummary, StatusSummary};
 
 use super::activity_glyphs;
 use super::activity_glyphs::step_colour;
@@ -18,10 +19,57 @@ use crate::state::activity::{
 };
 use crate::theme::*;
 
+/// What a grid row reads of its repository: its name, branch line and path, the status its pills
+/// and accessible name count from, and whether it failed or is a worktree whose folder is gone.
+/// Built every paint, so it never copies a repository's file lists, its worktrees or its error
+/// text (audit-performance-1795318837).
+pub(super) struct GridRepo {
+	pub(super) path: PathBuf,
+	pub(super) name: String,
+	pub(super) branch_line: String,
+	pub(super) status: Option<StatusSummary>,
+	pub(super) error: bool,
+	pub(super) worktree_missing: bool,
+}
+
+impl GridRepo {
+	pub(super) fn of(repo: &RepoSummary) -> Self {
+		Self {
+			path: repo.path.clone(),
+			name: repo.name.clone(),
+			branch_line: repo.branch_line(),
+			// The counts alone: nothing in the grid reads the upstream's name.
+			status: repo.status.as_ref().map(|s| StatusSummary {
+				staged: s.staged,
+				unstaged: s.unstaged,
+				untracked: s.untracked,
+				conflicts: s.conflicts,
+				upstream: None,
+				ahead: s.ahead,
+				behind: s.behind,
+			}),
+			error: repo.error.is_some(),
+			worktree_missing: repo.worktree_missing(),
+		}
+	}
+
+	/// The row's accessible name, by the same rule as a repository list row's.
+	pub(super) fn accessible_name(&self) -> String {
+		super::a11y::row_name(super::a11y::RowName {
+			name: &self.name,
+			branch_line: &self.branch_line,
+			path: &self.path,
+			missing: self.worktree_missing,
+			error: self.error,
+			status: self.status.as_ref(),
+		})
+	}
+}
+
 /// One grid row: a repository and its commits per day, or None while its read is pending or
 /// failed; `truncated` when the read stopped at its bound, so the counts may be low.
 pub(super) struct GridRow {
-	pub(super) repo: RepoSummary,
+	pub(super) repo: GridRepo,
 	pub(super) counts: Option<[u32; DAYS]>,
 	pub(super) failed: bool,
 	pub(super) truncated: bool,
@@ -89,7 +137,7 @@ fn rows(state: &AppState, now: i64, today: Option<i64>) -> (Vec<GridRow>, Vec<Gr
 			(
 				newest,
 				GridRow {
-					repo: r.clone(),
+					repo: GridRepo::of(r),
 					counts,
 					failed,
 					truncated,
@@ -134,11 +182,70 @@ pub(super) fn activity_lead(count: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-	use super::activity_lead;
+	use std::path::PathBuf;
+
+	use repose_core::model::{BranchState, RepoKind, RepoSummary, StatusSummary};
+
+	use super::{GridRepo, GridRow, activity_lead};
+	use crate::screens::a11y::repo_name;
 
 	#[test]
 	fn the_lead_counts_one_repository_in_the_singular() {
 		assert_eq!(activity_lead(1), "1 repository · Saved refs; no fetch");
 		assert_eq!(activity_lead(2), "2 repositories · Saved refs; no fetch");
+	}
+
+	fn on_main(name: &str, kind: RepoKind) -> RepoSummary {
+		let mut r = RepoSummary::new(PathBuf::from(format!("D:/src/{name}")), kind);
+		r.branch = BranchState::Branch("main".into());
+		r.short_hash = Some("0123abc".into());
+		r.status = Some(StatusSummary {
+			unstaged: 1,
+			ahead: Some(2),
+			..StatusSummary::default()
+		});
+		r
+	}
+
+	/// audit-performance-1795318837: a grid row holds a GridRepo, not a RepoSummary (this stops
+	/// compiling if it goes back), and its accessible name is the list row's, word for word, for
+	/// an error, a conflict and a worktree whose folder is gone.
+	#[test]
+	fn a_grid_row_names_itself_as_the_list_row_does() {
+		let mut error = on_main("error", RepoKind::Repository);
+		error.error = Some("fatal: unsafe repository".into());
+		let mut conflicted = on_main("conflicted", RepoKind::Repository);
+		if let Some(s) = conflicted.status.as_mut() {
+			s.conflicts = 2;
+		}
+		let mut gone = on_main("gone", RepoKind::Worktree);
+		gone.missing = true;
+		for repo in [&error, &conflicted, &gone] {
+			let row = GridRow {
+				repo: GridRepo::of(repo),
+				counts: None,
+				failed: false,
+				truncated: false,
+			};
+			assert_eq!(row.repo.accessible_name(), repo_name(repo));
+		}
+		// The names as main gave them before the grid had its own row type, written out, so a
+		// change to row_name cannot pass by changing both sides (Morticia #110271).
+		let named = |r: &RepoSummary| GridRepo::of(r).accessible_name();
+		assert_eq!(
+			named(&error),
+			format!("error, main at 0123abc, {}, error", error.path.display())
+		);
+		assert_eq!(
+			named(&conflicted),
+			format!(
+				"conflicted, main at 0123abc, {}, 2 ahead, 2 conflicts, 1 changed",
+				conflicted.path.display()
+			)
+		);
+		assert_eq!(
+			named(&gone),
+			format!("gone, main at 0123abc, {}, missing", gone.path.display())
+		);
 	}
 }

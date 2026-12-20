@@ -6,8 +6,12 @@
 //! `Context::accesskit_node_builder`: in the tree, but never focusable, so the diff adds no Tab
 //! stops. Tooltips are left as they are.
 
+use std::path::Path;
+
 use eframe::egui::{FontFamily, Id, Rect, Response, RichText, Role, Ui, WidgetInfo, accesskit};
-use repose_core::model::{Branch, ChangeKind, Commit, DiffLine, FileChange, LineKind, RepoSummary};
+use repose_core::model::{
+	Branch, ChangeKind, Commit, DiffLine, FileChange, LineKind, RepoSummary, StatusSummary,
+};
 
 use crate::theme::{DANGER, MUTED, TEXT_SMALL};
 
@@ -69,16 +73,39 @@ pub(super) fn text(ui: &Ui, id: Id, rect: Rect, role: Role, text: &str) {
 /// A repository or worktree row: name, branch and commit, path, then the counts its pills show,
 /// in words rather than arrows.
 pub(super) fn repo_name(repo: &RepoSummary) -> String {
+	row_name(RowName {
+		name: &repo.name,
+		branch_line: &repo.branch_line(),
+		path: &repo.path,
+		missing: repo.worktree_missing(),
+		error: repo.error.is_some(),
+		status: repo.status.as_ref(),
+	})
+}
+
+/// What a repository's accessible name is read from: the list row passes its RepoSummary through
+/// [`repo_name`], and an Activity row its own copy of these facts, so the two cannot drift.
+pub(super) struct RowName<'a> {
+	pub(super) name: &'a str,
+	pub(super) branch_line: &'a str,
+	pub(super) path: &'a Path,
+	/// A linked worktree whose folder is gone.
+	pub(super) missing: bool,
+	pub(super) error: bool,
+	pub(super) status: Option<&'a StatusSummary>,
+}
+
+pub(super) fn row_name(row: RowName) -> String {
 	let mut parts = vec![
-		repo.name.clone(),
-		repo.branch_line().replace(" · ", " at "),
-		repo.path.display().to_string(),
+		row.name.to_string(),
+		row.branch_line.replace(" · ", " at "),
+		row.path.display().to_string(),
 	];
-	if repo.worktree_missing() {
+	if row.missing {
 		parts.push("missing".into());
-	} else if repo.error.is_some() {
+	} else if row.error {
 		parts.push("error".into());
-	} else if let Some(s) = &repo.status {
+	} else if let Some(s) = row.status {
 		if let Some(b) = s.behind.filter(|b| *b > 0) {
 			parts.push(format!("{b} behind"));
 		}
@@ -243,38 +270,5 @@ pub(super) fn repo_tooltip(repo: &RepoSummary) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-	use std::path::PathBuf;
-
-	use repose_core::model::{RepoKind, RepoSummary, StatusSummary};
-
-	use super::{repo_name, repo_tooltip};
-
-	/// A repository with one conflict and one submodule, and nothing else to count.
-	fn one_of_each() -> RepoSummary {
-		let mut repo = RepoSummary::new(PathBuf::from("C:/src/ledger-api"), RepoKind::Repository);
-		repo.status = Some(StatusSummary {
-			conflicts: 1,
-			..StatusSummary::default()
-		});
-		repo.submodules = 1;
-		repo
-	}
-
-	#[test]
-	fn the_row_name_reads_one_conflict_in_the_singular() {
-		let name = repo_name(&one_of_each());
-		assert!(name.ends_with(", 1 conflict"), "{name}");
-	}
-
-	#[test]
-	fn the_tooltip_reads_one_conflict_and_one_submodule_in_the_singular() {
-		let tip = repo_tooltip(&one_of_each());
-		let lines: Vec<&str> = tip.lines().collect();
-		assert_eq!(
-			lines[1], "0 staged · 0 changed · 0 untracked · 1 conflict",
-			"{tip}"
-		);
-		assert_eq!(lines.last(), Some(&"1 submodule"), "{tip}");
-	}
-}
+#[path = "a11y_tests.rs"]
+mod tests;

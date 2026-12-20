@@ -135,13 +135,15 @@ pub(super) fn grid(
 	}
 	let (fr, fd) = state.activity.cell;
 	let fr = fr.min(rows.len() - 1);
+	// Each day's name once per frame, not once per cell of every row (audit-performance-1795318837).
+	let days: Vec<String> = (0..DAYS).map(|d| day_label(d, today).0).collect();
 	let describe = |(i, d): Spot| match d {
-		Some(d) => describe_cell(&rows[i], &day_label(d, today).0, d),
+		Some(d) => describe_cell(&rows[i], &days[d], d),
 		None if rows[i].truncated => {
-			let name = a11y::repo_name(&rows[i].repo);
+			let name = rows[i].repo.accessible_name();
 			format!("{name}, {}, open History", truncated_note())
 		}
-		None => format!("{}, open History", a11y::repo_name(&rows[i].repo)),
+		None => format!("{}, open History", rows[i].repo.accessible_name()),
 	};
 	let pointer = response.hover_pos();
 	let mut hovered = None;
@@ -166,7 +168,12 @@ pub(super) fn grid(
 	for (i, r) in rows.iter().enumerate() {
 		let top = rect.top() + HEADER_HEIGHT + ROW_HEIGHT * i as f32;
 		let text_right = if pills {
-			badges(&painter, &r.repo, column.right() - 4.0, top + 20.0) - 4.0
+			badges(
+				&painter,
+				r.repo.status.as_ref(),
+				column.right() - 4.0,
+				top + 20.0,
+			) - 4.0
 		} else {
 			column.right()
 		};
@@ -185,7 +192,7 @@ pub(super) fn grid(
 			&names,
 			note_at,
 			text_right,
-			&r.repo.branch_line(),
+			&r.repo.branch_line,
 			status,
 			&font,
 		);
@@ -220,10 +227,10 @@ pub(super) fn grid(
 		response.clone().on_hover_text(describe(at));
 		if response.clicked() {
 			state.activity.cell = at;
-			open_history(state, &rows[at.0].repo);
+			open_history(state, &rows[at.0].repo.path);
 		}
 	} else if focused && ui.input(|i| i.key_pressed(Key::Enter)) {
-		open_history(state, &rows[fr].repo);
+		open_history(state, &rows[fr].repo.path);
 	}
 }
 
