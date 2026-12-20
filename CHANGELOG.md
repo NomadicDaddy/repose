@@ -17,6 +17,11 @@ All notable changes to repose are recorded here. The format follows
 - A count of one now takes the singular. The Activity screen says "1 repository"; a repository
   row's pill, hover text and screen-reader name say "1 conflict", not "1 conflicts"; and its
   hover text says "1 submodule".
+- A screen reader now hears failures and notices as they appear, with the reason: a pane that
+  cannot be read, a file too large to show or diff, a failed status read, fetch, pull, push or
+  commit (with git's message, said once), a leftover lock file, a hook's warning, a settings error
+  and Suggest's note about left-out files. Before, most were silent and the rest said only their
+  heading, such as "Pull failed".
 
 ## [2.2.0] - 2026-12-19
 
