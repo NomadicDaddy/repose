@@ -68,7 +68,7 @@ pub struct ActivityState {
 	pub cell: (usize, Option<usize>),
 	/// The grid widget's id as last drawn, its one Tab stop.
 	pub grid_id: Option<egui::Id>,
-	serial: u64,
+	pub(in crate::state) serial: u64,
 	/// The serial the workers check before each read, so a superseded run stops early (Morticia
 	/// L-2 on 4051085).
 	live: Arc<AtomicU64>,
@@ -127,10 +127,13 @@ impl AppState {
 		self.requested_selection = selection;
 	}
 
-	/// Shows the Activity screen and reads every listed repository's activity afresh.
+	/// Shows the Activity screen and reads every listed repository's activity afresh; during a
+	/// scan the read waits for the scan's Done, so it never takes the status pass's read permits.
 	pub fn show_activity(&mut self, ctx: &egui::Context) {
 		self.activity.shown = true;
-		self.read_activity(ctx);
+		if !self.scanning {
+			self.read_activity(ctx);
+		}
 	}
 
 	/// Reads the activity of every top-level repository (a worktree shares its repository's

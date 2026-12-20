@@ -3,6 +3,8 @@
 //! resets the selection or scroll. Writes go through one serial queue.
 
 pub mod activity;
+#[cfg(test)]
+mod activity_start_tests;
 mod app_state;
 mod backstop;
 mod branches;

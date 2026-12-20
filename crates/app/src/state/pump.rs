@@ -12,10 +12,6 @@ impl AppState {
 				Msg::Discovered(g, repos) if g == self.generation => {
 					let landed = self.merge_discovered(repos);
 					self.sync_watch(ctx);
-					// The rows Activity reads exist only now, at start-up and after Refresh.
-					if self.activity.shown {
-						self.read_activity(ctx);
-					}
 					// A --file diff opens only on the repository that was asked for; a --select
 					// that matched nothing falls back to the first row, and that row's working
 					// tree is not the one the caller meant.
@@ -76,6 +72,12 @@ impl AppState {
 				Msg::Done(g, offset) if g == self.generation => {
 					self.scanning = false;
 					self.pass_done(offset, ctx);
+					// Activity's history walks wait for the status pass, at start-up and after
+					// Refresh, so they never hold read permits the status reads need
+					// (audit-performance-1795318837). The backstop's PassDone does not repeat them.
+					if self.activity.shown {
+						self.read_activity(ctx);
+					}
 				}
 				Msg::PassDone(g, offset) if g == self.generation => self.pass_done(offset, ctx),
 				Msg::Notice(text) => self.notice = Some(text),
