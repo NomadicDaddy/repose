@@ -22,6 +22,10 @@ All notable changes to repose are recorded here. The format follows
   commit (with git's message, said once), a leftover lock file, a hook's warning, a settings error
   and Suggest's note about left-out files. Before, most were silent and the rest said only their
   heading, such as "Pull failed".
+- The Activity grid does less work on each repaint. Each row now holds only the name, branch,
+  path and counts it draws, where before it copied the repository's whole file list and
+  worktrees, and the thirty day names are worked out once per repaint instead of once per cell.
+  Row and cell names for screen readers read as before.
 
 ## [2.2.0] - 2026-12-19
 
