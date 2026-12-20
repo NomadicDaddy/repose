@@ -2,6 +2,8 @@
 //! at start-up and after Refresh, so they never hold read permits the status reads need. Every
 //! walk goes through read_activity, which raises the serial before it spawns anything, so the
 //! serial counts the walks started. Driven through the real pump with the scan's own messages.
+//! The fixture's paths are under %TEMP%\repose-ui, which no test creates, so a walk's spawn fails
+//! on the missing folder before any git runs; nothing here asserts what a walk returns.
 
 use std::time::SystemTime;
 
@@ -70,6 +72,33 @@ fn refresh_walks_activity_once_its_status_pass_is_done() {
 	walks_start_on_done_only(&ctx, &mut state);
 	begin_scan(&mut state);
 	walks_start_on_done_only(&ctx, &mut state);
+}
+
+/// A Done that arrives while a repository is shown instead walks nothing (Morticia build-in 2).
+#[test]
+fn done_walks_nothing_while_activity_is_hidden() {
+	let ctx = egui::Context::default();
+	let mut state = fleet();
+	begin_scan(&mut state);
+	let before = state.activity.serial;
+	let g = state.generation;
+	assert_eq!(deliver(&ctx, &mut state, Msg::Done(g, Some(0))), before);
+	assert!(!state.scanning);
+}
+
+/// A Done from a scan a newer one has replaced (a settings change mid-scan) is dropped: no walk,
+/// and the newer scan is still running (Morticia build-in 3).
+#[test]
+fn a_stale_done_walks_nothing() {
+	let ctx = egui::Context::default();
+	let mut state = scanning_on_activity();
+	let stale = state.generation;
+	begin_scan(&mut state);
+	let before = state.activity.serial;
+	assert_eq!(deliver(&ctx, &mut state, Msg::Done(stale, Some(0))), before);
+	assert!(state.scanning);
+	let g = state.generation;
+	assert_eq!(deliver(&ctx, &mut state, Msg::Done(g, Some(0))), before + 1);
 }
 
 /// The Activity button mid-scan shows the screen and leaves the walk to the scan's Done; with no
