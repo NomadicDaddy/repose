@@ -26,10 +26,9 @@ All notable changes to repose are recorded here. The format follows
   path and counts it draws, where before it copied the repository's whole file list and
   worktrees, and the thirty day names are worked out once per repaint instead of once per cell.
   Row and cell names for screen readers read as before.
-- Repository statuses arrive sooner when repose opens on Activity, and after Refresh. Activity now
-  reads its commit history once every status has been read, where before its four history reads
-  took half of git's eight read slots while the statuses were still being read. Its cells show
-  the falling glyphs until then.
+- Activity now starts its fresh commit-history reads once the status pass has finished, at
+  start-up and on Refresh. Before, its four history reads started alongside the status reads and
+  could hold half of git's eight read slots while the statuses were still being read.
 
 ## [2.2.0] - 2026-12-19
 
