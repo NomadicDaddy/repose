@@ -14,7 +14,7 @@ use repose_core::git::activity::MAX_WALK;
 use super::activity::GridRow;
 use super::activity_glyphs::{Glyphs, paint_cell, seed, step_colour};
 use super::activity_grid_row::{
-	badges, describe_cell, move_cell, note_line, open_history, truncated_note,
+	badges, describe_cell, move_cell, name_line, note_line, open_history, truncated_note,
 };
 use super::{a11y, count_label};
 use crate::state::AppState;
@@ -29,6 +29,9 @@ type Spot = (usize, Option<usize>);
 
 /// The width each day would like at least; the name column gives way before the days go below it.
 const MIN_DAY: f32 = 8.0;
+
+/// The name column's narrowest preferred width; below it the rows leave their pills out.
+const MIN_NAME_FOR_PILLS: f32 = 160.0;
 
 /// The name column's width for a grid `width` points wide: 30% of it, between 160 and 230 points,
 /// while that leaves each day at least MIN_DAY. Below that the name column gives way, down to 30%
@@ -81,21 +84,24 @@ pub(super) fn grid(
 	let font = FontId::new(TEXT_SMALL, FontFamily::Proportional);
 	// No day numbers until the local date is known (every row then counts as reading).
 	let (shown_days, today) = today.map_or((0, 0), |t| (DAYS, t));
-	// Today's label is always drawn; counting back from it, every step-th day (clause 2).
+	// Today's label is always drawn, kept inside the grid's right edge, which clips it; counting
+	// back from it, every step-th day, skipping one that would touch the label after it (clause 2).
 	let every = label_step(&painter, &font, today, cell);
-	for d in (0..shown_days).filter(|d| (DAYS - 1 - d).is_multiple_of(every)) {
-		let at = pos2(
-			rect.left() + name_w + cell * (d as f32 + 0.5),
-			rect.top() + 8.0,
-		);
+	let mut next_left = f32::INFINITY;
+	for d in (0..shown_days)
+		.rev()
+		.filter(|d| (DAYS - 1 - d).is_multiple_of(every))
+	{
 		let day = day_label(d, today).1.to_string();
-		painter.text(
-			at,
-			egui::Align2::CENTER_CENTER,
-			day,
-			font.clone(),
-			MUTED.get(),
-		);
+		let galley = painter.layout_no_wrap(day, font.clone(), MUTED.get());
+		let half = galley.size().x / 2.0;
+		let centre = (rect.left() + name_w + cell * (d as f32 + 0.5)).min(rect.right() - half);
+		if centre + half + 4.0 > next_left {
+			continue;
+		}
+		next_left = centre - half;
+		let top = rect.top() + 8.0 - galley.size().y / 2.0;
+		painter.galley(pos2(next_left, top), galley, MUTED.get());
 	}
 	if rows.is_empty() {
 		let msg = if state.repos.is_empty() {
@@ -154,17 +160,19 @@ pub(super) fn grid(
 	// tooltip and accessible name carry it whole.
 	let column = Rect::from_min_max(rect.min, pos2(rect.left() + name_w - 4.0, rect.bottom()));
 	let names = painter.with_clip_rect(column);
+	// The pills need a name column that has not given way; narrower, the list beside the grid and
+	// the cards above it still carry those counts, and the name keeps the room.
+	let pills = name_w >= MIN_NAME_FOR_PILLS;
 	for (i, r) in rows.iter().enumerate() {
 		let top = rect.top() + HEADER_HEIGHT + ROW_HEIGHT * i as f32;
+		let text_right = if pills {
+			badges(&painter, &r.repo, column.right() - 4.0, top + 20.0) - 4.0
+		} else {
+			column.right()
+		};
 		let mono = FontId::new(TEXT_ROW_NAME, FontFamily::Monospace);
 		let name_at = pos2(rect.left(), top + 12.0);
-		names.text(
-			name_at,
-			egui::Align2::LEFT_CENTER,
-			&r.repo.name,
-			mono,
-			TEXT.get(),
-		);
+		name_line(&names, name_at, text_right, &r.repo.name, &mono);
 		let status = if r.failed {
 			Some("could not read".to_string())
 		} else if r.truncated {
@@ -176,12 +184,11 @@ pub(super) fn grid(
 		note_line(
 			&names,
 			note_at,
-			column.right(),
+			text_right,
 			&r.repo.branch_line(),
 			status,
 			&font,
 		);
-		badges(&painter, &r.repo, rect.left() + name_w - 8.0, top + 20.0);
 		let name_rect = Rect::from_min_size(
 			pos2(rect.left(), top + 2.0),
 			vec2(name_w - 4.0, ROW_HEIGHT - 4.0),

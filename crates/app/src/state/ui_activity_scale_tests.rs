@@ -18,8 +18,8 @@ use super::ui_frame::run;
 use super::ui_harness::repo;
 use crate::theme::BG_APP;
 
-const SMALL: Vec2 = vec2(640.0, 400.0);
-const LARGE: Vec2 = vec2(1440.0, 900.0);
+pub(super) const SMALL: Vec2 = vec2(640.0, 400.0);
+pub(super) const LARGE: Vec2 = vec2(1440.0, 900.0);
 const CARDS: [&str; 5] = [
 	"All repositories: ",
 	"Uncommitted changes: ",
@@ -44,7 +44,7 @@ fn populated() -> AppState {
 }
 
 /// The last of a few frames at `size`, after the cards' shared height settles.
-fn settled(ctx: &egui::Context, state: &mut AppState, size: Vec2) -> egui::FullOutput {
+pub(super) fn settled(ctx: &egui::Context, state: &mut AppState, size: Vec2) -> egui::FullOutput {
 	ctx.enable_accesskit();
 	let input = || egui::RawInput {
 		screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
@@ -57,7 +57,7 @@ fn settled(ctx: &egui::Context, state: &mut AppState, size: Vec2) -> egui::FullO
 }
 
 /// Each AccessKit node's role, name and bounds.
-fn nodes(out: &egui::FullOutput) -> Vec<(Role, String, Rect)> {
+pub(super) fn nodes(out: &egui::FullOutput) -> Vec<(Role, String, Rect)> {
 	let update = out.platform_output.accesskit_update.as_ref();
 	let all = update.map(|u| u.nodes.as_slice()).unwrap_or_default();
 	all.iter()
@@ -72,7 +72,7 @@ fn nodes(out: &egui::FullOutput) -> Vec<(Role, String, Rect)> {
 		.collect()
 }
 
-fn node(nodes: &[(Role, String, Rect)], role: Role, starts: &str) -> Rect {
+pub(super) fn node(nodes: &[(Role, String, Rect)], role: Role, starts: &str) -> Rect {
 	let found = nodes
 		.iter()
 		.find(|(r, n, _)| *r == role && n.starts_with(starts));
@@ -83,7 +83,7 @@ fn node(nodes: &[(Role, String, Rect)], role: Role, starts: &str) -> Rect {
 }
 
 /// Every painted text, with where its galley sits.
-fn texts(out: &egui::FullOutput) -> Vec<(Rect, std::sync::Arc<Galley>)> {
+pub(super) fn texts(out: &egui::FullOutput) -> Vec<(Rect, std::sync::Arc<Galley>)> {
 	let shapes = out.shapes.iter().filter_map(|s| match &s.shape {
 		Shape::Text(t) => Some((t.galley.rect.translate(t.pos.to_vec2()), t.galley.clone())),
 		_ => None,
@@ -179,6 +179,13 @@ fn day_labels_never_touch_and_keep_todays() {
 		}
 		let last = labels.last().map(|(_, g)| g.text().to_string());
 		assert_eq!(last.as_deref(), Some(today.as_str()), "at {size:?}");
+		// The grid's painter clips at its edge, so a label past it is drawn but cut (the 12-20
+		// capture showed "20" as "2").
+		let right = labels.last().map_or(0.0, |(r, _)| r.right());
+		assert!(
+			right <= grid.right(),
+			"at {size:?}: today's label ends at {right}, past {grid:?}"
+		);
 	}
 }
 

@@ -89,16 +89,28 @@ pub(super) fn open_history(state: &mut AppState, repo: &RepoSummary) {
 }
 
 /// The change count and ahead/behind pills, right-aligned at `right`, as on the list rows.
-pub(super) fn badges(painter: &egui::Painter, repo: &RepoSummary, right: f32, cy: f32) {
-	let Some(s) = &repo.status else { return };
-	let mut right = right;
+/// Returns the left edge of the leftmost pill, or `right` when there is none, so the name and
+/// branch can stop short of them.
+pub(super) fn badges(painter: &egui::Painter, repo: &RepoSummary, right: f32, cy: f32) -> f32 {
+	let Some(s) = &repo.status else { return right };
+	let mut left = right;
 	if let Some(b) = s.behind.filter(|n| *n > 0) {
-		right = row::pill(painter, right, cy, &format!("↓{b}"), INFO) - 4.0;
+		left = row::pill(painter, left, cy, &format!("↓{b}"), INFO) - 4.0;
 	}
 	if let Some(a) = s.ahead.filter(|n| *n > 0) {
-		right = row::pill(painter, right, cy, &format!("↑{a}"), ACCENT) - 4.0;
+		left = row::pill(painter, left, cy, &format!("↑{a}"), ACCENT) - 4.0;
 	}
 	if s.changed() > 0 {
-		row::pill(painter, right, cy, &s.changed().to_string(), WARN);
+		left = row::pill(painter, left, cy, &s.changed().to_string(), WARN) - 4.0;
 	}
+	left
+}
+
+/// A row's name, cut with an ellipsis where it would reach `right` (the pills or the column's
+/// end); the row's tooltip and accessible name carry it whole.
+pub(super) fn name_line(painter: &egui::Painter, at: Pos2, right: f32, name: &str, font: &FontId) {
+	let mut job = LayoutJob::simple_singleline(name.to_string(), font.clone(), TEXT.get());
+	job.wrap = TextWrapping::truncate_at_width((right - at.x).max(0.0));
+	let galley = painter.layout_job(job);
+	painter.galley(pos2(at.x, at.y - galley.size().y / 2.0), galley, TEXT.get());
 }
