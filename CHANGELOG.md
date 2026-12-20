@@ -11,9 +11,9 @@ All notable changes to repose are recorded here. The format follows
 - The Activity screen fits a 1440x900 window at 150% scale. The filter cards keep each word and
   count whole, the day labels above the grid no longer run together (when the columns are too
   narrow for all thirty, only as many show as fit, always including today's), and the grid's
-  header and first row show without scrolling. When the name column narrows, a row's name and
-  branch stop short of its change and ahead/behind badges, and on the narrowest grids the rows
-  leave those badges out; the list rows and the cards above still show the counts.
+  header and first row show without scrolling. A row's name and branch now stop short of its
+  change and ahead/behind badges, and on the narrowest grids the rows leave those badges out;
+  the list rows and the cards above still show the counts.
 
 ## [2.2.0] - 2026-12-19
 
