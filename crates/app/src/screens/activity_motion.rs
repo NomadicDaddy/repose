@@ -2,8 +2,9 @@
 //! While the glyphs fall or fade with Windows' animations on, a "Pause motion" button sits at the
 //! right end of the lead line, after the tiles in Tab order and before the grid's one stop.
 //! Pause holds the glyphs still on the frame they were showing and asks for no more repaints;
-//! Play lets the fall go on with the time it had left, since only falling time counts toward
-//! `CAP`. Paused during the fade, or when the last read lands while paused, the grid settles at
+//! Play lets them fall on from that frame with the time they had left, since only falling time
+//! counts toward `CAP` and the glyphs are painted at falling time. A press counts in its own
+//! frame. Paused during the fade, or when the last read lands while paused, the grid settles at
 //! once with no fade. At the cap, once the glyphs are done, or with animations off, the button
 //! is gone, and focus left on it moves to the grid.
 
@@ -61,11 +62,13 @@ pub(super) fn control(ui: &mut Ui, state: &mut AppState, title: Rect) {
 	}
 }
 
-/// Pause at `now`, or Play: the fall's start moves forward by the paused span.
+/// Pause at `now`, or Play: the fall's start moves forward by the paused span, for the cap, and
+/// the span joins the time taken off the glyphs' paint clock, so they go on from the held frame.
 fn toggle(state: &mut AppState, now: f64) {
 	match state.activity.paused_since.take() {
 		None => state.activity.paused_since = Some(now),
 		Some(at) => {
+			state.activity.paused_for += now - at;
 			if let GlyphPhase::Falling(t) = state.activity.glyphs {
 				state.activity.glyphs = GlyphPhase::Falling(t + (now - at));
 			}

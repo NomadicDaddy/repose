@@ -19,6 +19,15 @@ fn focused(ctx: &egui::Context) -> Option<egui::Id> {
 	ctx.memory(|m| m.focused())
 }
 
+/// Whether a frame's AccessKit tree has a button named `name`.
+fn named(out: egui::FullOutput, name: &str) -> bool {
+	let nodes = out.platform_output.accesskit_update.map(|u| u.nodes);
+	nodes
+		.iter()
+		.flatten()
+		.any(|(_, n)| n.role() == Role::Button && n.label().is_some_and(|l| l == name))
+}
+
 /// Tab from the All card until the pause control has focus; the grid is never reached first.
 fn tab_to_button(ctx: &egui::Context, state: &mut AppState, time: f64) {
 	tab_to_all_card(ctx, state);
@@ -34,21 +43,18 @@ fn tab_to_button(ctx: &egui::Context, state: &mut AppState, time: f64) {
 }
 
 /// The control is a named button, Tab reaches it after the tiles and before the grid, the next
-/// Tab is the grid's stop, and Space on it pauses.
+/// Tab is the grid's stop, and Space on it pauses, after which it is named Play motion.
 #[test]
 fn the_control_is_named_in_tab_order_and_space_pauses() {
 	let (ctx, mut state) = falling();
 	ctx.enable_accesskit();
 	let out = at(&ctx, &mut state, 1.05, Vec::new());
-	let nodes = out.platform_output.accesskit_update.map(|u| u.nodes);
-	let named = nodes
-		.iter()
-		.flatten()
-		.any(|(_, n)| n.role() == Role::Button && n.label().is_some_and(|l| l == "Pause motion"));
-	assert!(named, "a button named Pause motion");
+	assert!(named(out, "Pause motion"), "a button named Pause motion");
 	tab_to_button(&ctx, &mut state, 1.1);
 	at(&ctx, &mut state, 1.2, key(egui::Key::Space));
 	assert_eq!(state.activity.paused_since, Some(1.2), "Space pauses");
+	let out = at(&ctx, &mut state, 1.25, Vec::new());
+	assert!(named(out, "Play motion"), "paused, it is named Play motion");
 	at(&ctx, &mut state, 1.3, tab());
 	assert_eq!(
 		focused(&ctx),

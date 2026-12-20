@@ -70,21 +70,28 @@ pub(super) struct Glyphs {
 	set: Vec<char>,
 }
 
-/// This frame's glyphs, or None once they are done (or before any repository is listed).
-pub(super) fn begin(ui: &Ui, state: &mut AppState) -> Option<Glyphs> {
+/// Moves the glyphs' phase on for this frame and says whether they may move. It runs before the
+/// pause control, which shows by the phase, and again in [`begin`], so a press of Pause or Play
+/// takes effect in the frame it lands: paused mid-fade, that frame is the plain grid.
+pub(super) fn advance(ui: &Ui, state: &mut AppState) -> bool {
 	let reads = &state.activity.reads;
 	let reading = state.repos.iter().any(|r| {
 		let read = reads.get(&r.path);
 		matches!(read, None | Some(ActivityRead::Loading))
 	});
+	let now = ui.input(|i| i.time);
+	let animate = motion_on(ui) && !capped(state, now) && state.activity.paused_since.is_none();
+	let listed = !state.repos.is_empty();
+	state.activity.glyphs = next(state.activity.glyphs, listed, reading, now, animate);
+	animate
+}
+
+/// This frame's glyphs, or None once they are done (or before any repository is listed).
+pub(super) fn begin(ui: &Ui, state: &mut AppState) -> Option<Glyphs> {
+	let animate = advance(ui, state);
+	let phase = state.activity.glyphs;
 	let ctx = ui.ctx();
 	let now = ui.input(|i| i.time);
-	let moving = motion_on(ui);
-	let paused = state.activity.paused_since;
-	let animate = moving && !capped(state, now) && paused.is_none();
-	let listed = !state.repos.is_empty();
-	let phase = next(state.activity.glyphs, listed, reading, now, animate);
-	state.activity.glyphs = phase;
 	let fade = match phase {
 		GlyphPhase::Falling(_) => 0.0,
 		GlyphPhase::Fading(from) => ((now - from) / FADE).clamp(0.0, 1.0) as f32,
@@ -107,10 +114,12 @@ pub(super) fn begin(ui: &Ui, state: &mut AppState) -> Option<Glyphs> {
 	} else {
 		(FontFamily::Monospace, DIGITS.to_string())
 	};
-	// Paused, the frame stands still at the moment Pause was pressed.
-	let time = match paused {
-		_ if animate => now,
-		Some(at) if moving => at,
+	// The glyphs are painted at falling time, the frame's time less the time spent paused, so a
+	// pause holds the frame it was pressed on and Play goes on from that frame.
+	let paused_for = state.activity.paused_for;
+	let time = match state.activity.paused_since {
+		_ if animate => now - paused_for,
+		Some(at) if motion_on(ui) => at - paused_for,
 		_ => 0.0,
 	};
 	Some(Glyphs {
@@ -244,56 +253,5 @@ pub(super) fn step_between(panel: Color32, accent: Color32, step: usize) -> Colo
 }
 
 #[cfg(test)]
-mod tests {
-	use super::{FADE, next, pip_ink, step_between};
-	use crate::state::activity::GlyphPhase::{Done, Fading, Falling, Waiting};
-	use crate::theme::contrast::contrast;
-	use crate::theme::{ACCENT, BG_PANEL};
-
-	/// Every marked step's ink reads at 3:1 on that step's fill, in both themes. Neighbouring fills
-	/// need not be 3:1 apart: the marks carry the step (audit-web-design-guidelines-1795327983).
-	#[test]
-	fn pip_ink_reads_at_three_to_one() {
-		for level in 1..=4 {
-			let ink = pip_ink(level);
-			for (theme, fill, ink) in [
-				(
-					"dark",
-					step_between(BG_PANEL.dark, ACCENT.dark, level),
-					ink.dark,
-				),
-				(
-					"light",
-					step_between(BG_PANEL.light, ACCENT.light, level),
-					ink.light,
-				),
-			] {
-				let ratio = contrast(ink, fill);
-				assert!(ratio >= 3.0, "{theme} ink on step {level} is {ratio:.2}:1");
-			}
-		}
-	}
-
-	/// Clauses 2 and 3: glyphs fall only while a row reads, fade from the moment the last row
-	/// lands, end after the fade, and never come back; with animations off there is no fade.
-	#[test]
-	fn the_phases_follow_the_reads() {
-		assert_eq!(
-			next(Waiting, false, false, 0.0, true),
-			Waiting,
-			"nothing listed yet"
-		);
-		assert_eq!(next(Waiting, true, true, 0.5, true), Falling(0.5));
-		assert_eq!(next(Waiting, true, false, 0.0, true), Done, "already read");
-		assert_eq!(next(Falling(0.5), true, true, 1.0, true), Falling(0.5));
-		assert_eq!(next(Falling(0.5), true, false, 2.0, true), Fading(2.0));
-		assert_eq!(next(Fading(2.0), true, false, 2.2, true), Fading(2.0));
-		assert_eq!(next(Fading(2.0), true, false, 2.0 + FADE, true), Done);
-		assert_eq!(next(Done, true, true, 9.0, true), Done, "a later refresh");
-		assert_eq!(
-			next(Falling(0.5), true, false, 2.0, false),
-			Done,
-			"animations off or not yet known"
-		);
-	}
-}
+#[path = "activity_glyphs_tests.rs"]
+mod tests;

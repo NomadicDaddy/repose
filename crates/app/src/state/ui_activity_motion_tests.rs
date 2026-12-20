@@ -65,19 +65,40 @@ pub(super) fn falling() -> (egui::Context, AppState) {
 	(ctx, state)
 }
 
-/// Clauses 2 and 4: Pause stops the falling glyphs' repaints and paints the same glyphs on every
-/// later frame; Play asks for frames again and the glyphs move on.
+/// Whether the last frame's own glyph code asked for a repaint, apart from the frame egui asks
+/// for after input. egui records the file and line of each request and reports them as the causes
+/// of the frame they asked for, so this runs that next frame, at `time`, and reads them there.
+pub(super) fn glyphs_asked(ctx: &egui::Context, state: &mut AppState, time: f64) -> bool {
+	at(ctx, state, time, Vec::new());
+	ctx.repaint_causes()
+		.iter()
+		.any(|c| c.file.ends_with("activity_glyphs.rs"))
+}
+
+/// Clauses 2 and 4: Pause counts in the frame it lands, which paints the frame it was pressed on
+/// and asks for nothing from the glyphs; later frames paint the same glyphs with no repaint at
+/// all; Play asks for frames again in its own frame, and the glyphs move on.
 #[test]
 fn pause_holds_the_frame_and_play_lets_it_fall() {
 	let (ctx, mut state) = falling();
 	let out = at(&ctx, &mut state, 1.05, Vec::new());
+	assert!(delay(&out) <= Duration::from_millis(40));
 	assert!(
-		delay(&out) <= Duration::from_millis(40),
-		"falling asks for frames"
+		glyphs_asked(&ctx, &mut state, 1.06),
+		"the instrument sees the falling glyphs' request"
 	);
 	let before = glyphs(&out.shapes);
-	press(&ctx, &mut state, 1.05);
+	let pressed = press(&ctx, &mut state, 1.05);
 	assert_eq!(state.activity.paused_since, Some(1.05));
+	assert!(
+		!glyphs_asked(&ctx, &mut state, 1.1),
+		"the press frame asks for no glyph frame"
+	);
+	assert_eq!(
+		glyphs(&pressed.shapes),
+		before,
+		"the frame Pause was pressed on"
+	);
 	at(&ctx, &mut state, 1.5, Vec::new());
 	let one = at(&ctx, &mut state, 2.0, Vec::new());
 	assert_eq!(delay(&one), Duration::MAX, "paused, no frame is asked for");
@@ -85,25 +106,43 @@ fn pause_holds_the_frame_and_play_lets_it_fall() {
 	assert_eq!(delay(&two), Duration::MAX);
 	assert_eq!(glyph_rows(&one.shapes), 3, "the glyphs stay, held still");
 	assert_eq!(glyphs(&one.shapes), glyphs(&two.shapes), "the same frame");
-	assert_eq!(
-		glyphs(&one.shapes),
-		before,
-		"the frame Pause was pressed on"
-	);
+	assert_eq!(glyphs(&one.shapes), before);
 
 	press(&ctx, &mut state, 4.0);
 	assert_eq!(state.activity.paused_since, None);
-	let three = at(&ctx, &mut state, 4.05, Vec::new());
 	assert!(
-		delay(&three) <= Duration::from_millis(40),
-		"Play asks for frames"
+		glyphs_asked(&ctx, &mut state, 4.02),
+		"Play asks for frames in its own frame"
 	);
+	let three = at(&ctx, &mut state, 4.05, Vec::new());
+	assert!(delay(&three) <= Duration::from_millis(40));
 	let four = at(&ctx, &mut state, 4.6, Vec::new());
 	assert_ne!(
 		glyphs(&three.shapes),
 		glyphs(&four.shapes),
 		"the fall goes on"
 	);
+}
+
+/// Roger's item 2 on 476ae22 (#110474): the glyphs are painted at falling time, so Play goes on
+/// from the held frame. Paused at 1.05 for 10 s, the frame Play lands on is the held one, and
+/// half a second later the glyphs are those of a fall never paused, half a second past 1.05.
+#[test]
+fn play_goes_on_from_the_held_frame() {
+	let (ctx, mut state) = falling();
+	let held = glyphs(&at(&ctx, &mut state, 1.05, Vec::new()).shapes);
+	press(&ctx, &mut state, 1.05);
+	let played = press(&ctx, &mut state, 11.05);
+	assert_eq!(
+		glyphs(&played.shapes),
+		held,
+		"Play starts from the held frame"
+	);
+	let later = glyphs(&at(&ctx, &mut state, 11.55, Vec::new()).shapes);
+
+	let (ctx, mut never) = falling();
+	let unpaused = glyphs(&at(&ctx, &mut never, 1.55, Vec::new()).shapes);
+	assert_eq!(later, unpaused, "the fall goes on as if never paused");
 }
 
 /// Clause 5: the cap counts falling time only. Fall 20 s, pause 60 s, Play: the glyphs still fall
@@ -144,8 +183,9 @@ fn reads_landing_while_paused_settle_at_once() {
 	assert!(button(&ctx, &state).is_none(), "the button goes");
 }
 
-/// Morticia's build-in 1 on the plan (#110456): Pause during the fade does not hold a half-faded
-/// frame; the fade ends and the plain grid is painted at once, with no frame asked for.
+/// Morticia's build-in 1 on the plan (#110456), and Roger's item 1 on 476ae22 (#110474): Pause
+/// during the fade does not hold a half-faded frame. The frame the press lands in is already the
+/// plain grid and its glyph code asks for no frame; after it, nothing is asked for at all.
 #[test]
 fn pause_during_the_fade_settles_the_grid() {
 	let (ctx, mut state) = falling();
@@ -154,12 +194,28 @@ fn pause_during_the_fade_settles_the_grid() {
 	let out = at(&ctx, &mut state, 2.0, Vec::new());
 	assert_eq!(state.activity.glyphs, GlyphPhase::Fading(2.0));
 	assert_eq!(delay(&out), Duration::ZERO, "the fade asks for every frame");
+	assert!(
+		glyphs_asked(&ctx, &mut state, 2.05),
+		"the instrument sees the fade's request"
+	);
 	assert!(button(&ctx, &state).is_some(), "shown while fading");
-	press(&ctx, &mut state, 2.1);
-	at(&ctx, &mut state, 2.15, Vec::new());
+	let pressed = press(&ctx, &mut state, 2.1);
+	assert_eq!(
+		state.activity.glyphs,
+		GlyphPhase::Done,
+		"in the press frame"
+	);
+	assert!(
+		glyphs(&pressed.shapes).is_empty(),
+		"the press frame is the plain grid"
+	);
+	assert!(
+		!glyphs_asked(&ctx, &mut state, 2.15),
+		"the press frame asks for no glyph frame"
+	);
+	let out = at(&ctx, &mut state, 2.17, Vec::new());
+	assert!(glyphs(&out.shapes).is_empty());
 	let out = at(&ctx, &mut state, 2.2, Vec::new());
-	assert_eq!(state.activity.glyphs, GlyphPhase::Done);
-	assert!(glyphs(&out.shapes).is_empty(), "the plain grid");
 	assert_eq!(delay(&out), Duration::MAX);
 	assert!(button(&ctx, &state).is_none());
 }

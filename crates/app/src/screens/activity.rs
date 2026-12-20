@@ -93,9 +93,11 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 	let known = state.utc_offset.is_some() || !state.scanning;
 	let today = known.then(|| local_today(now, state.utc_offset.unwrap_or(0)));
 	let (mut drawn, quiet) = rows(state, now, today);
-	let glyphs = activity_glyphs::begin(ui, state);
-	// Drawn after the tiles, so it follows them in Tab order, though it sits on the title's row.
+	// The pause control is drawn after the tiles, so it follows them in Tab order though it sits on
+	// the title's row, and between the glyphs' phase step and their paint, so a press counts at once.
+	activity_glyphs::advance(ui, state);
 	activity_motion::control(ui, state, title_rect);
+	let glyphs = activity_glyphs::begin(ui, state);
 	// Under the Quiet tile every row is quiet, so nothing folds; otherwise the closing row opens
 	// the quiet repositories into the grid as rows like any other (Roger 5Q-1 on 4051085). While
 	// the glyphs show, a row that read as quiet stays in the grid holding its glyphs until all
