@@ -69,6 +69,14 @@ fn announced_once_refuses_a_live_copy_of_the_output() {
 }
 
 #[test]
+fn a_failed_fetch_is_announced_once_with_gits_message() {
+	let message = "fatal: Cannot prompt because user interactivity has been disabled.";
+	let nodes = after(|path| outcome(path, WriteKind::Fetch, Some(message)));
+	assert_announced(&nodes, &format!("Fetch failed: {message}"));
+	announced_once(&nodes, message);
+}
+
+#[test]
 fn a_failed_pull_is_announced_once_with_gits_message() {
 	let message = "fatal: Not possible to fast-forward, aborting.";
 	let nodes = after(|path| outcome(path, WriteKind::Pull, Some(message)));

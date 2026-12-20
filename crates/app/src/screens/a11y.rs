@@ -182,8 +182,10 @@ pub(super) fn loading_label(ui: &mut Ui, text: &str) {
 
 /// What an outcome's heading announces: the heading, then the reason painted beneath it, so a
 /// screen reader hears why and not only that it failed (audit-frontend-1795315864). The reason
-/// is git's kept stderr, already bounded where it is read: a write's (commit, fetch, pull, push)
-/// to its last 40 lines and a read's to 3, either at most 8 KB (core git/tail.rs TAIL_BYTES).
+/// is git's kept stderr, already bounded where it is read (core git/commands.rs): a failed
+/// write's exit (commit, fetch, pull, push) keeps its last 40 lines, and a read's failure, a
+/// cancelled write and a timed-out command keep their last 3; either is at most 8 KB (core
+/// git/tail.rs TAIL_BYTES).
 pub(super) fn announced(heading: &str, reason: &str) -> String {
 	format!("{heading}: {reason}")
 }
