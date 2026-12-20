@@ -14,6 +14,9 @@ All notable changes to repose are recorded here. The format follows
   header and first row show without scrolling. A row's name and branch now stop short of its
   change and ahead/behind badges, and on the narrowest grids the rows leave those badges out;
   the list rows and the cards above still show the counts.
+- A count of one now takes the singular. The Activity screen says "1 repository"; a repository
+  row's pill, hover text and screen-reader name say "1 conflict", not "1 conflicts"; and its
+  hover text says "1 submodule".
 
 ## [2.2.0] - 2026-12-19
 
