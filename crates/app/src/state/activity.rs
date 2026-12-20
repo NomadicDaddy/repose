@@ -59,6 +59,11 @@ pub struct ActivityState {
 	pub glyphs: GlyphPhase,
 	/// The glyph font was asked for, once, when the glyphs first fell.
 	pub glyph_font_asked: bool,
+	/// The frame time the glyphs were paused at, None while their motion is allowed; the choice
+	/// lasts for the session (audit-web-design-guidelines-1795327983).
+	pub paused_since: Option<f64>,
+	/// The pause control's id as last drawn, so focus left on it can move on when it goes.
+	pub motion_button: Option<egui::Id>,
 	pub shown: bool,
 	pub filter: Option<Tile>,
 	pub reads: HashMap<PathBuf, ActivityRead>,

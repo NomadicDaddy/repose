@@ -12,6 +12,7 @@ use repose_core::model::{RepoSummary, StatusSummary};
 use super::activity_glyphs;
 use super::activity_glyphs::step_colour;
 use super::activity_grid::{grid, quiet_row};
+use super::activity_motion;
 use super::activity_tiles::tiles;
 use crate::state::AppState;
 use crate::state::activity::{
@@ -78,7 +79,9 @@ pub(super) struct GridRow {
 pub fn show(ui: &mut Ui, state: &mut AppState) {
 	let now = now_secs();
 	let title = RichText::new("Activity across all repositories");
-	ui.label(title.size(TEXT_DETAIL_TITLE).color(TEXT_BRIGHT));
+	let title_rect = ui
+		.label(title.size(TEXT_DETAIL_TITLE).color(TEXT_BRIGHT))
+		.rect;
 	let count = activity_lead(state.repos.len());
 	ui.label(RichText::new(count).size(TEXT_META).color(MUTED));
 	ui.add_space(12.0);
@@ -91,6 +94,8 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 	let today = known.then(|| local_today(now, state.utc_offset.unwrap_or(0)));
 	let (mut drawn, quiet) = rows(state, now, today);
 	let glyphs = activity_glyphs::begin(ui, state);
+	// Drawn after the tiles, so it follows them in Tab order, though it sits on the title's row.
+	activity_motion::control(ui, state, title_rect);
 	// Under the Quiet tile every row is quiet, so nothing folds; otherwise the closing row opens
 	// the quiet repositories into the grid as rows like any other (Roger 5Q-1 on 4051085). While
 	// the glyphs show, a row that read as quiet stays in the grid holding its glyphs until all

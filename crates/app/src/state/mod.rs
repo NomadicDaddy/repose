@@ -42,6 +42,10 @@ mod ui_activity_glyph_tests;
 #[cfg(test)]
 mod ui_activity_grid_tests;
 #[cfg(test)]
+mod ui_activity_motion_keys_tests;
+#[cfg(test)]
+mod ui_activity_motion_tests;
+#[cfg(test)]
 mod ui_activity_pill_tests;
 #[cfg(test)]
 mod ui_activity_rows_tests;

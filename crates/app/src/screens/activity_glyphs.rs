@@ -7,7 +7,8 @@
 //! for the rest of the session. With animations off, and until Windows' setting is
 //! known, the glyphs stand still and the swap is instant (Roger 5Q-2 on 23fdba0); after `CAP`
 //! seconds of falling, a read that never reports no longer keeps the grid animating (Morticia,
-//! note 1 on 23fdba0). Repaints are asked for only while glyphs fall or fade.
+//! note 1 on 23fdba0). Repaints are asked for only while glyphs fall or fade, and not while paused
+//! (activity_motion).
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
@@ -17,10 +18,11 @@ use eframe::egui::{
 	Color32, FontFamily, FontId, Painter, Rect, Stroke, StrokeKind, Ui, pos2, vec2,
 };
 
+use super::activity_motion::{capped, motion_on};
 use crate::state::AppState;
 use crate::state::activity::{ActivityRead, GlyphPhase};
 use crate::theme::fonts::{GLYPH_FAMILY, add_glyph_font};
-use crate::theme::{motion_known, *};
+use crate::theme::*;
 
 /// The cross-fade, in seconds (clause 2: 300 to 400 ms).
 pub(super) const FADE: f64 = 0.35;
@@ -77,8 +79,9 @@ pub(super) fn begin(ui: &Ui, state: &mut AppState) -> Option<Glyphs> {
 	});
 	let ctx = ui.ctx();
 	let now = ui.input(|i| i.time);
-	let capped = matches!(state.activity.glyphs, GlyphPhase::Falling(t) if now - t >= CAP);
-	let animate = motion_known(ctx) && ui.style().animation_time > 0.0 && !capped;
+	let moving = motion_on(ui);
+	let paused = state.activity.paused_since;
+	let animate = moving && !capped(state, now) && paused.is_none();
 	let listed = !state.repos.is_empty();
 	let phase = next(state.activity.glyphs, listed, reading, now, animate);
 	state.activity.glyphs = phase;
@@ -104,8 +107,14 @@ pub(super) fn begin(ui: &Ui, state: &mut AppState) -> Option<Glyphs> {
 	} else {
 		(FontFamily::Monospace, DIGITS.to_string())
 	};
+	// Paused, the frame stands still at the moment Pause was pressed.
+	let time = match paused {
+		_ if animate => now,
+		Some(at) if moving => at,
+		_ => 0.0,
+	};
 	Some(Glyphs {
-		time: if animate { now } else { 0.0 },
+		time,
 		fade,
 		family,
 		set: set.chars().collect(),
