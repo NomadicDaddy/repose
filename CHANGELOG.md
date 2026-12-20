@@ -6,6 +6,14 @@ All notable changes to repose are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Activity's loading glyphs can be paused. While they fall with Windows' animation effects on, a
+  "Pause motion" button at the right end of the screen's title holds them still, and "Play
+  motion" lets them fall on; time spent paused does not count toward their 30-second limit. The
+  choice lasts until repose closes. Pausing during the closing fade, or the last read arriving
+  while paused, shows the finished grid at once.
+
 ### Fixed
 
 - The Activity screen fits a 1440x900 window at 150% scale. The filter cards keep each word and
