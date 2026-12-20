@@ -14,7 +14,8 @@ use super::ui_activity_scale_tests::{LARGE, SMALL, node, nodes, settled, texts};
 use super::ui_activity_tests::read_as;
 use super::ui_harness::repo;
 
-/// Six repositories with long names, each ahead, behind and changed, all with commits this week.
+/// Six repositories with long names, each ahead, behind and changed (the harness gives every
+/// repository one unstaged file, so each row draws a count pill too), all with commits this week.
 fn long_named_with_pills() -> AppState {
 	let mut state = AppState::new(Config::default());
 	let names: Vec<String> = (0..6)
@@ -36,8 +37,12 @@ fn long_named_with_pills() -> AppState {
 	state
 }
 
-fn is_pill(text: &str) -> bool {
-	text.starts_with('↑') || text.starts_with('↓')
+/// The ahead and behind pills by their arrows, and the change-count pill (the leftmost, the one a
+/// name meets first) as a bare number below the header, where the day labels are not.
+fn is_pill(r: &Rect, text: &str, grid: &Rect) -> bool {
+	let arrow = text.starts_with('↑') || text.starts_with('↓');
+	let count = text.parse::<u32>().is_ok() && r.center().y > grid.top() + 20.0;
+	arrow || count
 }
 
 #[test]
@@ -54,16 +59,13 @@ fn names_and_branches_stop_short_of_the_pills() {
 		// A pill's frame is 6 points wider than its text on each side (row::pill).
 		let pills: Vec<Rect> = inside
 			.iter()
-			.filter(|(_, g)| is_pill(g.text()))
+			.filter(|(r, g)| is_pill(r, g.text(), &grid))
 			.map(|(r, _)| r.expand2(egui::vec2(6.0, 2.0)))
 			.collect();
-		assert_eq!(
-			!pills.is_empty(),
-			pills_shown,
-			"at {size:?}: {} pills",
-			pills.len()
-		);
-		for (r, g) in inside.iter().filter(|(_, g)| !is_pill(g.text())) {
+		// Three pills on each of the six rows: count, ahead and behind.
+		let expected = if pills_shown { 18 } else { 0 };
+		assert_eq!(pills.len(), expected, "at {size:?}: pills");
+		for (r, g) in inside.iter().filter(|(r, g)| !is_pill(r, g.text(), &grid)) {
 			for p in &pills {
 				assert!(
 					!r.intersects(*p),
