@@ -62,6 +62,8 @@ mod ui_discard_tests;
 #[cfg(test)]
 mod ui_escape_tests;
 #[cfg(test)]
+mod ui_failure_live_tests;
+#[cfg(test)]
 mod ui_fetch_tests;
 #[cfg(test)]
 mod ui_filter_tests;
@@ -91,6 +93,8 @@ mod ui_live_tests;
 mod ui_missing_worktree_tests;
 #[cfg(test)]
 mod ui_origin_link_tests;
+#[cfg(test)]
+mod ui_outcome_live_tests;
 #[cfg(test)]
 mod ui_pin_tests;
 #[cfg(test)]

@@ -127,7 +127,7 @@ fn show_outcome(ui: &mut Ui, repo: &Path, last: &WriteOutcome) {
 		_ => "Change failed",
 	};
 	let shown = ui.label(RichText::new(what).color(DANGER).strong());
-	a11y::live(&shown, what);
+	a11y::live(&shown, &a11y::announced(what, error));
 	// A hook's output is kept whole (up to 40 lines) and scrolls in place.
 	egui::ScrollArea::vertical()
 		.id_salt(("write-error", repo))
@@ -148,7 +148,8 @@ fn show_outcome(ui: &mut Ui, repo: &Path, last: &WriteOutcome) {
 /// named by its path; repose never removes it.
 pub(super) fn lock_note(ui: &mut Ui, lock: Option<&Path>) {
 	if let Some(lock) = lock {
-		ui.label(
+		a11y::notice(
+			ui,
 			RichText::new(format!(
 				"A lock file remains at {}. repose does not remove it; check nothing else is using the repository, then delete it yourself.",
 				lock.display()
@@ -164,7 +165,7 @@ fn show_committed(ui: &mut Ui, notice: Option<&str>) {
 	let shown = ui.label(RichText::new("Committed.").size(TEXT_SMALL).color(ACCENT));
 	a11y::live(&shown, "Committed.");
 	if let Some(n) = notice {
-		ui.label(RichText::new(n).size(TEXT_SMALL).color(WARN));
+		a11y::notice(ui, RichText::new(n).size(TEXT_SMALL).color(WARN));
 	}
 }
 

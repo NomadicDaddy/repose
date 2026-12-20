@@ -46,12 +46,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 		return;
 	}
 	if let Some(e) = &f.error {
-		ui.label(RichText::new("Files unavailable").color(DANGER));
-		ui.label(
-			RichText::new(e.as_str())
-				.size(TEXT_SMALL)
-				.family(FontFamily::Monospace),
-		);
+		a11y::unavailable(ui, "Files unavailable", e);
 		return;
 	}
 	if f.loaded.as_ref() != Some(&f.rev) {

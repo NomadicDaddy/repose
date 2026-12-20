@@ -6,10 +6,10 @@
 //! `Context::accesskit_node_builder`: in the tree, but never focusable, so the diff adds no Tab
 //! stops. Tooltips are left as they are.
 
-use eframe::egui::{Id, Rect, Response, RichText, Role, Ui, WidgetInfo, accesskit};
+use eframe::egui::{FontFamily, Id, Rect, Response, RichText, Role, Ui, WidgetInfo, accesskit};
 use repose_core::model::{Branch, ChangeKind, Commit, DiffLine, FileChange, LineKind, RepoSummary};
 
-use crate::theme::MUTED;
+use crate::theme::{DANGER, MUTED, TEXT_SMALL};
 
 /// A painted control: its role, its name and, for a row that can be selected, open or current,
 /// whether it is.
@@ -178,6 +178,33 @@ pub(super) fn separator(skipped: u32, heading: &str) -> String {
 pub(super) fn loading_label(ui: &mut Ui, text: &str) {
 	let shown = ui.label(RichText::new(text).color(MUTED));
 	live(&shown, text);
+}
+
+/// What an outcome's heading announces: the heading, then the reason painted beneath it, so a
+/// screen reader hears why and not only that it failed (audit-frontend-1795315864). The reason
+/// is git's kept stderr, already bounded where it is read: a write's (commit, fetch, pull, push)
+/// to its last 40 lines and a read's to 3, either at most 8 KB (core git/tail.rs TAIL_BYTES).
+pub(super) fn announced(heading: &str, reason: &str) -> String {
+	format!("{heading}: {reason}")
+}
+
+/// A pane that could not be read: its heading in the danger colour over the reason in small
+/// monospace, painted as before, with the heading a polite live region naming both.
+pub(super) fn unavailable(ui: &mut Ui, heading: &str, reason: &str) {
+	let shown = ui.label(RichText::new(heading).color(DANGER));
+	live(&shown, &announced(heading, reason));
+	ui.label(
+		RichText::new(reason)
+			.size(TEXT_SMALL)
+			.family(FontFamily::Monospace),
+	);
+}
+
+/// A one-line outcome or notice, painted exactly as styled and announced as the same text.
+pub(super) fn notice(ui: &mut Ui, text: RichText) {
+	let said = text.text().to_owned();
+	let shown = ui.label(text);
+	live(&shown, &said);
 }
 
 /// A repository row's hover text: its path, change counts, upstream, any error and submodules.

@@ -67,7 +67,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState, repo: &Path, staged: usize) {
 				if files.len() == 1 { "" } else { "s" },
 				files.join(", ")
 			);
-			ui.label(RichText::new(note).size(TEXT_SMALL).color(WARN));
+			a11y::notice(ui, RichText::new(note).size(TEXT_SMALL).color(WARN));
 		}
 		None => {}
 	}

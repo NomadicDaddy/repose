@@ -20,7 +20,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 		return;
 	};
 	if let Some(e) = &b.error {
-		ui.label(RichText::new(e.as_str()).size(TEXT_SMALL).color(DANGER));
+		a11y::notice(ui, RichText::new(e.as_str()).size(TEXT_SMALL).color(DANGER));
 	}
 	let Some(branches) = b.branches.clone() else {
 		if b.loading {

@@ -154,7 +154,7 @@ pub(super) fn outcome(ui: &mut Ui, state: &AppState, repo: &Path) {
 		}
 	);
 	let shown = ui.label(RichText::new(&what).color(DANGER).strong());
-	a11y::live(&shown, &what);
+	a11y::live(&shown, &a11y::announced(&what, error));
 	egui::ScrollArea::vertical()
 		.id_salt(("fetch-error", repo))
 		.max_height(120.0)

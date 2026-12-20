@@ -69,14 +69,14 @@ pub fn show(root: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 			}
 			super::visibility::badge(ui, state, &repo.path);
 			if let Some(n) = &state.notice {
-				ui.label(RichText::new(n.as_str()).size(TEXT_SMALL).color(WARN));
+				a11y::notice(ui, RichText::new(n.as_str()).size(TEXT_SMALL).color(WARN));
 			}
 			fetch::outcome(ui, state, &repo.path);
 			ui.add_space(8.0);
 			match (&repo.status, &repo.error) {
 				(_, Some(e)) => {
 					let shown = ui.label(RichText::new("Status unavailable").color(DANGER));
-					a11y::live(&shown, "Status unavailable");
+					a11y::live(&shown, &a11y::announced("Status unavailable", e));
 					ui.label(RichText::new(e).size(TEXT_SMALL).color(MUTED));
 					return;
 				}

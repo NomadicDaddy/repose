@@ -45,7 +45,7 @@ pub fn show(ctx: &egui::Context, state: &mut AppState) {
 			draft.fresh = false;
 			if let Some(error) = &draft.error {
 				ui.add_space(6.0);
-				ui.label(RichText::new(error).color(DANGER));
+				super::a11y::notice(ui, RichText::new(error).color(DANGER));
 			}
 			ui.add_space(10.0);
 			ui.horizontal(|ui| {

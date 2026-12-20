@@ -52,7 +52,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 	let exhausted = h.exhausted;
 	let error = h.error.clone().or_else(|| h.outgoing_error.clone());
 	if let Some(e) = error {
-		ui.label(RichText::new(e).size(TEXT_SMALL).color(DANGER));
+		a11y::notice(ui, RichText::new(e).size(TEXT_SMALL).color(DANGER));
 	}
 	let now = std::time::SystemTime::now()
 		.duration_since(std::time::UNIX_EPOCH)

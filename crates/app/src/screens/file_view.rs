@@ -67,7 +67,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 		v.notice = platform.open_in_editor(&editor, &full, Some(line)).err();
 	}
 	if let Some(n) = &v.notice {
-		ui.label(RichText::new(n.as_str()).size(TEXT_SMALL).color(WARN));
+		a11y::notice(ui, RichText::new(n.as_str()).size(TEXT_SMALL).color(WARN));
 	}
 	body(ui, v, platform);
 }
@@ -85,13 +85,11 @@ fn body(ui: &mut Ui, v: &mut FileViewState, platform: &dyn Platform) {
 			a11y::loading_label(ui, "Reading file…");
 		}
 		FileContent::TooLarge(size) => {
-			ui.label(
-				RichText::new(format!(
-					"File too large to show ({})",
-					crate::file_tree::size_label(*size)
-				))
-				.color(WARN),
+			let line = format!(
+				"File too large to show ({})",
+				crate::file_tree::size_label(*size)
 			);
+			a11y::notice(ui, RichText::new(line).color(WARN));
 			// Explorer can only show the working copy, which is this file at HEAD alone; a
 			// failure is reported, not dropped (Morticia L-3 on e176de4).
 			let at_head = open.rev == FileRev::Head;
@@ -114,12 +112,7 @@ fn body(ui: &mut Ui, v: &mut FileViewState, platform: &dyn Platform) {
 			ui.label(RichText::new("Binary file; no text view").color(MUTED));
 		}
 		FileContent::Error(e) => {
-			ui.label(RichText::new("File unavailable").color(DANGER));
-			ui.label(
-				RichText::new(e.as_str())
-					.size(TEXT_SMALL)
-					.family(FontFamily::Monospace),
-			);
+			a11y::unavailable(ui, "File unavailable", e);
 		}
 		FileContent::Text {
 			lines,

@@ -2,7 +2,7 @@
 //! and removed backgrounds, word marks, and the binary, conflicted and too-large notices. Rows
 //! are drawn only when visible, so a long diff costs what is on screen.
 
-use eframe::egui::{self, FontFamily, Key, RichText, Sense, Ui, vec2};
+use eframe::egui::{self, Key, RichText, Sense, Ui, vec2};
 use repose_core::model::DiffSource;
 
 use super::diff_draw::{Source, describe_row, draw_row};
@@ -53,13 +53,11 @@ pub fn show(ui: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 			a11y::loading_label(ui, "Reading diff…");
 		}
 		DiffContent::TooLarge(size) => {
-			ui.label(
-				RichText::new(format!(
-					"File too large to diff ({})",
-					crate::file_tree::size_label(*size)
-				))
-				.color(WARN),
+			let line = format!(
+				"File too large to diff ({})",
+				crate::file_tree::size_label(*size)
 			);
+			a11y::notice(ui, RichText::new(line).color(WARN));
 			// A failed Explorer spawn is named under the repository header, as from the row menu.
 			if ui.button("Reveal in Explorer").clicked() {
 				state.notice = platform
@@ -71,12 +69,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 			}
 		}
 		DiffContent::Error(e) => {
-			ui.label(RichText::new("Diff unavailable").color(DANGER));
-			ui.label(
-				RichText::new(e.as_str())
-					.size(TEXT_SMALL)
-					.family(FontFamily::Monospace),
-			);
+			a11y::unavailable(ui, "Diff unavailable", e);
 		}
 		DiffContent::Files(files) => {
 			if files.is_empty() {
