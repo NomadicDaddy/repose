@@ -207,7 +207,10 @@ fn badges(repo: &RepoSummary) -> Vec<(String, Colour)> {
 		out.push((format!("↑{a}"), WARN));
 	}
 	if s.conflicts > 0 {
-		out.push((format!("{} conflicts", s.conflicts), DANGER));
+		out.push((
+			super::count_label(s.conflicts, "conflict", "conflicts"),
+			DANGER,
+		));
 	}
 	let changed = s.changed() - s.conflicts;
 	if changed > 0 {
@@ -280,3 +283,7 @@ pub(super) fn pill(
 	painter.galley(pos2(rect.left() + 6.0, rect.top() + 2.0), galley, color);
 	rect.left()
 }
+
+#[cfg(test)]
+#[path = "row_tests.rs"]
+mod tests;

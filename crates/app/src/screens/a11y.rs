@@ -86,7 +86,7 @@ pub(super) fn repo_name(repo: &RepoSummary) -> String {
 			parts.push(format!("{a} ahead"));
 		}
 		if s.conflicts > 0 {
-			parts.push(format!("{} conflicts", s.conflicts));
+			parts.push(super::count_label(s.conflicts, "conflict", "conflicts"));
 		}
 		let changed = s.changed() - s.conflicts;
 		if changed > 0 {
@@ -185,9 +185,10 @@ pub(super) fn repo_tooltip(repo: &RepoSummary) -> String {
 	let mut lines = vec![repo.path.display().to_string()];
 	match &repo.status {
 		Some(s) => {
+			let conflicts = super::count_label(s.conflicts, "conflict", "conflicts");
 			lines.push(format!(
-				"{} staged · {} changed · {} untracked · {} conflicts",
-				s.staged, s.unstaged, s.untracked, s.conflicts
+				"{} staged · {} changed · {} untracked · {conflicts}",
+				s.staged, s.unstaged, s.untracked
 			));
 			match (&s.upstream, s.ahead, s.behind) {
 				(Some(u), Some(a), Some(b)) => {
@@ -203,7 +204,48 @@ pub(super) fn repo_tooltip(repo: &RepoSummary) -> String {
 		lines.push(e.clone());
 	}
 	if repo.submodules > 0 {
-		lines.push(format!("{} submodules", repo.submodules));
+		lines.push(super::count_label(
+			repo.submodules,
+			"submodule",
+			"submodules",
+		));
 	}
 	lines.join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+	use std::path::PathBuf;
+
+	use repose_core::model::{RepoKind, RepoSummary, StatusSummary};
+
+	use super::{repo_name, repo_tooltip};
+
+	/// A repository with one conflict and one submodule, and nothing else to count.
+	fn one_of_each() -> RepoSummary {
+		let mut repo = RepoSummary::new(PathBuf::from("C:/src/ledger-api"), RepoKind::Repository);
+		repo.status = Some(StatusSummary {
+			conflicts: 1,
+			..StatusSummary::default()
+		});
+		repo.submodules = 1;
+		repo
+	}
+
+	#[test]
+	fn the_row_name_reads_one_conflict_in_the_singular() {
+		let name = repo_name(&one_of_each());
+		assert!(name.ends_with(", 1 conflict"), "{name}");
+	}
+
+	#[test]
+	fn the_tooltip_reads_one_conflict_and_one_submodule_in_the_singular() {
+		let tip = repo_tooltip(&one_of_each());
+		let lines: Vec<&str> = tip.lines().collect();
+		assert_eq!(
+			lines[1], "0 staged · 0 changed · 0 untracked · 1 conflict",
+			"{tip}"
+		);
+		assert_eq!(lines.last(), Some(&"1 submodule"), "{tip}");
+	}
 }

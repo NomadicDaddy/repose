@@ -31,7 +31,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 	let now = now_secs();
 	let title = RichText::new("Activity across all repositories");
 	ui.label(title.size(TEXT_DETAIL_TITLE).color(TEXT_BRIGHT));
-	let count = format!("{} repositories · Saved refs; no fetch", state.repos.len());
+	let count = activity_lead(state.repos.len());
 	ui.label(RichText::new(count).size(TEXT_META).color(MUTED));
 	ui.add_space(12.0);
 	tiles(ui, state, now);
@@ -124,4 +124,21 @@ fn legend(ui: &mut Ui) {
 		let scale = "More · per day: 0, 1–3, 4–7, 8–15, 16+ commits";
 		ui.label(RichText::new(scale).size(TEXT_SMALL).color(MUTED));
 	});
+}
+
+/// The line under the title: how many repositories, and that the counts come from saved refs.
+pub(super) fn activity_lead(count: usize) -> String {
+	let repos = super::count_label(count, "repository", "repositories");
+	format!("{repos} · Saved refs; no fetch")
+}
+
+#[cfg(test)]
+mod tests {
+	use super::activity_lead;
+
+	#[test]
+	fn the_lead_counts_one_repository_in_the_singular() {
+		assert_eq!(activity_lead(1), "1 repository · Saved refs; no fetch");
+		assert_eq!(activity_lead(2), "2 repositories · Saved refs; no fetch");
+	}
 }
