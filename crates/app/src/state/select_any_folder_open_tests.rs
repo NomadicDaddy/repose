@@ -48,6 +48,7 @@ fn ask_during_scan(
 	open: Option<String>,
 ) {
 	state.scanning = true;
+	state.discovering = true;
 	match route {
 		Route::StartUp => {
 			state.start_select(ctx, folder);
@@ -130,4 +131,38 @@ fn a_later_hand_off_elsewhere_does_not_inherit_an_earlier_file() {
 		assert_eq!(opened(&state), want, "{why}");
 		assert!(state.open_request.is_none(), "{why}");
 	}
+}
+
+/// Morticia #111741: a hand-off that arrives after the scan's rows have landed but before its
+/// statuses are all read (`scanning` still true) adds the root at once instead of waiting for a
+/// result that has already come, and its --file opens when the rescan lands.
+#[test]
+fn a_hand_off_after_discovery_but_before_the_status_pass_adds_the_root_now() {
+	let ctx = egui::Context::default();
+	let tree = Tree::new("open-after-discovery");
+	let mut state = window(&tree, Route::HandOff);
+	state.scanning = true;
+	state.discovering = true;
+	scan_lands(&ctx, &mut state, tree.rows());
+	assert!(state.scanning, "the status pass is still running");
+	assert!(!state.discovering, "the rows have landed");
+	let generation = state.generation;
+
+	let handoff = Handoff {
+		select: Some(tree.at("outside/deep")),
+		file: Some(("a.txt".to_string(), false)),
+		..Handoff::default()
+	};
+	apply(&ctx, &mut state, handoff);
+	assert_eq!(state.config.roots.len(), 3, "the root is added now");
+	assert!(state.unlisted.is_empty(), "nothing is left waiting");
+	assert!(state.generation > generation, "a rescan has started");
+	assert_eq!(state.requested_selection, Some(tree.at("outside")));
+	let note = state.select_note.clone().unwrap_or_default();
+	assert!(note.starts_with("Added "), "{note}");
+
+	scan_lands(&ctx, &mut state, with_outside(&tree));
+	assert_eq!(state.selected, Some(tree.at("outside")));
+	let want = Some((tree.at("outside"), "a.txt".to_string()));
+	assert_eq!(opened(&state), want);
 }

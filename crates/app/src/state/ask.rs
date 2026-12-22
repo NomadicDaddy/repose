@@ -68,10 +68,12 @@ impl AppState {
 			self.select_note = Some(whole_drive(&target));
 			return false;
 		}
-		if self.scanning {
+		if self.discovering {
 			// The scan under way may still list it: wait for its result, and add the root only
 			// if it still isn't there (`add_unlisted`). Earlier requests waiting on the same scan
-			// stay in the list, so none of their roots is lost (clause 2).
+			// stay in the list, so none of their roots is lost (clause 2). Once that result has
+			// landed, the scan's statuses are still being read, but its rows are known, so the
+			// root is added now (Morticia #111741).
 			self.start_on(Some(target.clone()));
 			self.unlisted.push(target);
 			return true;

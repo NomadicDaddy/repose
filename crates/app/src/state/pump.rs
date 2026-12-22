@@ -10,6 +10,7 @@ impl AppState {
 		while let Ok(msg) = self.rx.try_recv() {
 			match msg {
 				Msg::Discovered(g, repos) if g == self.generation => {
+					self.discovering = false;
 					let landed = self.merge_discovered(repos);
 					self.sync_watch(ctx);
 					// A --select this scan did not list has its folder added to the roots.

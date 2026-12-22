@@ -45,6 +45,9 @@ pub struct AppState {
 	/// list and leave the repository selection where it is (branches-list clause 5).
 	pub rows_focus: bool,
 	pub scanning: bool,
+	/// This scan's discovery result hasn't landed yet. `scanning` stays true until every status
+	/// is read; a --select waits for the scan only while this is true (Morticia #111741).
+	pub discovering: bool,
 	pub checked_at: Option<SystemTime>,
 	/// When the last backstop pass or scan finished (or the app started, before the first).
 	pub(in crate::state) backstop_at: Option<std::time::Instant>,
@@ -134,6 +137,7 @@ impl AppState {
 			text_focus: false,
 			rows_focus: false,
 			scanning: false,
+			discovering: false,
 			checked_at: None,
 			backstop_at: None,
 			backstop_running: false,

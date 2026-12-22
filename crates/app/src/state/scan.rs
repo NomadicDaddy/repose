@@ -20,6 +20,7 @@ impl AppState {
 	pub fn start_scan(&mut self, ctx: &egui::Context) {
 		self.generation += 1;
 		self.scanning = true;
+		self.discovering = true;
 		self.remotes.clear();
 		self.remote_reads.clear();
 		self.missing_roots = repose_core::config::missing_roots(&self.config);

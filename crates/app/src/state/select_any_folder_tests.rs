@@ -111,8 +111,10 @@ fn ask(ctx: &egui::Context, state: &mut AppState, tree: &Tree, route: Route, fol
 	match route {
 		Route::StartUp => {
 			state.scanning = true;
+			state.discovering = true;
 			state.start_select(ctx, folder);
 			state.scanning = false;
+			state.discovering = false;
 			let landed = state.merge_discovered(tree.rows());
 			state.add_unlisted(ctx, landed);
 		}

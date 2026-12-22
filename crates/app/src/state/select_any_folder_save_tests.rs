@@ -41,6 +41,7 @@ fn two_handoffs_outside_every_root_both_reach_config_toml() {
 	// The second arrives while the first one's rescan is under way.
 	apply(&ctx, &mut state, select(tree.at("outside-2/")));
 	state.scanning = false;
+	state.discovering = false;
 	let mut rows = tree.rows();
 	rows.push(RepoSummary::new(tree.at("outside"), RepoKind::Repository));
 	let landed = state.merge_discovered(rows);
@@ -66,9 +67,11 @@ fn a_startup_select_and_a_handoff_during_the_first_scan_both_reach_config_toml()
 	let tree = Tree::new("startup-and-handoff");
 	let (mut state, path) = saved_window(&tree, Route::StartUp);
 	state.scanning = true;
+	state.discovering = true;
 	state.start_select(&ctx, tree.at("outside/deep"));
 	apply(&ctx, &mut state, select(tree.at("outside-2")));
 	state.scanning = false;
+	state.discovering = false;
 	let landed = state.merge_discovered(tree.rows());
 	state.add_unlisted(&ctx, landed);
 	let saved = fs::read_to_string(&path).unwrap_or_default();
