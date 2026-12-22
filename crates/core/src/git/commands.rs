@@ -53,7 +53,7 @@ pub fn command(repo: &Path, verb: Verb, extra: &[&str]) -> Command {
 	let mut cmd = Command::new("git");
 	hide_console(&mut cmd);
 	own::clear_repository_vars(&mut cmd);
-	if let Some(ceiling) =
+	if let Ok(Some(ceiling)) =
 		own::ceiling(repo, std::env::var_os("GIT_CEILING_DIRECTORIES").as_deref())
 	{
 		cmd.env("GIT_CEILING_DIRECTORIES", ceiling);

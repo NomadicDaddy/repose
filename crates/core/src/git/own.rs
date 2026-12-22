@@ -50,9 +50,7 @@ pub fn refusal(repo: &Path) -> Option<GitError> {
 	if std::fs::symlink_metadata(repo.join(".git")).is_err() {
 		return Some(GitError::NotARepository);
 	}
-	ceiling(repo, std::env::var_os("GIT_CEILING_DIRECTORIES").as_deref())
-		.is_none()
-		.then_some(GitError::SemicolonAbove)
+	ceiling(repo, std::env::var_os("GIT_CEILING_DIRECTORIES").as_deref()).err()
 }
 
 /// Decided from the file system, never from git's error text (missing-worktree-folder-says-so
@@ -75,11 +73,13 @@ pub fn folder_gone(repo: &Path) -> Option<GitError> {
 }
 
 /// The GIT_CEILING_DIRECTORIES git is given for `repo`: the folder above it, as given and as the
-/// file system resolves it (through a junction, an 8.3 short name or another letter case), then
-/// the user's own list unchanged. None when a folder above has the separator in its name, since
-/// git would split it there and look above it.
-pub fn ceiling(repo: &Path, user: Option<&OsStr>) -> Option<OsString> {
-	let mut above = vec![repo.parent()?.to_path_buf()];
+/// file system resolves it (through a junction, a subst drive, an 8.3 short name or another
+/// letter case), then the user's own list unchanged. A drive or share root has no folder above
+/// it and nothing to keep git out of, so it adds no entry of its own; with no user list either
+/// there is nothing to set, and the result is None. SemicolonAbove when a folder above has the
+/// separator in its name, since git would split it there and look above it.
+pub fn ceiling(repo: &Path, user: Option<&OsStr>) -> Result<Option<OsString>, GitError> {
+	let mut above: Vec<PathBuf> = repo.parent().map(Path::to_path_buf).into_iter().collect();
 	if let Some(real) = std::fs::canonicalize(repo)
 		.ok()
 		.and_then(|r| plain(&r).parent().map(Path::to_path_buf))
@@ -91,18 +91,23 @@ pub fn ceiling(repo: &Path, user: Option<&OsStr>) -> Option<OsString> {
 	for dir in &above {
 		let text = dir.as_os_str();
 		if text.to_string_lossy().contains(SEPARATOR) {
-			return None;
+			return Err(GitError::SemicolonAbove);
 		}
-		if !list.is_empty() {
-			list.push(SEPARATOR.to_string());
-		}
-		list.push(text);
+		join(&mut list, text);
 	}
 	if let Some(user) = user.filter(|u| !u.is_empty()) {
-		list.push(SEPARATOR.to_string());
-		list.push(user);
+		join(&mut list, user);
 	}
-	Some(list)
+	Ok((!list.is_empty()).then_some(list))
+}
+
+/// Appends `entry` to the list, after a separator unless it is the first: a leading empty entry
+/// tells git not to resolve the entries after it.
+fn join(list: &mut OsString, entry: &OsStr) {
+	if !list.is_empty() {
+		list.push(SEPARATOR.to_string());
+	}
+	list.push(entry);
 }
 
 /// `canonicalize` on Windows returns `\\?\C:\…` or `\\?\UNC\server\…`; git wants `C:\…` and

@@ -85,10 +85,28 @@ fn the_users_own_ceiling_still_applies() {
 	let given = ceiling(
 		Path::new(r"C:\nowhere\repo"),
 		Some(OsStr::new(r"D:\theirs")),
-	);
+	)
+	.expect("not refused");
 	assert_eq!(given.as_deref(), Some(OsStr::new(r"C:\nowhere;D:\theirs")));
-	let none = ceiling(Path::new(r"C:\nowhere\repo"), Some(OsStr::new("")));
+	let none = ceiling(Path::new(r"C:\nowhere\repo"), Some(OsStr::new(""))).expect("not refused");
 	assert_eq!(none.as_deref(), Some(OsStr::new(r"C:\nowhere")));
+}
+
+/// remediation-20261219-repository-at-a-drive-root-is-refused: a drive or share root has no
+/// folder above it, so it is not refused and adds no entry of its own; the user's list is passed
+/// as given, with no leading separator (git reads a leading empty entry as "resolve none of
+/// these"). Neither root needs to exist: nothing above a root is looked up.
+#[test]
+fn a_root_has_no_ceiling_of_its_own() {
+	for root in [r"Q:\", r"\\nowhere\share\"] {
+		let path = Path::new(root);
+		assert_eq!(path.parent(), None, "{root}");
+		let given = |user: Option<&str>| ceiling(path, user.map(OsStr::new)).expect(root);
+		assert_eq!(given(None), None, "{root}");
+		assert_eq!(given(Some("")), None, "{root}");
+		let theirs = given(Some(r"D:\theirs"));
+		assert_eq!(theirs.as_deref(), Some(OsStr::new(r"D:\theirs")), "{root}");
+	}
 }
 
 #[test]
