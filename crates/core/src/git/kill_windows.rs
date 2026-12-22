@@ -110,6 +110,9 @@ fn sweep(pid: u32, spawned: SystemTime, killed_at: SystemTime, how: &Sweep) -> b
 		.current_dir(how.working)
 		// A PowerShell 7 module path inherited from the parent can make 5.1 load 7's modules.
 		.env_remove("PSModulePath")
+		// Always set, empty outside tests, so a value inherited from the user's environment never
+		// reaches the sweep (Roger #112679).
+		.env("REPOSE_KILL_TEST_UNPINNABLE", how.unpinnable)
 		.env("REPOSE_KILL_PID", pid.to_string())
 		.env("REPOSE_KILL_FROM", file_time(spawned))
 		// git cannot start anything after it exited; the second covers clock rounding.
@@ -121,9 +124,6 @@ fn sweep(pid: u32, spawned: SystemTime, killed_at: SystemTime, how: &Sweep) -> b
 		.stdin(Stdio::null())
 		.stdout(Stdio::piped())
 		.stderr(Stdio::null());
-	if !how.unpinnable.is_empty() {
-		cmd.env("REPOSE_KILL_TEST_UNPINNABLE", how.unpinnable);
-	}
 	let Ok(mut sweeper) = cmd.spawn() else {
 		return false;
 	};
