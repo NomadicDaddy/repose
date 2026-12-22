@@ -44,10 +44,11 @@ Name: "{userprograms}\repose"; Filename: "{app}\repose.exe"; WorkingDir: "{userd
 
 ; open-in-repose-from-explorer-menu-item: "Open in Repose" on Explorer's right-click menu, for a
 ; folder and for the empty space inside an open one (not a drive in This PC, which is the Drive
-; class). Windows 11 shows a per-user verb under "Show more options". %V is the folder; repose
+; class). Windows 11 shows a registry verb only on the older, full menu: Shift + right-click, or
+; "Show more options", which newer builds hide until Settings turns it on. %V is the folder; repose
 ; puts back a trailing backslash that the quoting turned into a quote (cli.rs quoted_backslash).
 [Tasks]
-Name: "explorermenu"; Description: "Add Open in Repose to Explorer's right-click menu"
+Name: "explorermenu"; Description: "Add Open in Repose to Explorer's right-click menu (on Windows 11, hold Shift and right-click)"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\Directory\shell\repose"; ValueType: string; ValueName: ""; ValueData: "Open in Repose"; Flags: uninsdeletekey; Tasks: explorermenu

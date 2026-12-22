@@ -75,12 +75,14 @@ changed; the GitHub releases are the published ones. The specification is in
   that folder to your user PATH when it isn't there already. It upgrades an earlier install in
   place and stops if repose is running. Uninstall it from Settings > Apps: that removes the files,
   the shortcut and the PATH entry it added, and leaves your settings in `%APPDATA%\repose`.
-- The installer's "Add Open in Repose to Explorer's right-click menu" task, checked by default,
-  puts "Open in Repose" on the right-click menu of a folder and of the empty space inside an open
-  folder (not of a drive in This PC). On Windows 11 it is under "Show more options"; on Windows 10
-  it is on the menu itself. It runs `repose.exe --select` on that folder, from the folder the
-  installer used, so a `repose.exe` moved by hand needs the installer run again. Running the
-  installer again with the task unchecked removes the item, and so does uninstalling.
+- The installer's task for Explorer's right-click menu, checked by default, puts "Open in Repose"
+  on the menu of a folder and of the empty space inside an open folder (not of a drive in This
+  PC). On Windows 11 it is on the older, full menu: hold Shift and right-click, or choose "Show
+  more options" where the first menu has it. Newer versions of Windows 11 can leave that entry
+  out; Settings > Personalization > Context menu turns it on. On Windows 10 it is on the menu
+  itself. It runs `repose.exe --select` on that folder, from the folder the installer used, so a
+  `repose.exe` moved by hand needs the installer run again. Running the installer again with the
+  task unchecked removes the item, and so does uninstalling.
 - `pwsh scripts/build-installer.ps1` builds `target\installer\repose-setup.exe` from the staged
   files when a release is cut. It needs `REPOSE_ISCC` set to the Inno Setup 7.1.1 `ISCC.exe`;
   the gate itself does not.

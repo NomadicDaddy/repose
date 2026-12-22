@@ -29,9 +29,10 @@ All notable changes to repose are recorded here. The format follows
 - "Open in Repose" on Explorer's right-click menu, for a folder and for the empty space inside an
   open folder. The installer adds it for your user, with no administrator prompt, through a task
   that is checked by default, and removing the task or uninstalling takes it away. On Windows 11
-  it is under "Show more options". Choosing it runs `--select` on that folder, so a running
-  repose comes forward and opens it. A drive or share root passed this way, such as `D:\`, now
-  reaches `--select` as the root rather than as a folder ending in a stray quote.
+  it is on the older, full menu, which opens with Shift + right-click or "Show more options", and
+  not on the short menu that opens first. Choosing it runs `--select` on that folder, so a
+  running repose comes forward and opens it. A drive or share root passed this way, such as
+  `D:\`, now reaches `--select` as the root rather than as a folder ending in a stray quote.
 
 ### Fixed
 
