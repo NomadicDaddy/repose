@@ -61,6 +61,13 @@ impl AppState {
 		if self.land(&target) {
 			return true;
 		}
+		// Refused here, before either route waits for a scan, so nothing is left asked for. A
+		// drive that is already a root may still be listed when the scan lands, so it goes on.
+		let key = path_key(&target);
+		if target.parent().is_none() && !self.config.roots.iter().any(|r| path_key(r) == key) {
+			self.select_note = Some(whole_drive(&target));
+			return false;
+		}
 		if self.scanning {
 			// The scan under way may still list it: wait for its result, and add the root only
 			// if it still isn't there (`add_unlisted`). Earlier requests waiting on the same scan
@@ -124,8 +131,9 @@ impl AppState {
 	/// Every addition starts from the config the last one left, on the one UI thread, so requests
 	/// arriving together keep every root (clause 2). A repository that is a whole drive or share
 	/// (`D:\`, `\\server\share\`) is never added: as a root, every scan would walk all of that
-	/// drive to `depth` and list each repository under it (Morticia #111506).
-	pub(super) fn add_roots(
+	/// drive to `depth` and list each repository under it (Morticia #111506). `ask_for` refuses
+	/// one that isn't a root; this catches a drive root the scan didn't list.
+	fn add_roots(
 		&mut self,
 		ctx: &egui::Context,
 		repos: Vec<PathBuf>,
@@ -134,10 +142,7 @@ impl AppState {
 		let (whole, repos): (Vec<PathBuf>, Vec<PathBuf>) =
 			repos.into_iter().partition(|r| r.parent().is_none());
 		if let Some(drive) = whole.first() {
-			self.select_note = Some(format!(
-				"{} is a whole drive or share, so it was not added to the roots.",
-				drive.display()
-			));
+			self.select_note = Some(whole_drive(drive));
 			if select.as_deref().is_some_and(|s| s.parent().is_none()) {
 				select = None;
 			}
@@ -172,4 +177,12 @@ impl AppState {
 		self.start_scan(ctx);
 		true
 	}
+}
+
+/// The status line for a repository that is a whole drive or share.
+fn whole_drive(drive: &Path) -> String {
+	format!(
+		"{} is a whole drive or share, so it was not added to the roots.",
+		drive.display()
+	)
 }
