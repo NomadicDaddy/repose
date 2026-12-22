@@ -105,6 +105,14 @@ All notable changes to repose are recorded here. The format follows
 - The shared gate scripts are at smokestack 1.3.13, through 1.3.12. The hooks are delivered copies;
   repose's own gate, `scripts/qc.ps1`, is unchanged by them.
 
+### Known at release
+
+- repose's code audits were last run on 2026-11-22, and were not run again for the 54 commits in
+  this release. It was accepted on its full gate and code reviews.
+- This installer has not been tested on a clean Windows machine. On one Windows 11 PC, the build
+  before this one was installed, checked, uninstalled and reinstalled by hand, and this one was
+  then installed over it and its tray icon checked.
+
 ## [2.2.0] - 2026-12-19
 
 ### Added
