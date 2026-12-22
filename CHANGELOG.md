@@ -27,8 +27,8 @@ All notable changes to repose are recorded here. The format follows
   like any other. Before, its row said a folder above it had a semicolon in its name and repose
   ran no git there.
 - The README now describes which diffs Suggest message leaves out over 64 KiB. It said the
-  larger files' diffs were left out; in fact diffs go in git's order until the next would pass
-  the limit, and that one and every later one are left out, whatever their size.
+  larger files' diffs were left out; in fact diffs go in git's order until the next would exceed
+  the remaining budget, and that one and every later one are left out, whatever their size.
 - The Activity screen fits a 1440x900 window at 150% scale. The filter cards keep each word and
   count whole, the day labels above the grid no longer run together (when the columns are too
   narrow for all thirty, only as many show as fit, always including today's), and the grid's

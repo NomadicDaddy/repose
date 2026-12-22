@@ -115,9 +115,9 @@ changed; the GitHub releases are the published ones. The specification is in
   repose doesn't install or bundle. Pressing it sends the staged changes, and nothing else, to
   Claude Code, which runs with no tools in an empty folder. The name of every staged file is
   sent, and each file's whole diff follows in git's order until the next one would take the
-  diffs past 64 KiB; that file's diff and every later one are left out, whatever their size, and
-  those files are named under the box. The suggestion fills an empty message, or asks before
-  replacing yours, and nothing is committed until you press Commit.
+  diffs and any recent subjects past 64 KiB; that file's diff and every later one are left out,
+  whatever their size, and those files are named under the box. The suggestion fills an empty
+  message, or asks before replacing yours, and nothing is committed until you press Commit.
 - Match recent subjects, beside Message suggestions, is off until you tick it
   (`suggest_style_hints = true`). With it on, Suggest message also sends the subject lines of
   the last 10 commits on the current branch, so the suggestion follows your style. It sends no
