@@ -113,8 +113,10 @@ changed; the GitHub releases are the published ones. The specification is in
 - Suggest message is off until you choose Claude Code under Message suggestions in Settings
   (`suggest_messages = "claude"`). It needs Claude Code (`claude`) installed and signed in, which
   repose doesn't install or bundle. Pressing it sends the staged changes, and nothing else, to
-  Claude Code, which runs with no tools in an empty folder. Over 64 KiB, the larger files' diffs
-  are left out and named under the box. The suggestion fills an empty message, or asks before
+  Claude Code, which runs with no tools in an empty folder. The name of every staged file is
+  sent, and each file's whole diff follows in git's order until the next one would take the
+  diffs past 64 KiB; that file's diff and every later one are left out, whatever their size, and
+  those files are named under the box. The suggestion fills an empty message, or asks before
   replacing yours, and nothing is committed until you press Commit.
 - Match recent subjects, beside Message suggestions, is off until you tick it
   (`suggest_style_hints = true`). With it on, Suggest message also sends the subject lines of
