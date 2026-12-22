@@ -133,7 +133,7 @@ pub struct Committed {
 	/// The commit landed, then Cancel stopped a later hook (post-commit); the user must not be
 	/// told nothing happened (Roger #31030 on a31e63b).
 	pub hook_stopped: bool,
-	/// With `hook_stopped`: whether the hook's process tree was stopped, or taskkill failed and
+	/// With `hook_stopped`: whether the hook's process tree was confirmed stopped; if not,
 	/// its processes may still be running (Roger 5Q-1 on 08c6f17). True when nothing was stopped.
 	pub tree_killed: bool,
 }
@@ -142,8 +142,9 @@ pub struct Committed {
 /// process tree. If HEAD had not moved, the commit did not happen and the index is left as git
 /// left it, lock and all, which the caller reports (stage-and-commit clause 9); if HEAD had
 /// moved, the commit landed and a later hook was stopped, which is Ok with `hook_stopped`. That
-/// claim needs two trustworthy HEAD reads; a read that failed before or after keeps the answer
-/// at Cancelled rather than guess (Roger 5Q-2 on 08c6f17).
+/// claim needs two trustworthy HEAD reads; a read that failed before or after is OutcomeUnknown
+/// rather than a guess (Roger 5Q-2 on 08c6f17), and so is an unmoved HEAD when git and its hooks
+/// were not confirmed stopped, since git may still commit (Morticia #112466).
 pub fn commit_cancellable(
 	repo: &Path,
 	message: &str,
@@ -175,11 +176,14 @@ pub fn commit_cancellable(
 				hook_stopped: true,
 				tree_killed,
 			}),
-			Landed::No => Err(GitError::Cancelled {
+			Landed::No if tree_killed => Err(GitError::Cancelled {
 				stderr_tail,
 				tree_killed,
 			}),
-			Landed::Unknown => Err(GitError::OutcomeUnknown { tree_killed }),
+			// Not confirmed stopped: behind Git's launcher the real git may still be waiting on
+			// a commit-msg hook and commit later, so an unmoved HEAD settles nothing (Morticia
+			// #112466). During pre-commit it cannot: the message file it reads next is gone.
+			Landed::No | Landed::Unknown => Err(GitError::OutcomeUnknown { tree_killed }),
 		},
 		Err(e) => Err(e),
 	}

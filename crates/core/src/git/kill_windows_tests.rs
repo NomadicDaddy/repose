@@ -3,7 +3,9 @@
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use super::{answered_stopped, encoded, file_time, stop_tree, stop_tree_with, windows_powershell};
+use super::{
+	Sweep, answered_stopped, encoded, file_time, stop_tree, stop_tree_with, windows_powershell,
+};
 
 #[test]
 fn only_a_last_stopped_line_answers_stopped() {
@@ -91,7 +93,7 @@ fn leftovers(marker: &str) -> Vec<u32> {
 }
 
 fn marker(name: &str) -> String {
-	format!("repose-kill-{name}-{}", std::process::id())
+	format!("repose-kill-{name}-{}-end", std::process::id())
 }
 
 #[test]
@@ -136,13 +138,14 @@ fn a_sweep_that_cannot_start_answers_not_stopped_with_the_child_killed() {
 	let (mut child, spawned) = tree_with(&mark);
 	wait_for(&mark);
 	let missing = std::env::temp_dir().join("repose-no-such-shell.exe");
-	let stopped = stop_tree_with(
-		&mut child,
-		spawned,
-		&missing,
-		&std::env::temp_dir(),
-		Duration::from_secs(8),
-	);
+	let temp = std::env::temp_dir();
+	let how = Sweep {
+		shell: &missing,
+		working: &temp,
+		wait: Duration::from_secs(8),
+		unpinnable: "",
+	};
+	let stopped = stop_tree_with(&mut child, spawned, &how);
 	let _ = leftovers(&mark);
 	assert!(!stopped, "a sweep that never ran answered stopped");
 	assert!(
@@ -157,7 +160,13 @@ fn a_sweep_that_runs_out_of_time_answers_not_stopped_with_the_child_killed() {
 	let (mut child, spawned) = tree_with(&mark);
 	wait_for(&mark);
 	let (shell, root) = windows_powershell().expect("Windows PowerShell");
-	let stopped = stop_tree_with(&mut child, spawned, &shell, &root, Duration::from_millis(1));
+	let how = Sweep {
+		shell: &shell,
+		working: &root,
+		wait: Duration::from_millis(1),
+		unpinnable: "",
+	};
+	let stopped = stop_tree_with(&mut child, spawned, &how);
 	let _ = leftovers(&mark);
 	assert!(
 		!stopped,
@@ -166,5 +175,77 @@ fn a_sweep_that_runs_out_of_time_answers_not_stopped_with_the_child_killed() {
 	assert!(
 		matches!(child.try_wait(), Ok(Some(_))),
 		"the child was not killed"
+	);
+}
+
+/// Roger #112397: a descendant still listed but whose pin keeps failing is never counted as
+/// stopped. The seam fails the sleeper's pin; the sweep must end LEFT, not STOPPED.
+#[test]
+fn a_listed_descendant_that_cannot_be_pinned_answers_not_stopped() {
+	let mark = marker("unpinnable");
+	let (mut child, spawned) = tree_with(&mark);
+	wait_for(&mark);
+	let sleeper = processes_with(&mark)
+		.into_iter()
+		.map(|pid| pid.to_string())
+		.collect::<Vec<_>>()
+		.join(",");
+	let (shell, root) = windows_powershell().expect("Windows PowerShell");
+	let how = Sweep {
+		shell: &shell,
+		working: &root,
+		wait: Duration::from_secs(8),
+		unpinnable: &sleeper,
+	};
+	let stopped = stop_tree_with(&mut child, spawned, &how);
+	let left = leftovers(&mark);
+	assert!(!stopped, "an unpinnable descendant was counted as stopped");
+	assert!(
+		!left.is_empty(),
+		"the unpinnable sleeper should have been left running"
+	);
+}
+
+/// Morticia #112407: behind Git's `cmd\git.exe` launcher the real git is the sweep's first
+/// level. The tree is the launcher's shape: cmd (the launcher), then a "git" that waits on its
+/// "hook" and, if the hook ends first, writes a file (git reading a passing hook), then the hook.
+/// The sweep must end "git" before the hook, so the file is never written.
+#[test]
+fn behind_a_launcher_git_ends_before_its_hook() {
+	use std::os::windows::process::CommandExt;
+	let hook_mark = marker("hook");
+	let git_mark = marker("git");
+	let flag = std::env::temp_dir().join(format!("{git_mark}.flag"));
+	let _ = std::fs::remove_file(&flag);
+	let (shell, _) = windows_powershell().expect("Windows PowerShell");
+	// The hook's marker stays readable in its command line, so `wait_for` can see it.
+	let git = format!(
+		"$hook = Start-Process -FilePath '{}' -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile -NonInteractive -Command \"$null = ''{hook_mark}''; Start-Sleep 60\"'; $hook.WaitForExit(); Set-Content -LiteralPath '{}' 'hook ended first'",
+		shell.display(),
+		flag.display()
+	);
+	let line = format!(
+		"/d /c \"\"{}\" -NoProfile -NonInteractive -EncodedCommand {}\"",
+		shell.display(),
+		encoded(&git)
+	);
+	let spawned = SystemTime::now();
+	let mut launcher = Command::new("cmd")
+		.raw_arg(line)
+		.stdin(Stdio::null())
+		.stdout(Stdio::null())
+		.stderr(Stdio::null())
+		.spawn()
+		.expect("start the launcher tree");
+	wait_for(&hook_mark);
+	let stopped = stop_tree(&mut launcher, spawned);
+	std::thread::sleep(Duration::from_secs(1));
+	let hook_first = flag.exists();
+	let _ = std::fs::remove_file(&flag);
+	let _ = leftovers(&hook_mark);
+	assert!(stopped, "the sweep did not answer STOPPED");
+	assert!(
+		!hook_first,
+		"the hook ended before git: git would read a passing hook"
 	);
 }

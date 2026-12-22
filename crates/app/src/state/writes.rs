@@ -71,8 +71,8 @@ pub struct WriteOutcome {
 	pub notice: Option<String>,
 	/// The error is the user's Cancel, not a failure (a flag, not a match on the text).
 	pub cancelled: bool,
-	/// The user cancelled and git would not say whether the commit landed; the box says so and
-	/// points at History instead of claiming either outcome.
+	/// The user cancelled and the outcome is not settled: git would not say whether the commit
+	/// landed, or git was not confirmed stopped and may still finish. Neither outcome is claimed.
 	pub unknown: bool,
 }
 
@@ -149,7 +149,7 @@ pub fn perform(request: &WriteRequest) -> WriteOutcome {
 							"The commit landed before Cancel; a hook that ran after it was stopped."
 								.to_string()
 						} else {
-							"The commit landed before Cancel; git was stopped, but stopping the later hook's processes failed, so they may still be running."
+							"The commit landed before Cancel, but Cancel could not confirm that the later hook stopped; its processes may still be running."
 								.to_string()
 						});
 					}
@@ -160,7 +160,14 @@ pub fn perform(request: &WriteRequest) -> WriteOutcome {
 		}
 	};
 	let cancelled = matches!(result, Err(GitError::Cancelled { .. }));
-	let unknown = matches!(result, Err(GitError::OutcomeUnknown { .. }));
+	let unknown = matches!(
+		result,
+		Err(GitError::OutcomeUnknown { .. }
+			| GitError::Cancelled {
+				tree_killed: false,
+				..
+			})
+	);
 	let error = result.err().map(|e| e.to_string());
 	let leftover_lock = if error.is_some() {
 		write::index_lock_path(repo).filter(|p| p.exists())

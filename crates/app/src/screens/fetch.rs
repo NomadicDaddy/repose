@@ -147,7 +147,9 @@ pub(super) fn outcome(ui: &mut Ui, state: &AppState, repo: &Path) {
 	let what = format!(
 		"{} {}",
 		name(&last.kind),
-		if last.cancelled {
+		if last.unknown {
+			"outcome unknown"
+		} else if last.cancelled {
 			"cancelled"
 		} else {
 			"failed"

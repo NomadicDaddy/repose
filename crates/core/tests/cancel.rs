@@ -17,7 +17,8 @@ use support::TempRepo;
 /// the landed check must still match it (Morticia L-4 on 4f22cd3).
 const MESSAGE: &str = "never lands  \n\n\n\nwith a body\n";
 
-/// Processes whose command line carries `marker`, by id; the pwsh asking is excluded.
+/// Processes whose command line carries `marker`, by id; the pwsh asking is excluded. A marker
+/// ends in `-end` after its process id, so 4567 never matches a parallel run's 45678.
 fn processes_with(marker: &str) -> Vec<u32> {
 	let list = format!(
 		"(Get-CimInstance Win32_Process | Where-Object {{ $_.CommandLine -like '*{marker}*' -and $_.ProcessId -ne $PID }} | ForEach-Object ProcessId) -join ' '"
@@ -132,7 +133,7 @@ fn cancel_kills_the_hook_tree_in_a_repository_and_in_a_worktree() {
 	support::git_in(&main, &["add", "a.txt"]);
 	support::git_in(&main, &["commit", "-q", "-m", "base"]);
 	let hooks = main.join(".githooks");
-	let marker_main = format!("repose-cancel-main-{}", std::process::id());
+	let marker_main = format!("repose-cancel-main-{}-end", std::process::id());
 	install_slow_hook(&main, &hooks, "pre-commit", &marker_main);
 	std::fs::write(main.join("a.txt"), "a2\n").expect("write");
 	support::git_in(&main, &["add", "a.txt"]);
@@ -141,7 +142,7 @@ fn cancel_kills_the_hook_tree_in_a_repository_and_in_a_worktree() {
 	let wt = root.path.join("task");
 	let wt_arg = wt.to_string_lossy().to_string();
 	support::git_in(&main, &["worktree", "add", "-q", &wt_arg, "-b", "task"]);
-	let marker_wt = format!("repose-cancel-wt-{}", std::process::id());
+	let marker_wt = format!("repose-cancel-wt-{}-end", std::process::id());
 	install_slow_hook(&wt, &hooks, "pre-commit", &marker_wt);
 	std::fs::write(wt.join("b.txt"), "b\n").expect("write");
 	support::git_in(&wt, &["add", "b.txt"]);
@@ -150,7 +151,7 @@ fn cancel_kills_the_hook_tree_in_a_repository_and_in_a_worktree() {
 	// Roger #31030 on a31e63b: a Cancel while a post-commit hook runs comes after HEAD moved, so
 	// the answer is Ok with hook_stopped, never "cancelled", and the commit is there.
 	std::fs::remove_file(hooks.join("pre-commit")).expect("drop the pre-commit hook");
-	let marker_post = format!("repose-cancel-post-{}", std::process::id());
+	let marker_post = format!("repose-cancel-post-{}-end", std::process::id());
 	install_slow_hook(&main, &hooks, "post-commit", &marker_post);
 	std::fs::write(main.join("a.txt"), "a3\n").expect("write");
 	support::git_in(&main, &["add", "a.txt"]);

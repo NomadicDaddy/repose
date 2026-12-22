@@ -176,6 +176,21 @@ fn a_failed_pull_or_push_shows_gits_message_under_its_own_heading_only() {
 	}
 }
 
+/// A Cancel that could not confirm git stopped claims no outcome: git may still finish the pull
+/// (Morticia #112466).
+#[test]
+fn a_cancelled_pull_not_confirmed_stopped_says_its_outcome_is_unknown() {
+	let ctx = egui::Context::default();
+	let (mut state, path) = with_branch("pull-unconfirmed", true, 0);
+	let mut outcome = failed(&path, WriteKind::Pull, "they may still be running");
+	outcome.cancelled = true;
+	outcome.unknown = true;
+	state.finish_write(outcome, &ctx);
+	let shapes = frame(&ctx, &mut state, Vec::new());
+	assert!(has(&shapes, "Pull outcome unknown"), "{:?}", texts(&shapes));
+	assert!(!has(&shapes, "Pull cancelled"), "{:?}", texts(&shapes));
+}
+
 /// A Pull stopped by Cancel during its fast-forward checkout can leave index.lock: the outcome
 /// names it as the commit box does, and repose leaves it (Morticia L on f61983d).
 #[test]

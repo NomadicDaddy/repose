@@ -23,16 +23,17 @@ pub enum GitError {
 	/// HEAD names a branch whose ref file exists but does not resolve: a truncated or corrupt
 	/// ref, not a branch with no commits yet. No write may treat it as unborn.
 	UnreadableRef(String),
-	/// The user cancelled a write: git was killed, and its process tree too unless `tree_killed`
-	/// is false, in which case the hook's children may still be running.
+	/// The user cancelled a write: git and its process tree were stopped, unless `tree_killed` is
+	/// false, in which case any of it may still be running, git included (Morticia #112466).
 	Cancelled {
 		stderr_tail: String,
 		tree_killed: bool,
 	},
 	/// The user cancelled a commit and whether it landed could not be settled afterwards: a HEAD,
-	/// parent or message read failed, or HEAD moved onto the old one with a message that does
-	/// not read as the one given; neither "committed" nor "cancelled" may be claimed (Roger 5Q-1
-	/// on 28883f9, Morticia L-4 on 4f22cd3).
+	/// parent or message read failed, HEAD moved onto the old one with a message that does not
+	/// read as the one given, or git was not confirmed stopped and may yet commit; neither
+	/// "committed" nor "cancelled" may be claimed (Roger 5Q-1 on 28883f9, Morticia L-4 on 4f22cd3,
+	/// #112466).
 	OutcomeUnknown {
 		tree_killed: bool,
 	},
@@ -106,7 +107,7 @@ impl std::fmt::Display for GitError {
 				if *tree_killed {
 					""
 				} else {
-					" (stopping the hook's processes failed too, so they may still be running)"
+					" (git or its hook's processes may still be running, so it could still land)"
 				}
 			),
 			Self::Cancelled {
@@ -114,7 +115,7 @@ impl std::fmt::Display for GitError {
 				tree_killed: false,
 			} => write!(
 				f,
-				"cancelled; git was stopped, but stopping its hooks' processes failed, so they may still be running{}{stderr_tail}",
+				"Cancel could not confirm that git and its hooks stopped; they may still be running and may still finish{}{stderr_tail}",
 				if stderr_tail.is_empty() { "" } else { ": " }
 			),
 			Self::Cancelled { stderr_tail, .. } if stderr_tail.is_empty() => {

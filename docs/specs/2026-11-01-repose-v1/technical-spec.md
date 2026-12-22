@@ -135,10 +135,12 @@ starts no git either; its row says which. Reads carry a 10 s
 timeout, after which the row shows an error badge with the stderr tail. Writes (`add`, `restore`,
 `clean`, `commit`) have no timeout, because a hooked commit in this fleet can run format, leak
 guard and tests for minutes; the row shows a running state with a Cancel that kills the process
-only when the user asks. Cancel kills the whole process tree with `taskkill /PID <git> /T /F`.
-When that succeeds a hook's children do not outlive it; when it fails the app says so, and the
-hook's children may still be running. If an
-index lock remains afterwards the app reports it with its path and never deletes it. The path
+only when the user asks. On Windows, Cancel kills the process it started, confirms that it exited,
+then has Windows PowerShell find and kill what that process started, one level at a time from the
+top, so git ends before its hook even when `git` is Git's `cmd\git.exe` launcher. The app says
+everything stopped only when that is confirmed. Otherwise it says git and its hooks may still be
+running, and a commit is reported as unsettled rather than cancelled, since git may still make it.
+If an index lock remains afterwards the app reports it with its path and never deletes it. The path
 comes from `git rev-parse --git-path index.lock`, because a worktree's lock lives under the main
 repository's `.git/worktrees/<name>/`, not under the worktree's own folder. Writes
 run one at a time per repository: a second stage, discard or commit queues behind the first. Every

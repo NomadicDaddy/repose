@@ -3,9 +3,21 @@
 //! started, ends each process only after checking it is the one listed, lists again for
 //! newcomers, and prints one line. Only `STOPPED <n>` answers that everything stopped.
 //!
-//! Limits: a process started after the last listing is not seen, and a process whose parent in
-//! the tree exited before it was ever listed is not reached, since that parent's row is gone. If
-//! Windows PowerShell cannot run, every Cancel answers "not stopped", though git was killed.
+//! The spawned child may be Git's `cmd\git.exe` launcher rather than git; the real git is then
+//! the sweep's first level, and the sweep kills level by level, so it still ends before its hook
+//! (Morticia #112407).
+//!
+//! Limits:
+//! - A process started after the last listing is not seen.
+//! - A process whose parent in the tree exited before it was ever listed is not reached, since
+//!   that parent's row is gone.
+//! - Behind the launcher the real git runs on until the sweep reaches it, about a second and more
+//!   under load. A hook that finishes by itself in that time can still let the commit land.
+//! - `STOPPED 0` is also what a missed tree looks like: if the clock steps between the spawn and
+//!   Cancel so no direct child falls inside the time window, nothing is found.
+//! - If Windows PowerShell cannot run, every Cancel answers "not stopped", though the child was
+//!   killed. Behind the launcher that child is not git: git may still be running and may go on to
+//!   commit, so a caller must not claim that git stopped (Morticia #112466).
 
 use std::ffi::OsString;
 use std::io::Read;
@@ -21,14 +33,33 @@ const EXIT_WAIT: Duration = Duration::from_secs(2);
 const SWEEP_WAIT: Duration = Duration::from_secs(8);
 /// The sweep's own deadline for its kill-and-relist loop, inside `SWEEP_WAIT`.
 const SWEEP_SECS: u64 = 6;
+// Worst case for one Cancel, on the failing paths only: `EXIT_WAIT` for the child, then
+// `SWEEP_WAIT`, then `EXIT_WAIT` again for a sweeper that had to be killed, about 12 s.
 
 /// The sweep. Its inputs arrive as environment variables, never as script text.
 const SCRIPT: &str = include_str!("kill_windows.ps1");
 
+/// How the sweep runs: tests change these to make it fail.
+struct Sweep<'a> {
+	shell: &'a Path,
+	working: &'a Path,
+	wait: Duration,
+	/// Tests only: pids, comma-separated, whose pin the sweep is made to fail. Empty otherwise.
+	unpinnable: &'a str,
+}
+
 /// Kills git, confirms it exited, then sweeps what it started.
 pub(crate) fn stop_tree(child: &mut Child, spawned: SystemTime) -> bool {
 	match windows_powershell() {
-		Some((shell, root)) => stop_tree_with(child, spawned, &shell, &root, SWEEP_WAIT),
+		Some((shell, root)) => {
+			let how = Sweep {
+				shell: &shell,
+				working: &root,
+				wait: SWEEP_WAIT,
+				unpinnable: "",
+			};
+			stop_tree_with(child, spawned, &how)
+		}
 		None => {
 			let _ = kill_and_confirm(child);
 			false
@@ -36,19 +67,12 @@ pub(crate) fn stop_tree(child: &mut Child, spawned: SystemTime) -> bool {
 	}
 }
 
-/// `stop_tree` with the shell and its time limit given, so tests can make the sweep fail.
-fn stop_tree_with(
-	child: &mut Child,
-	spawned: SystemTime,
-	shell: &Path,
-	working: &Path,
-	wait: Duration,
-) -> bool {
+fn stop_tree_with(child: &mut Child, spawned: SystemTime, how: &Sweep) -> bool {
 	// git's exit unconfirmed: report it, and touch nothing it started (Roger #112313).
 	let Some(killed_at) = kill_and_confirm(child) else {
 		return false;
 	};
-	sweep(child.id(), spawned, killed_at, shell, working, wait)
+	sweep(child.id(), spawned, killed_at, how)
 }
 
 /// `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe` and `%SystemRoot%`, by full
@@ -63,31 +87,27 @@ fn windows_powershell() -> Option<(PathBuf, PathBuf)> {
 fn kill_and_confirm(child: &mut Child) -> Option<SystemTime> {
 	let _ = child.kill();
 	let killed_at = SystemTime::now();
+	exited_within(child, EXIT_WAIT).then_some(killed_at)
+}
+
+/// Polls for the child's exit, never longer than `limit`.
+fn exited_within(child: &mut Child, limit: Duration) -> bool {
 	let started = Instant::now();
 	loop {
 		match child.try_wait() {
-			Ok(Some(_)) => return Some(killed_at),
-			Ok(None) if started.elapsed() < EXIT_WAIT => {
-				std::thread::sleep(Duration::from_millis(20));
-			}
-			_ => return None,
+			Ok(Some(_)) => return true,
+			Ok(None) if started.elapsed() < limit => std::thread::sleep(Duration::from_millis(20)),
+			_ => return false,
 		}
 	}
 }
 
-fn sweep(
-	pid: u32,
-	spawned: SystemTime,
-	killed_at: SystemTime,
-	shell: &Path,
-	working: &Path,
-	wait: Duration,
-) -> bool {
-	let mut cmd = Command::new(shell);
+fn sweep(pid: u32, spawned: SystemTime, killed_at: SystemTime, how: &Sweep) -> bool {
+	let mut cmd = Command::new(how.shell);
 	hide_console(&mut cmd);
 	cmd.args(["-NoProfile", "-NonInteractive", "-EncodedCommand"])
 		.arg(encoded(SCRIPT))
-		.current_dir(working)
+		.current_dir(how.working)
 		// A PowerShell 7 module path inherited from the parent can make 5.1 load 7's modules.
 		.env_remove("PSModulePath")
 		.env("REPOSE_KILL_PID", pid.to_string())
@@ -101,21 +121,20 @@ fn sweep(
 		.stdin(Stdio::null())
 		.stdout(Stdio::piped())
 		.stderr(Stdio::null());
+	if !how.unpinnable.is_empty() {
+		cmd.env("REPOSE_KILL_TEST_UNPINNABLE", how.unpinnable);
+	}
 	let Ok(mut sweeper) = cmd.spawn() else {
 		return false;
 	};
-	let started = Instant::now();
-	let succeeded = loop {
-		match sweeper.try_wait() {
-			Ok(Some(status)) => break status.success(),
-			Ok(None) if started.elapsed() < wait => std::thread::sleep(Duration::from_millis(20)),
-			_ => {
-				let _ = sweeper.kill();
-				let _ = sweeper.wait();
-				return false;
-			}
-		}
-	};
+	if !exited_within(&mut sweeper, how.wait) {
+		// Out of time: kill it and wait a bounded time only, never blocking Cancel on it
+		// (Roger #112397).
+		let _ = sweeper.kill();
+		let _ = exited_within(&mut sweeper, EXIT_WAIT);
+		return false;
+	}
+	let succeeded = matches!(sweeper.try_wait(), Ok(Some(status)) if status.success());
 	let mut out = String::new();
 	let read = sweeper
 		.stdout
