@@ -12,7 +12,10 @@ use super::AppState;
 
 impl AppState {
 	/// The start-up route for `--select`: Activity stays shown unless the folder opens a
-	/// repository, since there is no earlier selection to keep (clause 3).
+	/// repository, since there is no earlier selection to keep (clause 3). A hand-off already
+	/// waiting when the window starts is read by the listener's first poll, after this, so when
+	/// both name a folder the hand-off's ends up selected: it is the later request (Morticia
+	/// #111506).
 	pub fn start_select(&mut self, ctx: &egui::Context, folder: PathBuf) {
 		self.start_on(None);
 		self.ask_for(ctx, folder);
@@ -119,13 +122,29 @@ impl AppState {
 	/// Adds `repos` to the roots with the save the Settings screen uses, then rescans, selecting
 	/// `select` when the scan lands. A failed save changes nothing but the status line (clause 9).
 	/// Every addition starts from the config the last one left, on the one UI thread, so requests
-	/// arriving together keep every root (clause 2).
-	fn add_roots(
+	/// arriving together keep every root (clause 2). A repository that is a whole drive or share
+	/// (`D:\`, `\\server\share\`) is never added: as a root, every scan would walk all of that
+	/// drive to `depth` and list each repository under it (Morticia #111506).
+	pub(super) fn add_roots(
 		&mut self,
 		ctx: &egui::Context,
 		repos: Vec<PathBuf>,
-		select: Option<PathBuf>,
+		mut select: Option<PathBuf>,
 	) -> bool {
+		let (whole, repos): (Vec<PathBuf>, Vec<PathBuf>) =
+			repos.into_iter().partition(|r| r.parent().is_none());
+		if let Some(drive) = whole.first() {
+			self.select_note = Some(format!(
+				"{} is a whole drive or share, so it was not added to the roots.",
+				drive.display()
+			));
+			if select.as_deref().is_some_and(|s| s.parent().is_none()) {
+				select = None;
+			}
+		}
+		if repos.is_empty() {
+			return false;
+		}
 		let mut next = self.config.clone();
 		for repo in &repos {
 			let key = path_key(repo);

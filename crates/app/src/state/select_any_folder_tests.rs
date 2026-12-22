@@ -234,3 +234,6 @@ fn a_folder_inside_a_submodule_selects_the_parent_and_says_so() {
 
 #[path = "select_any_folder_save_tests.rs"]
 mod save;
+
+#[path = "select_any_folder_paths_tests.rs"]
+mod paths;

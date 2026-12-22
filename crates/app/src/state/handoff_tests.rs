@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use eframe::egui;
 
-use crate::handoff::{HANDOFF, Handoff, frames, hand_off, take};
+use crate::handoff::{HANDOFF, Handoff, MOST, frames, hand_off, hand_off_within, take};
 use crate::single_instance::listen;
 
 fn folder(label: &str) -> PathBuf {
@@ -99,5 +99,92 @@ fn a_record_cut_short_is_dropped_and_the_records_around_it_are_kept() {
 	assert!(
 		frames("select=D:\\fx\\loose\nend\n").is_empty(),
 		"no begin line, no record"
+	);
+}
+
+/// Morticia #111506: two launches writing at the same moment from their own threads, while the
+/// window reads in a loop, all arrive, each launch's in its own order.
+#[test]
+fn launches_writing_at_once_while_the_window_reads_all_arrive() {
+	let dir = folder("handoff-threads");
+	let writers: Vec<_> = ["a", "b"]
+		.into_iter()
+		.map(|who| {
+			let dir = dir.clone();
+			std::thread::spawn(move || {
+				for n in 0..10 {
+					let path = format!("D:\\fx\\{who}{n:02}");
+					hand_off(&dir, &select(&path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+				}
+			})
+		})
+		.collect();
+	let mut arrived: Vec<String> = Vec::new();
+	let deadline = Instant::now() + Duration::from_secs(10);
+	while arrived.len() < 20 && Instant::now() < deadline {
+		for h in take(&dir).unwrap_or_else(|e| panic!("take: {e}")) {
+			arrived.extend(h.select.map(|p| p.display().to_string()));
+		}
+		std::thread::sleep(Duration::from_millis(5));
+	}
+	for w in writers {
+		w.join().unwrap_or_else(|_| panic!("a writer panicked"));
+	}
+	arrived.extend(
+		take(&dir)
+			.unwrap_or_else(|e| panic!("take: {e}"))
+			.into_iter()
+			.filter_map(|h| h.select.map(|p| p.display().to_string())),
+	);
+	let _ = fs::remove_dir_all(&dir);
+	assert_eq!(arrived.len(), 20, "{arrived:?}");
+	for who in ["a", "b"] {
+		let mine: Vec<&String> = arrived
+			.iter()
+			.filter(|p| p.starts_with(&format!("D:\\fx\\{who}")))
+			.collect();
+		let wanted: Vec<String> = (0..10).map(|n| format!("D:\\fx\\{who}{n:02}")).collect();
+		assert_eq!(mine, wanted.iter().collect::<Vec<_>>(), "{who}");
+	}
+}
+
+/// Morticia #111506: a launch whose lock never comes gives up at its limit with nothing written,
+/// rather than hanging with a stuck window.
+#[test]
+fn a_launch_gives_up_at_its_limit_and_writes_nothing() {
+	let dir = folder("handoff-stuck");
+	let held = OpenOptions::new()
+		.create(true)
+		.truncate(false)
+		.write(true)
+		.open(dir.join(HANDOFF))
+		.unwrap_or_else(|e| panic!("open: {e}"));
+	held.lock().unwrap_or_else(|e| panic!("lock: {e}"));
+	let started = Instant::now();
+	let gave_up = hand_off_within(&dir, &select("D:\\fx\\stuck"), Duration::from_millis(300));
+	let waited = started.elapsed();
+	drop(held);
+	let left = take(&dir).unwrap_or_else(|e| panic!("take: {e}"));
+	let _ = fs::remove_dir_all(&dir);
+	let kind = gave_up.map_err(|e| e.kind());
+	assert_eq!(kind, Err(std::io::ErrorKind::TimedOut));
+	assert!(waited < Duration::from_secs(2), "{waited:?}");
+	assert!(left.is_empty(), "nothing was written: {left:?}");
+}
+
+/// Morticia #111506: a file that grew while no window read it gives at most the latest `MOST`.
+#[test]
+fn one_read_takes_at_most_the_latest_records() {
+	let dir = folder("handoff-many");
+	for n in 0..MOST + 8 {
+		hand_off(&dir, &select(&format!("D:\\fx\\{n:03}"))).unwrap_or_else(|e| panic!("{e}"));
+	}
+	let got = take(&dir).unwrap_or_else(|e| panic!("take: {e}"));
+	let _ = fs::remove_dir_all(&dir);
+	assert_eq!(got.len(), MOST);
+	assert_eq!(got.first(), Some(&select("D:\\fx\\008")));
+	assert_eq!(
+		got.last(),
+		Some(&select(&format!("D:\\fx\\{:03}", MOST + 7)))
 	);
 }

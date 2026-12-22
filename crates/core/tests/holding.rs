@@ -142,3 +142,70 @@ fn an_added_root_is_listed_whatever_depth_excludes_or_its_main_repository() {
 	assert_eq!(rows[0].path, wt);
 	assert_eq!(rows[0].kind, RepoKind::Worktree);
 }
+
+/// Morticia #111506: the walk follows the path as given, never where a junction points, so a
+/// folder reached through a junction into a repository resolves to the junction's own folder,
+/// which is the row discovery lists for a root reached the same way.
+#[cfg(windows)]
+#[test]
+fn a_folder_through_a_junction_resolves_to_the_junction_side() {
+	let repo = TempRepo::new("holding-junction-target");
+	mkdir(&repo.path.join("src"));
+	let link = repo.path.with_extension("junction");
+	let made = std::process::Command::new("cmd")
+		.args(["/C", "mklink", "/J"])
+		.arg(&link)
+		.arg(&repo.path)
+		.output()
+		.expect("mklink runs");
+	assert!(made.status.success(), "mklink /J: {made:?}");
+	let got = holding(&link.join("src"));
+	let _ = fs::remove_dir(&link);
+	assert_eq!(got, Holding::Row(link));
+}
+
+/// Morticia #111506: a repository added as a root inside an existing root is listed once, also
+/// after depth is raised so that the outer root reaches it too.
+#[test]
+fn a_nested_root_is_listed_once_when_the_outer_root_reaches_it() {
+	use repose_core::config::Config;
+	use repose_core::discovery::discover;
+
+	let outer = TempRepo::new("holding-nested-outer");
+	fs::remove_dir_all(outer.path.join(".git")).expect("outer is a plain folder");
+	let inner = mkdir(&outer.path.join("a").join("b").join("inner"));
+	git_in(&inner, &["init", "-q", "-b", "main"]);
+	for depth in [1, 3] {
+		let config = Config {
+			roots: vec![outer.path.clone(), inner.clone()],
+			depth,
+			..Config::default()
+		};
+		let rows = discover(&config);
+		let hits = rows.iter().filter(|r| r.path == inner).count();
+		assert_eq!(hits, 1, "depth {depth}: {rows:?}");
+	}
+}
+
+/// Roger #111527: a `.git` entry that is there but is neither a file nor a directory, here a
+/// junction to a folder that no longer exists, stops the walk like any other `.git` repose can't
+/// read, rather than being taken for no `.git` and walked past to the outer repository.
+#[cfg(windows)]
+#[test]
+fn a_dangling_git_link_stops_the_walk() {
+	let outer = TempRepo::new("holding-dangling");
+	let broken = mkdir(&outer.path.join("broken"));
+	let gone = outer.path.join("gone");
+	mkdir(&gone);
+	let made = std::process::Command::new("cmd")
+		.args(["/C", "mklink", "/J"])
+		.arg(broken.join(".git"))
+		.arg(&gone)
+		.output()
+		.expect("mklink runs");
+	assert!(made.status.success(), "mklink /J: {made:?}");
+	fs::remove_dir(&gone).expect("the junction's target goes");
+	let got = holding(&broken.join("in"));
+	let _ = fs::remove_dir(broken.join(".git"));
+	assert_eq!(got, Holding::Malformed(broken));
+}
