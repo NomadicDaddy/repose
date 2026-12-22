@@ -13,8 +13,16 @@ All notable changes to repose are recorded here. The format follows
   motion" lets them fall on; time spent paused does not count toward their 30-second limit. The
   choice lasts until repose closes. Pausing during the closing fade, or the last read arriving
   while paused, shows the finished grid at once.
+- A changed file can be staged, unstaged or discarded from its row's menu, which the Menu key
+  opens on a focused row, so the keyboard reaches them without opening the file's diff. The menu
+  follows the row's own buttons: Stage waits while a conflicted file still holds conflict
+  markers, a discard git would refuse is not offered, and while another write runs these items
+  are disabled with why while Open and the copy items still work.
 
 ### Fixed
+
+- After Cancel in the discard confirmation, keyboard focus now stays on the row or button that
+  opened it. Before, it came back for a moment and was then lost.
 
 - The Activity screen fits a 1440x900 window at 150% scale. The filter cards keep each word and
   count whole, the day labels above the grid no longer run together (when the columns are too
