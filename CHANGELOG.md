@@ -23,7 +23,9 @@ All notable changes to repose are recorded here. The format follows
 
 - After Cancel in the discard confirmation, keyboard focus now stays on the row or button that
   opened it. Before, it came back for a moment and was then lost.
-
+- A repository at the root of a drive or share, such as E:\ itself, now reads, stages and commits
+  like any other. Before, its row said a folder above it had a semicolon in its name and repose
+  ran no git there.
 - The Activity screen fits a 1440x900 window at 150% scale. The filter cards keep each word and
   count whole, the day labels above the grid no longer run together (when the columns are too
   narrow for all thirty, only as many show as fit, always including today's), and the grid's
