@@ -174,7 +174,10 @@ pub fn apply(ctx: &egui::Context, state: &mut AppState, handoff: Handoff) {
 			state.start_on(Some(target));
 		}
 		state.request_open(handoff.file, handoff.open);
-		if !state.scanning {
+		// The request opens when a scan's rows land: a scan whose rows haven't landed yet will
+		// do; once they have, even with statuses still being read, a new one is needed
+		// (Morticia #111767).
+		if !state.discovering {
 			state.start_scan(ctx);
 		}
 	}

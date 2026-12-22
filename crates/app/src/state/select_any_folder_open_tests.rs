@@ -166,3 +166,34 @@ fn a_hand_off_after_discovery_but_before_the_status_pass_adds_the_root_now() {
 	let want = Some((tree.at("outside"), "a.txt".to_string()));
 	assert_eq!(opened(&state), want);
 }
+
+/// Morticia #111767: the same window for a repository that is already listed. A hand-off with
+/// --open during the status pass starts a scan, and the file opens when its rows land, rather
+/// than waiting for some later Refresh.
+#[test]
+fn a_hand_off_to_a_listed_repository_during_the_status_pass_opens_its_file() {
+	let ctx = egui::Context::default();
+	let tree = Tree::new("open-listed-status-pass");
+	let mut state = window(&tree, Route::HandOff);
+	state.scanning = true;
+	state.discovering = true;
+	scan_lands(&ctx, &mut state, tree.rows());
+	assert!(
+		state.scanning && !state.discovering,
+		"the status pass is running"
+	);
+	let generation = state.generation;
+
+	let handoff = Handoff {
+		select: Some(tree.at("wt-main/x")),
+		open: Some("README.md".to_string()),
+		..Handoff::default()
+	};
+	apply(&ctx, &mut state, handoff);
+	assert!(state.generation > generation, "a scan has started");
+
+	scan_lands(&ctx, &mut state, tree.rows());
+	assert_eq!(state.selected, Some(tree.at("wt-main")));
+	let want = Some((tree.at("wt-main"), "README.md".to_string()));
+	assert_eq!(opened(&state), want);
+}
