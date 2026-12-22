@@ -38,10 +38,11 @@ All notable changes to repose are recorded here. The format follows
 - Cancel during a commit hook stops git before the hook. Before, the hook could be stopped first
   and report success, so a commit cancelled during its pre-commit hook could still land. If git
   doesn't stop within 2 seconds, Cancel leaves the hook alone. When Cancel can't confirm that git
-  and its hooks stopped, it says they may still be running and reports the outcome as unknown,
-  not as cancelled, since git may still finish. Before, it could say that when nothing was running.
-  On Windows the check runs through Windows PowerShell; where that can't run, every Cancel's
-  outcome is unknown.
+  and its hooks stopped, it says they may still be running. If repose also can't see that the
+  commit landed, it reports the outcome as unknown, not as cancelled, since git may still finish.
+  Before, it could say they were still running when nothing was. On Windows the check runs through
+  Windows PowerShell; where that can't run, a Cancel that had to stop a running git can't be
+  confirmed.
 - Two launches that hand off to the running repose at nearly the same moment both reach it.
   Before, the second launch's request replaced the first's if the window hadn't read it yet, and
   one written while the window was reading could be cleared unread.
@@ -83,9 +84,9 @@ All notable changes to repose are recorded here. The format follows
 
 ### Known limitations
 
-- On Windows, Cancel can in rare cases say git stopped while something it started is still running:
+- On Windows, Cancel can say git stopped while something it started is still running. Examples are
   a process that starts just as Cancel finishes checking, one whose own parent exited before the
-  check, or processes hidden by a change to the system clock. After a clock change that can be git
+  check, and processes hidden by a change to the system clock. After a clock change that can be git
   itself, so check History if a cancelled commit matters.
 - "Open in Repose" hasn't been tested on Windows 10.
 
