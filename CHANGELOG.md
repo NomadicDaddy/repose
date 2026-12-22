@@ -4,6 +4,20 @@ All notable changes to repose are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Turning "Close to tray" off and on again no longer leaves the new tray icon unresponsive. Before,
+  clicking it did nothing and its menu's Open repose and Quit did nothing either, until repose was
+  restarted.
+
+### Security
+
+- `tray-icon` is now 0.28 (from 0.26), which moves the lockfile's `glib` from 0.18.5 to 0.22.11,
+  outside the range of GHSA-wrw7-89jp-8q8g (RUSTSEC-2024-0429). repose for Windows never contained
+  `glib`; only a Linux build of the tray icon uses it.
+
 ## [2.3.0] - 2026-12-22
 
 ### Added

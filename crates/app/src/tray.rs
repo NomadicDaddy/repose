@@ -4,6 +4,7 @@
 //! keeps running frames while the window is hidden, so a hidden repose still drains them (and
 //! keeps refreshing, clause 8).
 
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use eframe::egui::{self, ViewportCommand};
@@ -34,7 +35,9 @@ pub struct TrayState {
 	pub quitting: bool,
 }
 
-/// The tray icon while it is shown, and the channel its events arrive on.
+/// The tray icon while it is shown, and the channel its events arrive on. The channel outlives the
+/// icon: tray-icon keeps the first handler it is given for good, so an icon shown again after the
+/// setting was off reports to the same one.
 #[derive(Default)]
 pub struct Tray {
 	icon: Option<TrayIcon>,
@@ -53,13 +56,9 @@ impl Tray {
 	/// it, and closes stay ordinary closes.
 	pub fn sync(&mut self, ctx: &egui::Context, state: &mut AppState) {
 		if state.config.close_to_tray && self.icon.is_none() && !self.failed {
-			let (tx, rx) = channel();
-			forward_events(tx, ctx.clone());
+			self.listen(ctx);
 			match build_icon() {
-				Ok(icon) => {
-					self.icon = Some(icon);
-					self.rx = Some(rx);
-				}
+				Ok(icon) => self.icon = Some(icon),
 				Err(e) => {
 					self.failed = true;
 					state.notice = Some(format!("Could not show the tray icon: {e}"));
@@ -68,7 +67,6 @@ impl Tray {
 		} else if !state.config.close_to_tray {
 			// Dropping the icon removes it from the notification area (clause 1).
 			self.icon = None;
-			self.rx = None;
 			self.failed = false;
 		}
 		state.tray.shown = self.icon.is_some();
@@ -85,6 +83,15 @@ impl Tray {
 			.unwrap_or_default();
 		for action in actions {
 			apply(ctx, state, action);
+		}
+	}
+
+	/// Starts forwarding the icon's and the menu's events, the first time only.
+	fn listen(&mut self, ctx: &egui::Context) {
+		if self.rx.is_none() {
+			let (tx, rx) = channel();
+			forward_events(tx, ctx.clone());
+			self.rx = Some(rx);
 		}
 	}
 }
@@ -144,12 +151,12 @@ fn forward_events(tx: Sender<TrayAction>, ctx: egui::Context) {
 			icon_ctx.request_repaint();
 		}
 	}));
-	MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+	MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
 		if let Some(action) = menu_action(event.id.as_ref()) {
 			let _ = tx.send(action);
 			ctx.request_repaint();
 		}
-	}));
+	})));
 }
 
 /// The action an icon event asks for: Open on a left click's release or a double click.
@@ -179,6 +186,7 @@ pub fn menu_action(id: &str) -> Option<TrayAction> {
 
 #[cfg(test)]
 mod tests {
+	use repose_core::config::Config;
 	use tray_icon::dpi::PhysicalPosition;
 	use tray_icon::{Rect, TrayIconId};
 
@@ -208,5 +216,24 @@ mod tests {
 		assert_eq!(menu_action(OPEN_ID), Some(TrayAction::Open));
 		assert_eq!(menu_action(QUIT_ID), Some(TrayAction::Quit));
 		assert_eq!(menu_action("something-else"), None);
+	}
+
+	/// Turning "Close to tray" off keeps the channel the handlers send on, so the icon shown when
+	/// it is turned on again still opens and quits.
+	#[test]
+	fn turning_the_setting_off_keeps_the_event_channel() {
+		let ctx = egui::Context::default();
+		let mut state = AppState::new(Config::default());
+		let (tx, rx) = channel();
+		let mut tray = Tray {
+			rx: Some(rx),
+			..Tray::default()
+		};
+		assert!(!state.config.close_to_tray);
+		tray.sync(&ctx, &mut state);
+		tray.listen(&ctx);
+		assert!(tx.send(TrayAction::Quit).is_ok());
+		tray.sync(&ctx, &mut state);
+		assert!(state.tray.quitting);
 	}
 }

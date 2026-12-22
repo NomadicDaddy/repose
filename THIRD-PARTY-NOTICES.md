@@ -132,7 +132,7 @@ run it after a dependency change (the gate fails when this file is stale).
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide | LICENSE (4108245A1F2DF9D4), LICENSE-APACHE.md (0D542E0C8804E39A), LICENSE-MIT.md (799E9CA9D179295E), LICENSE-ZLIB.md (0A54E647FE541046) |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide | LICENSE (4108245A1F2DF9D4), LICENSE-APACHE.md (0D542E0C8804E39A), LICENSE-MIT.md (799E9CA9D179295E), LICENSE-ZLIB.md (0A54E647FE541046) |
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 | https://github.com/awxkee/moxcms.git | LICENSE-APACHE.md (90BF2D659C430451), LICENSE.md (2AA92CADA6431E75) |
-| muda | 0.21.2 | Apache-2.0 OR MIT | https://github.com/tauri-apps/muda | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (2AB5537B8C0CB1D4), LICENSE.spdx (B99F9D43803F2AC9) |
+| muda | 0.22.3 | Apache-2.0 OR MIT | https://github.com/tauri-apps/muda | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (2AB5537B8C0CB1D4), LICENSE.spdx (B99F9D43803F2AC9) |
 | naga | 30.0.1 | MIT OR Apache-2.0 | https://github.com/gfx-rs/wgpu | LICENSE.APACHE (A6CBA85BC92E0CFF), LICENSE.MIT (DC0D97139E820581) |
 | naga-types | 30.0.1 | MIT OR Apache-2.0 | https://github.com/gfx-rs/wgpu | LICENSE.APACHE (A6CBA85BC92E0CFF), LICENSE.MIT (DC0D97139E820581) |
 | nohash-hasher | 0.2.0 | Apache-2.0 OR MIT | https://github.com/paritytech/nohash-hasher | LICENSE-APACHE (CFC7749B96F63BD3), LICENSE-MIT (EC353D4FECF7963B) |
@@ -195,7 +195,7 @@ run it after a dependency change (the gate fails when this file is stale).
 | toml_writer | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml | LICENSE-APACHE (249FDB6694467DD6), LICENSE-MIT (6EFB0476A1CC0850) |
 | tracing | 0.1.44 | MIT | https://github.com/tokio-rs/tracing | LICENSE (898B1AE9821E98DA) |
 | tracing-core | 0.1.36 | MIT | https://github.com/tokio-rs/tracing | LICENSE (898B1AE9821E98DA), src/spin/LICENSE (58545FED1565E42D) |
-| tray-icon | 0.26.1 | MIT OR Apache-2.0 | https://github.com/tauri-apps/tray-icon | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (2AB5537B8C0CB1D4), LICENSE.spdx (6C1E5D0CCF5E8951) |
+| tray-icon | 0.28.0 | MIT OR Apache-2.0 | https://github.com/tauri-apps/tray-icon | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (2AB5537B8C0CB1D4), LICENSE.spdx (6C1E5D0CCF5E8951) |
 | two-face | 0.4.5 | MIT OR Apache-2.0 | https://github.com/CosmicHorrorDev/two-face | LICENSE-APACHE (A60EEA8175145316), LICENSE-MIT (AA1A8099209547C3) |
 | type-map | 0.5.1 | MIT/Apache-2.0 | https://github.com/kardeiz/type-map | LICENSE-APACHE (F70EBC7CDDD5BEFD), LICENSE-MIT (B47FB719A40D9EF9) |
 | unicode-general-category | 1.1.0 | Apache-2.0 | https://github.com/yeslogic/unicode-general-category | LICENSE (B40930BBCF80744C) |
@@ -4022,7 +4022,7 @@ limitations under the License.
 - khronos-egl 6.0.0: LICENSE-APACHE
 - lock_api 0.4.14: LICENSE-APACHE
 - log 0.4.35: LICENSE-APACHE
-- muda 0.21.2: LICENSE-APACHE
+- muda 0.22.3: LICENSE-APACHE
 - num-traits 0.2.19: LICENSE-APACHE
 - once_cell 1.21.4: LICENSE-APACHE
 - parking_lot 0.12.5: LICENSE-APACHE
@@ -4040,7 +4040,7 @@ limitations under the License.
 - smallvec 1.16.4: LICENSE-APACHE
 - smol_str 0.2.2: LICENSE-APACHE
 - stable_deref_trait 1.2.1: LICENSE-APACHE
-- tray-icon 0.26.1: LICENSE-APACHE
+- tray-icon 0.28.0: LICENSE-APACHE
 - two-face 0.4.5: LICENSE-APACHE
 - unicode-properties 0.1.5: LICENSE-APACHE
 - unicode-segmentation 1.13.3: LICENSE-APACHE
@@ -10745,8 +10745,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### 2AB5537B8C0CB1D4
 
-- muda 0.21.2: LICENSE-MIT
-- tray-icon 0.26.1: LICENSE-MIT
+- muda 0.22.3: LICENSE-MIT
+- tray-icon 0.28.0: LICENSE-MIT
 
 ```
 MIT License
@@ -10774,7 +10774,7 @@ SOFTWARE.
 
 ### B99F9D43803F2AC9
 
-- muda 0.21.2: LICENSE.spdx
+- muda 0.22.3: LICENSE.spdx
 
 ```
 SPDXVersion: SPDX-2.1
@@ -13370,7 +13370,7 @@ SOFTWARE.
 
 ### 6C1E5D0CCF5E8951
 
-- tray-icon 0.26.1: LICENSE.spdx
+- tray-icon 0.28.0: LICENSE.spdx
 
 ```
 SPDXVersion: SPDX-2.1
