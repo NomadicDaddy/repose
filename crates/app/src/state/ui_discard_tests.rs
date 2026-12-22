@@ -7,8 +7,9 @@ use eframe::egui::epaint::{ClippedShape, Shape};
 use eframe::egui::{self, Event, PointerButton};
 use repose_core::config::Config;
 
+use super::ui_frame::key;
 use super::ui_harness::{frame, real_repo, repo_at, tab, texts};
-use super::{AppState, PendingDiscard, WriteKind};
+use super::{AppState, PendingDiscard, View, WriteKind};
 
 fn prepared(name: &str) -> (AppState, PathBuf) {
 	let path = real_repo(name);
@@ -192,4 +193,26 @@ fn keyboard_enter_activates_focused_cancel() {
 	);
 	assert!(state.pending_discard.is_none(), "Enter activates Cancel");
 	assert!(state.writes.running.is_empty() && state.writes.waiting.is_empty());
+}
+
+/// The dialog asks again for the focus it gave back one frame after it closes (egui drops it
+/// while the closed modal still counts as on top), but not once the user has left that pane:
+/// a row's id is allocated by position and could name another control there (Roger on f74eb6f).
+#[test]
+fn leaving_the_pane_before_focus_is_asked_again_keeps_the_new_pane() {
+	let (mut state, _) = prepared("discard-leave-ui");
+	let ctx = egui::Context::default();
+	let origin = egui::Id::unique("discard-origin");
+	frame(&ctx, &mut state, Vec::new());
+	frame(&ctx, &mut state, Vec::new());
+	frame(&ctx, &mut state, key(egui::Key::Enter));
+	assert!(state.pending_discard.is_none(), "Enter on Cancel closed it");
+	state.view = View::History;
+	for n in 0..3 {
+		frame(&ctx, &mut state, Vec::new());
+		assert!(
+			!ctx.memory(|m| m.has_focus(origin)),
+			"frame {n} after leaving: the old target took focus back"
+		);
+	}
 }
