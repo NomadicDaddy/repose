@@ -5,7 +5,29 @@ use eframe::egui::{self, RichText};
 use crate::state::{AppState, WriteKind};
 use crate::theme::*;
 
+/// Where the frames left before focus is asked for again are kept, once the dialog has closed.
+fn refocus_key() -> egui::Id {
+	egui::Id::unique("discard-return-focus")
+}
+
+/// egui takes which modal is on top from the frame before, so in the frame after the dialog
+/// closes the control behind it still cannot hold focus, and egui drops the focus it was just
+/// given. It is asked for again the frame after that, when the dialog is gone.
+fn refocus(ctx: &egui::Context) {
+	let Some((id, frames)) = ctx.data(|d| d.get_temp::<(egui::Id, u8)>(refocus_key())) else {
+		return;
+	};
+	if frames == 0 {
+		ctx.data_mut(|d| d.remove::<(egui::Id, u8)>(refocus_key()));
+		ctx.memory_mut(|memory| memory.request_focus(id));
+	} else {
+		ctx.data_mut(|d| d.insert_temp(refocus_key(), (id, frames - 1)));
+		ctx.request_repaint();
+	}
+}
+
 pub fn show(ctx: &egui::Context, state: &mut AppState) {
+	refocus(ctx);
 	let Some(pending) = state.pending_discard.clone() else {
 		return;
 	};
@@ -78,6 +100,8 @@ pub fn show(ctx: &egui::Context, state: &mut AppState) {
 		&& let Some(id) = pending.return_focus
 	{
 		ctx.memory_mut(|memory| memory.request_focus(id));
+		ctx.data_mut(|d| d.insert_temp(refocus_key(), (id, 1_u8)));
+		ctx.request_repaint();
 	}
 	match decision {
 		Some(true) => {

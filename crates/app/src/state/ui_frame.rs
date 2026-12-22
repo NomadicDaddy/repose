@@ -99,13 +99,23 @@ pub(super) fn key(k: egui::Key) -> Vec<Event> {
 
 /// A primary click at `at`: move, press, release.
 pub(super) fn click(at: Pos2) -> Vec<Event> {
-	let button = |pressed| Event::PointerButton {
+	press(at, egui::PointerButton::Primary)
+}
+
+/// A secondary click at `at`, which opens a row's menu at the pointer.
+pub(super) fn secondary_click(at: Pos2) -> Vec<Event> {
+	press(at, egui::PointerButton::Secondary)
+}
+
+/// Move to `at`, then press and release `button` there.
+fn press(at: Pos2, button: egui::PointerButton) -> Vec<Event> {
+	let event = |pressed| Event::PointerButton {
 		pos: at,
-		button: egui::PointerButton::Primary,
+		button,
 		pressed,
 		modifiers: egui::Modifiers::default(),
 	};
-	vec![Event::PointerMoved(at), button(true), button(false)]
+	vec![Event::PointerMoved(at), event(true), event(false)]
 }
 
 /// A wheel turn with the pointer over `at`, enough to move a long list or diff.

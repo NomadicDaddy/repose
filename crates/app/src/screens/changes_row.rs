@@ -6,7 +6,7 @@
 use eframe::egui::{self, Align2, FontFamily, FontId, Sense, Ui, pos2, vec2};
 use repose_core::model::{ChangeKind, DiffSource, FileChange};
 
-use super::actions::hover_actions;
+use super::actions::{RowWrite, change_items, discard_request, hover_actions};
 use super::{ACTIONS_LEFT, Group, GroupCtx};
 use crate::screens::row::{fit, frame};
 use crate::screens::{a11y, change_kind_colour, menu};
@@ -138,14 +138,27 @@ pub(super) fn file_row(ui: &mut Ui, state: &mut AppState, g: &GroupCtx<'_>, file
 		);
 	}
 	let mut action = None;
+	let mut write = None;
 	let absent = (file.kind == ChangeKind::Deleted)
 		.then_some("Deleted in the working tree; there is no file to open");
 	menu::row_menu(ui, &response, selected, |ui| {
+		write = change_items(ui, g, file);
+		ui.separator();
 		action = menu::file_items(ui, &g.repo.path, &file.path, None, absent);
 	});
 	if let Some(a) = action {
 		let ctx = ui.ctx().clone();
 		menu::perform(a, state, g.platform, &ctx);
+	}
+	match write {
+		Some(RowWrite::Write(kind)) => {
+			let ctx = ui.ctx().clone();
+			state.request_write(g.repo.path.clone(), kind, &ctx);
+		}
+		// The chosen item is gone with its menu, so the row is where focus comes back after the
+		// confirmation, Cancel included.
+		Some(RowWrite::Discard) => state.pending_discard = discard_request(g, file, response.id),
+		None => {}
 	}
 	if actions_shown {
 		hover_actions(ui, state, g, file, rect);

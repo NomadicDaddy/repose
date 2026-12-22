@@ -56,6 +56,8 @@ mod ui_activity_tests;
 #[cfg(test)]
 mod ui_branch_menu_tests;
 #[cfg(test)]
+mod ui_change_menu_tests;
+#[cfg(test)]
 mod ui_changes_fold_tests;
 #[cfg(test)]
 mod ui_close_guard_tests;

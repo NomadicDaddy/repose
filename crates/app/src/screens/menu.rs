@@ -66,7 +66,7 @@ pub(super) fn row_menu(ui: &Ui, response: &Response, selected: bool, add: impl F
 	popup.show(add);
 }
 
-fn item(ui: &mut Ui, label: &str) -> bool {
+pub(super) fn item(ui: &mut Ui, label: &str) -> bool {
 	let clicked = ui.button(label).clicked();
 	if clicked {
 		ui.close();
@@ -74,7 +74,7 @@ fn item(ui: &mut Ui, label: &str) -> bool {
 	clicked
 }
 
-fn disabled(ui: &mut Ui, label: &str, why: &str) {
+pub(super) fn disabled(ui: &mut Ui, label: &str, why: &str) {
 	ui.add_enabled(false, egui::Button::new(label))
 		.on_disabled_hover_text(why);
 }

@@ -12,6 +12,8 @@ use crate::theme::*;
 #[path = "change_actions.rs"]
 mod actions;
 pub(crate) use actions::ACTIONS_LEFT;
+#[cfg(test)]
+pub(crate) use actions::{MARKERS_PRESENT, MARKERS_UNCHECKED, WRITE_RUNNING};
 
 #[path = "changes_header.rs"]
 mod header;
