@@ -4,7 +4,7 @@ All notable changes to repose are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.3.0] - 2026-12-22
 
 ### Added
 
@@ -25,7 +25,7 @@ All notable changes to repose are recorded here. The format follows
   not added, since every scan would then walk all of it. A folder inside a submodule opens its
   parent repository; a folder in no repository, or whose `.git` repose can't read, opens nothing,
   and the status line says why. If saving the new root fails, nothing changes but the status
-  line. This is the first half of Explorer's "Open in Repose" item.
+  line.
 - "Open in Repose" on Explorer's right-click menu, for a folder and for the empty space inside an
   open folder. The installer adds it for your user, with no administrator prompt, through a task
   that is checked by default, and removing the task or uninstalling takes it away. On Windows 11
@@ -80,6 +80,19 @@ All notable changes to repose are recorded here. The format follows
 - When every repository that matches the Activity filter is quiet and folded into the row under
   the grid, the empty grid now says "Quiet repositories are folded." Before, it said "No
   repository matches." above the very row that listed them, and a screen reader heard the same.
+
+### Known limitations
+
+- On Windows, Cancel can in rare cases say git stopped while something it started is still running:
+  a process that starts just as Cancel finishes checking, one whose own parent exited before the
+  check, or processes hidden by a change to the system clock. After a clock change that can be git
+  itself, so check History if a cancelled commit matters.
+- "Open in Repose" hasn't been tested on Windows 10.
+
+### Development
+
+- The shared gate scripts are at smokestack 1.3.13, through 1.3.12. The hooks are delivered copies;
+  repose's own gate, `scripts/qc.ps1`, is unchanged by them.
 
 ## [2.2.0] - 2026-12-19
 

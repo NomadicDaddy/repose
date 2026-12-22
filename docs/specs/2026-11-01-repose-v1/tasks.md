@@ -42,8 +42,9 @@ After the first release (2026-11-16 update): the four records once held for Phil
 shipped: `remote-sync` (Fetch on request) in 1.1.0, `light-theme` and `branch-graph-lanes` in
 1.2.0, and `settings-screen` in 1.3.0. Later releases added Activity (1.4.0, 1.5.0), the program
 icon (1.4.0) and the per-user installer (1.5.0). v1.6 to v2.1 followed (among them close to tray,
-Pull and Push, Check visibility, Suggest message and its style hints), released as 2.1.0. v2.2 is
-implemented on main since (the project link in the footer, git kept to each row's own repository,
-a missing worktree folder named plainly, and the gate and accessibility fixes), with 2.2.0 the
-release candidate, and
-`.aidd/spec.md` lists what is open; this task order covers v1.0 only.
+Pull and Push, Check visibility, Suggest message and its style hints), released as 2.1.0. v2.2
+followed (the project link in the footer, git kept to each row's own repository, a missing worktree
+folder named plainly, and the gate and accessibility fixes), released as 2.2.0. v2.3 is implemented
+on main since (Activity at 150% scale, announced failures, `--select` on any folder with Explorer's
+"Open in Repose", and safer Cancel), with 2.3.0 the release candidate. `.aidd/spec.md` lists what is
+open; this task order covers v1.0 only.
