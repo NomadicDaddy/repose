@@ -164,8 +164,8 @@ pub fn apply(ctx: &egui::Context, state: &mut AppState, handoff: Handoff) {
 	}
 	// --file and --open belong to the repository asked for, so they are dropped when it resolved
 	// to nothing rather than opened on whatever was selected before. They are held for that
-	// repository: they open only once it is selected, so a later --select elsewhere leaves them
-	// unopened, and they wait while a scan adds its root (Roger #111735).
+	// repository: they open only once it is selected, they wait while a scan adds its root, and a
+	// later --select for another repository drops them (`ask_for`; Roger #111735, #111843).
 	let wants_open = found && (handoff.file.is_some() || handoff.open.is_some());
 	if wants_open {
 		if state.requested_selection.is_none()

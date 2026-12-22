@@ -22,8 +22,17 @@ impl AppState {
 	}
 
 	/// Opens on the repository or worktree that holds `folder`. Returns false when nothing was
-	/// selected or asked for: the folder is in no repository, or its `.git` can't be read.
+	/// selected or asked for: the folder is in no repository, or its `.git` can't be read. An
+	/// earlier --file or --open for another repository is dropped when this one succeeds, even
+	/// while that repository's row is still selected (Roger #111843).
 	pub fn ask_for(&mut self, ctx: &egui::Context, folder: PathBuf) -> bool {
+		let earlier = self.open_request.take();
+		let asked = self.resolve(ctx, folder);
+		self.open_request = earlier.filter(|request| !asked || self.opens_on(&request.repo));
+		asked
+	}
+
+	fn resolve(&mut self, ctx: &egui::Context, folder: PathBuf) -> bool {
 		self.select_note = None;
 		if self.land(&folder) {
 			return true;

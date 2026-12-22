@@ -3,7 +3,7 @@
 //! when it is made, so a later `--select` elsewhere drops it rather than opening it on the wrong
 //! repository, and it survives the second scan that a newly added root needs.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use eframe::egui;
 use repose_core::model::{DiffSource, path_key};
@@ -27,11 +27,19 @@ impl AppState {
 		if diff.is_none() && file.is_none() {
 			return;
 		}
-		let repo = self
-			.requested_selection
-			.clone()
-			.or_else(|| self.selected.clone());
+		let repo = self.opening_on().cloned();
 		self.open_request = repo.map(|repo| OpenRequest { repo, diff, file });
+	}
+
+	/// The repository this window is opening on: the one waiting for a scan, else the selected.
+	fn opening_on(&self) -> Option<&PathBuf> {
+		self.requested_selection.as_ref().or(self.selected.as_ref())
+	}
+
+	/// Whether `repo` is the repository this window is opening on, whatever its spelling.
+	pub(super) fn opens_on(&self, repo: &Path) -> bool {
+		self.opening_on()
+			.is_some_and(|p| path_key(p) == path_key(repo))
 	}
 
 	/// After a scan lands: opens the request if its repository is now selected. If that

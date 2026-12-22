@@ -197,3 +197,53 @@ fn a_hand_off_to_a_listed_repository_during_the_status_pass_opens_its_file() {
 	let want = Some((tree.at("wt-main"), "README.md".to_string()));
 	assert_eq!(opened(&state), want);
 }
+
+/// Roger #111843: with listed A selected while discovery runs, --file for A and then a select-only
+/// hand-off for unlisted B. The first scan still lists A and leaves it selected while B's rescan
+/// runs; A's file must not open then, since B was asked for later. A later --select that resolves to
+/// nothing, or to A again, leaves A's request as it was.
+#[test]
+fn a_later_select_elsewhere_drops_a_file_even_while_its_row_stays_selected() {
+	let ctx = egui::Context::default();
+	let tree = Tree::new("open-listed-then-unlisted");
+	let later_cases = [
+		("outside/deep", None, "a later select elsewhere drops it"),
+		(
+			"plain/x",
+			Some("listed"),
+			"one that resolves to nothing keeps it",
+		),
+		(
+			"listed/src",
+			Some("listed"),
+			"one for the same repository keeps it",
+		),
+	];
+	for (later, kept, why) in later_cases {
+		let mut state = window(&tree, Route::HandOff);
+		state.scanning = true;
+		state.discovering = true;
+		let first = Handoff {
+			select: Some(tree.at("listed/src")),
+			file: Some(("a.txt".to_string(), false)),
+			..Handoff::default()
+		};
+		apply(&ctx, &mut state, first);
+		let second = Handoff {
+			select: Some(tree.at(later)),
+			..Handoff::default()
+		};
+		apply(&ctx, &mut state, second);
+
+		// The first scan is the one that would open it: it leaves `listed` selected. Checked
+		// there, since the second scan selects `outside` and closes whatever was open.
+		scan_lands(&ctx, &mut state, tree.rows());
+		assert_eq!(state.selected, Some(tree.at("listed")), "{why}");
+		let want = kept.map(|repo| (tree.at(repo), "a.txt".to_string()));
+		assert_eq!(opened(&state), want, "{why}");
+		assert!(
+			state.open_request.is_none(),
+			"{why}: nothing left to open later"
+		);
+	}
+}
