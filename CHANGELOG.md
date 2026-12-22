@@ -32,6 +32,9 @@ All notable changes to repose are recorded here. The format follows
 - Two launches that hand off to the running repose at nearly the same moment both reach it.
   Before, the second launch's request replaced the first's if the window hadn't read it yet, and
   one written while the window was reading could be cleared unread.
+- `--file` and `--open` open only on the repository they were asked for. Before, a later launch
+  that selected another repository could have the earlier launch's file open there instead.
+  Asked for with a `--select` outside every root, they now wait for the scan that adds its root.
 - After Cancel in the discard confirmation, keyboard focus now stays on the row or button that
   opened it. Before, it came back for a moment and was then lost.
 - A repository at the root of a drive or share, such as E:\ itself, now reads, stages and commits

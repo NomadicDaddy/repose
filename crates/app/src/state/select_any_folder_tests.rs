@@ -237,3 +237,6 @@ mod save;
 
 #[path = "select_any_folder_paths_tests.rs"]
 mod paths;
+
+#[path = "select_any_folder_open_tests.rs"]
+mod open;

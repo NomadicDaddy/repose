@@ -132,8 +132,9 @@ pub(crate) fn run() -> eframe::Result {
 				Some(folder) => app.state.start_select(&cc.egui_ctx, folder),
 				None => app.state.start_on(repo_at_cwd()),
 			}
-			app.state.requested_diff = args.file.map(|f| (f, args.inline));
-			app.state.requested_file = args.open;
+			// --file and --open belong to the repository just asked for, and wait for it to land.
+			app.state
+				.request_open(args.file.map(|f| (f, args.inline)), args.open);
 			Ok(Box::new(app))
 		}),
 	)

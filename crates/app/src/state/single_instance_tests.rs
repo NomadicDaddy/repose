@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use eframe::egui;
 
-use super::{AppState, View};
+use super::{AppState, OpenRequest, View};
 use crate::handoff::{Handoff, decode, encode};
 use crate::single_instance::{Instance, acquire, apply};
 
@@ -98,8 +98,14 @@ fn a_handoff_selects_now_or_waits_for_the_scan_and_keeps_every_flag() {
 		..Handoff::default()
 	};
 	apply(&ctx, &mut state, files);
-	assert_eq!(state.requested_diff, Some(("a.txt".into(), true)));
-	assert_eq!(state.requested_file.as_deref(), Some("README.md"));
+	assert_eq!(
+		state.open_request,
+		Some(OpenRequest {
+			repo: PathBuf::from("D:\\fx\\listed"),
+			diff: Some(("a.txt".into(), true)),
+			file: Some("README.md".into()),
+		})
+	);
 	assert_eq!(
 		state.requested_selection,
 		Some(PathBuf::from("D:\\fx\\listed"))

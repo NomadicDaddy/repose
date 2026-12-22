@@ -20,6 +20,7 @@ mod history_load;
 mod history_tests;
 mod merge;
 mod msg;
+mod open_request;
 mod pins;
 mod pump;
 mod refresh;
@@ -144,6 +145,7 @@ pub use files::{FileContent, FileRev, FileViewState, FilesMsg, FilesState, OpenF
 pub use history::{HistoryMsg, HistoryState};
 pub use merge::find;
 pub use msg::{Msg, PendingDiscard, View};
+pub use open_request::OpenRequest;
 pub use remote::Remote;
 pub use settings::{MAX_DEPTH, Mark, SettingsDraft};
 pub use suggest::{SuggestNote, SuggestState};

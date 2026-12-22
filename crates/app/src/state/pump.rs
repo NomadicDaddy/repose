@@ -2,7 +2,7 @@
 
 use eframe::egui;
 
-use super::{AppState, FileRev, Msg, OpenDiff, OpenFile};
+use super::{AppState, Msg};
 
 impl AppState {
 	/// Drains arrived messages into the model. Stale generations are dropped.
@@ -14,38 +14,9 @@ impl AppState {
 					self.sync_watch(ctx);
 					// A --select this scan did not list has its folder added to the roots.
 					self.add_unlisted(ctx, landed);
-					// A --file diff opens only on the repository that was asked for; a --select
-					// that matched nothing falls back to the first row, and that row's working
-					// tree is not the one the caller meant.
-					if let Some((path, inline)) = self.requested_diff.take()
-						&& landed
-						&& let Some(repo) = self.selected.clone()
-					{
-						self.open_diff_in(
-							OpenDiff {
-								repo,
-								source: repose_core::model::DiffSource::Working,
-								paths: vec![path.clone()],
-								display: path,
-							},
-							inline,
-							ctx,
-						);
-					}
-					if let Some(path) = self.requested_file.take()
-						&& landed
-						&& let Some(repo) = self.selected.clone()
-					{
-						self.open_file(
-							OpenFile {
-								repo,
-								rev: FileRev::Head,
-								path,
-								size: None,
-							},
-							ctx,
-						);
-					}
+					// --file and --open open only on the repository they were asked for, once it
+					// is selected; they wait while the scan for its newly added root runs.
+					self.open_requested(ctx);
 				}
 				Msg::Status(g, repo) if g == self.generation => {
 					let path = repo.path.clone();

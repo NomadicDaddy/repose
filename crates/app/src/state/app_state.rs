@@ -12,8 +12,9 @@ use repose_core::config::Config;
 use repose_core::model::RepoSummary;
 
 use super::{
-	BranchesState, DiffState, FileViewState, FilesState, HistoryState, Msg, PendingDiscard, Remote,
-	SettingsDraft, SuggestState, View, VisibilityState, WriteQueue, activity, refresh,
+	BranchesState, DiffState, FileViewState, FilesState, HistoryState, Msg, OpenRequest,
+	PendingDiscard, Remote, SettingsDraft, SuggestState, View, VisibilityState, WriteQueue,
+	activity, refresh,
 };
 
 pub struct AppState {
@@ -91,11 +92,8 @@ pub struct AppState {
 	/// What the last --select did, on the status line: a root added, a submodule shown as its
 	/// parent, or why nothing was opened.
 	pub select_note: Option<String>,
-	/// A working-tree diff asked for on the command line (path, inline), opened on the selected
-	/// repository once discovery has run.
-	pub requested_diff: Option<(String, bool)>,
-	/// A file asked for on the command line, opened read-only at HEAD once the repository lands.
-	pub requested_file: Option<String>,
+	/// --file and --open, held for the repository they were asked for until a scan selects it.
+	pub open_request: Option<OpenRequest>,
 	/// The last external action's failure, shown under the repository header until the next
 	/// action succeeds.
 	pub notice: Option<String>,
@@ -160,8 +158,7 @@ impl AppState {
 			requested_selection: None,
 			unlisted: Vec::new(),
 			select_note: None,
-			requested_diff: None,
-			requested_file: None,
+			open_request: None,
 			notice: None,
 			remotes: HashMap::new(),
 			remote_reads: HashSet::new(),

@@ -1,0 +1,133 @@
+//! Roger #111735: `--file` and `--open` stay with the repository they were asked for. A repository
+//! outside every root needs two scans (the one under way, then the one its added root starts), and
+//! the request must survive the first; a later hand-off that selects elsewhere must not inherit it.
+
+use std::path::PathBuf;
+
+use eframe::egui;
+use repose_core::model::{RepoKind, RepoSummary};
+
+use super::super::Msg;
+use super::{ROUTES, Route, Tree, window};
+use crate::handoff::Handoff;
+use crate::single_instance::apply;
+use crate::state::AppState;
+
+/// Posts one scan result at the current generation and pumps it, as the scan thread would.
+fn scan_lands(ctx: &egui::Context, state: &mut AppState, repos: Vec<RepoSummary>) {
+	let sent = state.tx.send(Msg::Discovered(state.generation, repos));
+	assert!(sent.is_ok(), "the state holds its own receiver");
+	state.pump(ctx);
+}
+
+/// The tree's rows with `outside` listed too, as the scan after its root was added finds them.
+fn with_outside(tree: &Tree) -> Vec<RepoSummary> {
+	let mut rows = tree.rows();
+	rows.push(RepoSummary::new(tree.at("outside"), RepoKind::Repository));
+	rows
+}
+
+/// What opened, and on which repository: the diff's, else the file view's.
+fn opened(state: &AppState) -> Option<(PathBuf, String)> {
+	if let Some(d) = &state.diff {
+		return Some((d.open.repo.clone(), d.open.display.clone()));
+	}
+	state
+		.file_view
+		.as_ref()
+		.map(|f| (f.open.repo.clone(), f.open.path.clone()))
+}
+
+/// Asks for `folder` with `file` and `open` while a scan is under way, by `route`.
+fn ask_during_scan(
+	ctx: &egui::Context,
+	state: &mut AppState,
+	route: Route,
+	folder: PathBuf,
+	file: Option<(String, bool)>,
+	open: Option<String>,
+) {
+	state.scanning = true;
+	match route {
+		Route::StartUp => {
+			state.start_select(ctx, folder);
+			state.request_open(file, open);
+		}
+		Route::HandOff => {
+			let handoff = Handoff {
+				select: Some(folder),
+				file,
+				open,
+				..Handoff::default()
+			};
+			apply(ctx, state, handoff);
+		}
+	}
+}
+
+#[test]
+fn a_file_asked_for_outside_every_root_opens_after_the_second_scan() {
+	let ctx = egui::Context::default();
+	let tree = Tree::new("open-two-scans");
+	let cases = [
+		(Some(("a.txt".to_string(), false)), None, "a.txt"),
+		(None, Some("README.md".to_string()), "README.md"),
+	];
+	for route in ROUTES {
+		for (file, open, path) in cases.clone() {
+			let mut state = window(&tree, route);
+			let folder = tree.at("outside/deep");
+			ask_during_scan(&ctx, &mut state, route, folder, file, open);
+
+			scan_lands(&ctx, &mut state, tree.rows());
+			assert_eq!(state.config.roots.len(), 3, "{route:?} {path}: root added");
+			assert!(state.scanning, "{route:?} {path}: the second scan runs");
+			assert!(opened(&state).is_none(), "{route:?} {path}: not yet");
+			assert!(state.open_request.is_some(), "{route:?} {path}: kept");
+
+			scan_lands(&ctx, &mut state, with_outside(&tree));
+			assert_eq!(state.selected, Some(tree.at("outside")), "{route:?} {path}");
+			let want = Some((tree.at("outside"), path.to_string()));
+			assert_eq!(opened(&state), want, "{route:?} {path}");
+			assert!(state.open_request.is_none(), "{route:?} {path}");
+		}
+	}
+}
+
+#[test]
+fn a_later_hand_off_elsewhere_does_not_inherit_an_earlier_file() {
+	let ctx = egui::Context::default();
+	let tree = Tree::new("open-superseded");
+	let later_cases = [
+		(None, "a select-only hand-off opens nothing"),
+		(
+			Some("CHANGELOG.md".to_string()),
+			"its own --open, on its own row",
+		),
+	];
+	for (later_open, why) in later_cases {
+		let mut state = window(&tree, Route::HandOff);
+		let file = Some(("a.txt".to_string(), false));
+		ask_during_scan(
+			&ctx,
+			&mut state,
+			Route::HandOff,
+			tree.at("outside/deep"),
+			file,
+			None,
+		);
+		let later = Handoff {
+			select: Some(tree.at("listed/src")),
+			open: later_open.clone(),
+			..Handoff::default()
+		};
+		apply(&ctx, &mut state, later);
+
+		scan_lands(&ctx, &mut state, tree.rows());
+		scan_lands(&ctx, &mut state, with_outside(&tree));
+		assert_eq!(state.selected, Some(tree.at("listed")), "{why}");
+		let want = later_open.map(|p| (tree.at("listed"), p));
+		assert_eq!(opened(&state), want, "{why}");
+		assert!(state.open_request.is_none(), "{why}");
+	}
+}
