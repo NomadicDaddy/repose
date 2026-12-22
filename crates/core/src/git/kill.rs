@@ -1,28 +1,25 @@
-//! Stopping git with everything it started, for the user's Cancel on a write.
+//! Stopping a child with everything it started, for the user's Cancel.
 
-use std::process::{Command, Stdio};
+use std::process::Child;
+use std::time::SystemTime;
 
-use super::commands::hide_console;
-
-/// Kills git and everything under it. Killing git alone would leave a hook and the hook's
-/// children running on; on Windows `taskkill /T` takes the tree, and the child is reaped after.
-/// Returns whether the tree kill itself succeeded; git is reaped either way, and a false answer
-/// is reported to the user rather than claimed as stopped (Roger 5Q-2 on a31e63b).
-pub(crate) fn kill_tree(child: &mut std::process::Child) -> bool {
+/// Kills `child` and everything under it; `spawned` is the clock time taken just before it was
+/// spawned. Returns true only when all of it is known to have stopped; a false answer is reported
+/// to the user rather than claimed as stopped (Roger 5Q-2 on a31e63b).
+///
+/// On Windows the child is killed first and its exit confirmed before anything it started is
+/// touched, so a hook ended by the kill can never hand git a passing exit
+/// (remediation-20261222-cancelled-pre-commit-can-still-commit).
+pub(crate) fn kill_tree(child: &mut Child, spawned: SystemTime) -> bool {
 	#[cfg(windows)]
-	let tree_killed = {
-		let mut kill = Command::new("taskkill");
-		hide_console(&mut kill);
-		kill.args(["/PID", &child.id().to_string(), "/T", "/F"])
-			.stdin(Stdio::null())
-			.stdout(Stdio::null())
-			.stderr(Stdio::null())
-			.status()
-			.is_ok_and(|s| s.success())
-	};
+	{
+		super::kill_windows::stop_tree(child, spawned)
+	}
 	#[cfg(not(windows))]
-	let tree_killed = child.kill().is_ok();
-	let _ = child.kill();
-	let _ = child.wait();
-	tree_killed
+	{
+		let _ = spawned;
+		let killed = child.kill().is_ok();
+		let _ = child.wait();
+		killed
+	}
 }

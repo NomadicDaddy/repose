@@ -33,10 +33,11 @@ fn processes_with(marker: &str) -> Vec<u32> {
 }
 
 /// A pre-commit hook that starts a child sleeping 60 s, tagged with `marker`, and waits for it.
+/// `$null` is escaped for sh, which would otherwise expand it to nothing inside double quotes.
 fn install_slow_hook(repo_dir: &Path, hooks_dir: &Path, hook: &str, marker: &str) {
 	std::fs::create_dir_all(hooks_dir).expect("hooks dir");
 	let script = format!(
-		"#!/bin/sh\npwsh -NoProfile -NonInteractive -Command \"$null = '{marker}'; Start-Sleep 60\"\nexit 0\n"
+		"#!/bin/sh\npwsh -NoProfile -NonInteractive -Command \"\\$null = '{marker}'; Start-Sleep 60\"\nexit 0\n"
 	);
 	std::fs::write(hooks_dir.join(hook), script).expect("hook");
 	let hooks = hooks_dir.to_string_lossy().to_string();

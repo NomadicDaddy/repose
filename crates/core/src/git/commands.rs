@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 pub use super::error::GitError;
 pub use super::verb::Verb;
@@ -156,6 +156,7 @@ pub fn run_cancellable(
 			tree_killed: true,
 		});
 	}
+	let spawned = SystemTime::now();
 	let mut child = command(repo, verb, extra).spawn().map_err(|e| {
 		if e.kind() == std::io::ErrorKind::NotFound {
 			GitError::NotFound
@@ -172,7 +173,7 @@ pub fn run_cancellable(
 			Ok(Some(status)) => break status,
 			Ok(None) => {
 				if cancel.is_some_and(Cancel::is_cancelled) {
-					let tree_killed = kill_tree(&mut child);
+					let tree_killed = kill_tree(&mut child, spawned);
 					let err = collect(&stderr, Duration::from_millis(500)).unwrap_or_default();
 					return Err(GitError::Cancelled {
 						stderr_tail: tail(&err),

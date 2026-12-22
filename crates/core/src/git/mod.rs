@@ -7,6 +7,8 @@ pub mod commands;
 pub mod diff;
 pub mod error;
 pub(crate) mod kill;
+#[cfg(windows)]
+mod kill_windows;
 pub mod log;
 pub mod markers;
 pub mod network;

@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use crate::git::Cancel;
 use crate::git::commands::hide_console;
@@ -97,13 +97,14 @@ pub fn suggest_with(
 		return Err(CANCELLED.to_string());
 	}
 	let dir = EmptyDir::new().map_err(|e| format!("No empty folder for the request: {e}"))?;
+	let spawned = SystemTime::now();
 	let mut child = match command(program, &dir.0).spawn() {
 		Ok(child) => child,
 		Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(NO_CLI.to_string()),
 		Err(e) => return Err(format!("Claude Code could not start: {e}")),
 	};
 	if cancel.is_cancelled() {
-		return Err(stop(&mut child, CANCELLED.to_string()));
+		return Err(stop(&mut child, spawned, CANCELLED.to_string()));
 	}
 	let stdout = drain(child.stdout.take());
 	let stderr = drain(child.stderr.take());
@@ -113,7 +114,7 @@ pub fn suggest_with(
 			let _ = stdin.write_all(&text);
 		})
 	});
-	let exit = wait(&mut child, cancel);
+	let exit = wait(&mut child, spawned, cancel);
 	if let Some(writer) = writer {
 		let _ = writer.join();
 	}
@@ -125,18 +126,18 @@ pub fn suggest_with(
 }
 
 /// Waits up to `TIMEOUT`, stopping the CLI and everything it started on a timeout or Cancel.
-fn wait(child: &mut Child, cancel: &Cancel) -> Result<Option<i32>, String> {
+fn wait(child: &mut Child, spawned: SystemTime, cancel: &Cancel) -> Result<Option<i32>, String> {
 	let started = Instant::now();
 	loop {
 		// Cancel is looked at before the exit, so an answer that lands after it is dropped.
 		if cancel.is_cancelled() {
-			return Err(stop(child, CANCELLED.to_string()));
+			return Err(stop(child, spawned, CANCELLED.to_string()));
 		}
 		match child.try_wait() {
 			Ok(Some(status)) => return Ok(status.code()),
 			Ok(None) if started.elapsed() > TIMEOUT => {
 				let why = format!("Claude Code did not answer within {} s", TIMEOUT.as_secs());
-				return Err(stop(child, why));
+				return Err(stop(child, spawned, why));
 			}
 			Ok(None) => std::thread::sleep(Duration::from_millis(20)),
 			Err(e) => return Err(format!("Claude Code could not be waited on: {e}")),
@@ -146,9 +147,9 @@ fn wait(child: &mut Child, cancel: &Cancel) -> Result<Option<i32>, String> {
 
 /// Stops the CLI and everything it started, and says why; or, when it was still running and the
 /// tree kill failed, that it may still be running (Roger 5Q-1 on d3da4dd). A CLI that had already
-/// exited needs no kill, and taskkill's failure to find it is not reported as one.
-fn stop(child: &mut Child, why: String) -> String {
-	if matches!(child.try_wait(), Ok(Some(_))) || kill_tree(child) {
+/// exited needs no kill, and is not reported as one.
+fn stop(child: &mut Child, spawned: SystemTime, why: String) -> String {
+	if matches!(child.try_wait(), Ok(Some(_))) || kill_tree(child, spawned) {
 		why
 	} else {
 		format!("{why}, but Claude Code could not be stopped and may still be running")

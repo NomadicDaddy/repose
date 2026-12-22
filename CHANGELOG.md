@@ -35,6 +35,11 @@ All notable changes to repose are recorded here. The format follows
 
 ### Fixed
 
+- Cancel during a commit hook stops git first, so a commit cancelled while its pre-commit hook
+  runs can no longer land. Cancel says the hook's processes stopped only once each one it found
+  is gone; before, it could report they might still be running when none were. On Windows the
+  check runs through Windows PowerShell; where that can't run, Cancel says the processes may
+  still be running.
 - Two launches that hand off to the running repose at nearly the same moment both reach it.
   Before, the second launch's request replaced the first's if the window hadn't read it yet, and
   one written while the window was reading could be cleared unread.
