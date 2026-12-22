@@ -26,6 +26,12 @@ All notable changes to repose are recorded here. The format follows
   parent repository; a folder in no repository, or whose `.git` repose can't read, opens nothing,
   and the status line says why. If saving the new root fails, nothing changes but the status
   line. This is the first half of Explorer's "Open in Repose" item.
+- "Open in Repose" on Explorer's right-click menu, for a folder and for the empty space inside an
+  open folder. The installer adds it for your user, with no administrator prompt, through a task
+  that is checked by default, and removing the task or uninstalling takes it away. On Windows 11
+  it is under "Show more options". Choosing it runs `--select` on that folder, so a running
+  repose comes forward and opens it. A drive or share root passed this way, such as `D:\`, now
+  reaches `--select` as the root rather than as a folder ending in a stray quote.
 
 ### Fixed
 

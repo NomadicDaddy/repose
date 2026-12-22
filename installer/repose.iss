@@ -42,6 +42,26 @@ Source: "..\target\dist\RUST-STD-COPYRIGHT.html"; DestDir: "{app}"; Flags: ignor
 [Icons]
 Name: "{userprograms}\repose"; Filename: "{app}\repose.exe"; WorkingDir: "{userdocs}"
 
+; open-in-repose-from-explorer-menu-item: "Open in Repose" on Explorer's right-click menu, for a
+; folder and for the empty space inside an open one (not a drive in This PC, which is the Drive
+; class). Windows 11 shows a per-user verb under "Show more options". %V is the folder; repose
+; puts back a trailing backslash that the quoting turned into a quote (cli.rs quoted_backslash).
+[Tasks]
+Name: "explorermenu"; Description: "Add Open in Repose to Explorer's right-click menu"
+
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\repose"; ValueType: string; ValueName: ""; ValueData: "Open in Repose"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\repose"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\repose.exe"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\repose\command"; ValueType: string; ValueName: ""; ValueData: """{app}\repose.exe"" --select ""%V"""; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\repose"; ValueType: string; ValueName: ""; ValueData: "Open in Repose"; Flags: uninsdeletekey; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\repose"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\repose.exe"; Tasks: explorermenu
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\repose\command"; ValueType: string; ValueName: ""; ValueData: """{app}\repose.exe"" --select ""%V"""; Tasks: explorermenu
+; Reinstalled with the task unchecked: both verbs go, and dontcreatekey keeps deletekey from
+; leaving an empty key behind, which Explorer would show as a verb named "repose" (Morticia on
+; the 10b plan). Only these two subtrees are touched.
+Root: HKCU; Subkey: "Software\Classes\Directory\shell\repose"; ValueType: none; Flags: deletekey dontcreatekey; Tasks: not explorermenu
+Root: HKCU; Subkey: "Software\Classes\Directory\Background\shell\repose"; ValueType: none; Flags: deletekey dontcreatekey; Tasks: not explorermenu
+
 [Code]
 const
   EnvKey = 'Environment';

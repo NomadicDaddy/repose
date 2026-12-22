@@ -210,11 +210,15 @@ fn parse_with(look: &Lookup<'_>) -> Parsed {
 	};
 	let path = |name| look.value(name).flatten().map(PathBuf::from);
 	let text = |name| look.value(name).flatten().cloned();
+	let select = match text("--select").map(|s| quoted_backslash(&s)).transpose() {
+		Ok(select) => select,
+		Err(message) => return Parsed::Refused(message),
+	};
 	Parsed::Run(Args {
 		config: path("--config"),
 		// `.` and relative paths resolve against the current folder; the raw value is kept if
 		// that fails.
-		select: text("--select").map(|s| std::path::absolute(&s).unwrap_or_else(|_| s.into())),
+		select: select.map(|s| std::path::absolute(&s).unwrap_or_else(|_| s.into())),
 		view,
 		file: text("--file"),
 		inline: look.present("--inline"),
@@ -227,6 +231,26 @@ fn parse_with(look: &Lookup<'_>) -> Parsed {
 		measure_diff: path("--measure-diff"),
 		measure_lanes: path("--measure-lanes"),
 	})
+}
+
+/// A `--select` value as the folder it names. Explorer's menu item runs `--select "%V"`, and for a
+/// drive or share root %V ends in a backslash, so the line holds `"D:\"`. Windows' argument rules
+/// read `\"` as a literal quote, and the value arrives as `D:"` (open-in-repose-from-explorer-menu-
+/// item clause 4). No Windows path can hold a quote, so a trailing one is put back as the
+/// backslash it was. This only works while --select is last, as in the menu command: anything
+/// after it would have been read into the value, which then holds a quote before its end and is
+/// refused rather than opened. Other systems allow quotes in names and take the value as it is.
+fn quoted_backslash(value: &str) -> Result<String, String> {
+	if !cfg!(windows) || !value.contains('"') {
+		return Ok(value.to_owned());
+	}
+	match value.strip_suffix('"') {
+		Some(folder) if !folder.contains('"') => Ok(format!("{folder}\\")),
+		_ => Err(format!(
+			"--select got {value:?}, which no Windows folder can be: a quoted folder that ends in \
+			 a backslash, such as \"D:\\\", takes in everything after it unless --select is last"
+		)),
+	}
 }
 
 /// The pane `--view` names: none means Changes, and anything but the four names is refused with

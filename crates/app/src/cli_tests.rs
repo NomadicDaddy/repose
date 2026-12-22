@@ -194,3 +194,26 @@ fn bad_values_are_refused_with_the_value_named() {
 	assert_eq!(run(&["--scale", "0.5"]).scale, Some(0.5));
 	assert_eq!(run(&["--scale", "4"]).scale, Some(4.0));
 }
+
+/// open-in-repose-from-explorer-menu-item clause 4: the menu runs `--select "%V"`, and for a drive
+/// or share root Windows' argument rules hand repose the root with its backslash read as a quote.
+/// The quote is put back as the backslash; a value that took in later words is refused.
+#[cfg(windows)]
+#[test]
+fn a_select_root_whose_backslash_was_read_as_a_quote_is_put_back() {
+	assert_eq!(
+		run(&["--select", "D:\""]).select,
+		Some(PathBuf::from("D:\\"))
+	);
+	assert_eq!(
+		run(&["--select", "\\\\server\\share\""]).select,
+		Some(PathBuf::from("\\\\server\\share\\"))
+	);
+	assert_eq!(
+		run(&["--select", "D:\\r"]).select,
+		Some(PathBuf::from("D:\\r"))
+	);
+	let message = refused(&["--select", "D:\" --view history"]);
+	assert!(message.contains("unless --select is last"), "{message}");
+	assert!(refused(&["--select", "\"D:\\r"]).contains("--select got"));
+}
