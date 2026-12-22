@@ -71,6 +71,7 @@ pub(super) fn grid(
 	rows: &[GridRow],
 	today: Option<i64>,
 	glyphs: Option<&Glyphs>,
+	folded: bool,
 ) {
 	let width = ui.available_width();
 	let name_w = name_width(width);
@@ -108,8 +109,11 @@ pub(super) fn grid(
 		painter.galley(pos2(next_left, top), galley, MUTED.get());
 	}
 	if rows.is_empty() {
+		// Only rows that match can fold, so with no repository listed the first sentence wins.
 		let msg = if state.repos.is_empty() {
 			"No repositories listed yet."
+		} else if folded {
+			"Quiet repositories are folded."
 		} else {
 			"No repository matches."
 		};

@@ -104,7 +104,11 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 	// fade together, and folds after (Roger 5Q-5 on 23fdba0).
 	let folds = state.activity.filter != Some(Tile::Quiet) && glyphs.is_none();
 	let quiet_count = quiet.len();
-	if !folds || state.activity.quiet_open {
+	let quiet_row_shown = folds && quiet_count > 0;
+	// The grid is told when quiet rows sit folded in that row rather than in it, so an empty grid
+	// says so instead of that nothing matches (audit-web-design-guidelines-1795327983).
+	let folded = quiet_row_shown && !state.activity.quiet_open;
+	if !folded {
 		drawn.extend(quiet);
 	}
 	ui.scope(|ui| {
@@ -114,8 +118,8 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 		egui::ScrollArea::vertical()
 			.auto_shrink(false)
 			.show(ui, |ui| {
-				grid(ui, state, &drawn, today, glyphs.as_ref());
-				if folds && quiet_count > 0 {
+				grid(ui, state, &drawn, today, glyphs.as_ref(), folded);
+				if quiet_row_shown {
 					quiet_row(ui, state, quiet_count);
 				}
 				legend(ui);

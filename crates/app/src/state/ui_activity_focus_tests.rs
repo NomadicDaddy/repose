@@ -10,7 +10,7 @@ use repose_core::config::Config;
 use super::AppState;
 use super::activity::Tile;
 use super::ui_a11y_tests::{a11y_frame, find};
-use super::ui_activity_tests::{fleet, tab_to_all_card, with_reads};
+use super::ui_activity_tests::{fleet, read_as, tab_to_all_card, with_reads};
 use super::ui_frame::tab;
 use super::ui_harness::{all_rects, frame, rect_with, texts};
 use crate::theme::{ACCENT, ACCENT_BG, ACCENT_LINE, BG_PANEL, LINE, LINE_SOFT, SIDEBAR_WIDTH};
@@ -140,8 +140,33 @@ fn the_legend_shows_each_step_with_its_marks() {
 	}
 }
 
+/// The sentence an empty grid paints when its matching rows are all quiet and folded below it.
+const FOLDED: &str = "Quiet repositories are folded.";
+
+/// The grid paints the folded sentence and is named by it, the closing quiet row is drawn under
+/// it, and nothing says that no repository matches.
+fn named_as_folded(ctx: &egui::Context, state: &mut AppState) {
+	let painted = texts(&frame(ctx, state, Vec::new()));
+	assert!(painted.iter().any(|t| t == FOLDED), "{painted:?}");
+	assert!(
+		painted
+			.iter()
+			.any(|t| t.starts_with('▸') && t.contains("quiet")),
+		"the quiet row is under the grid: {painted:?}"
+	);
+	assert!(
+		!painted.iter().any(|t| t == "No repository matches."),
+		"{painted:?}"
+	);
+	let nodes = a11y_frame(ctx, state);
+	let grid = find(&nodes, Role::Grid, "Quiet repositories");
+	assert_eq!(grid.name, FOLDED);
+}
+
 /// An empty grid is still one Tab stop, so it carries the sentence it paints as its name: with no
-/// repository listed, and with a filter no repository matches (audit-frontend-1795315864).
+/// repository listed, with a filter no repository matches (audit-frontend-1795315864), and when
+/// every matching repository is quiet and folded into the row below it
+/// (audit-web-design-guidelines-1795327983).
 #[test]
 fn an_empty_grid_is_named_by_the_sentence_it_paints() {
 	let ctx = egui::Context::default();
@@ -160,4 +185,13 @@ fn an_empty_grid_is_named_by_the_sentence_it_paints() {
 	let nodes = a11y_frame(&ctx, &mut state);
 	let grid = find(&nodes, Role::Grid, "No repository");
 	assert_eq!(grid.name, "No repository matches.");
+
+	// Every repository read as quiet: under All they fold into the closing row.
+	let (ctx, mut state) = shown();
+	read_as(&mut state, "a", 0, 0);
+	read_as(&mut state, "b", 0, 0);
+	named_as_folded(&ctx, &mut state);
+	// Under Ahead the one repository that matches, b, is quiet and folds the same way.
+	state.activity.filter = Some(Tile::Ahead);
+	named_as_folded(&ctx, &mut state);
 }
