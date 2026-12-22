@@ -37,6 +37,9 @@ All notable changes to repose are recorded here. The format follows
 - Activity now starts its fresh commit-history reads once the status pass has finished, at
   start-up and on Refresh. Before, its four history reads started alongside the status reads and
   could hold half of git's eight read slots while the statuses were still being read.
+- When every repository that matches the Activity filter is quiet and folded into the row under
+  the grid, the empty grid now says "Quiet repositories are folded." Before, it said "No
+  repository matches." above the very row that listed them, and a screen reader heard the same.
 
 ## [2.2.0] - 2026-12-19
 
