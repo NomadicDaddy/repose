@@ -1,4 +1,4 @@
-//! remediation-20261219-repository-at-a-drive-root-is-refused: a repository at the root of a
+//! stage-and-commit clause 19 (from the drive-root remediation): a repository at the root of a
 //! drive is not refused, since there is nothing above it to keep git out of. The root here is a
 //! subst drive over a temporary repository, so the test needs no spare disk; it uses only
 //! refusal(), read_status(), stage() and commit(), which main had too, so on main it fails with

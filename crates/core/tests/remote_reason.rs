@@ -1,5 +1,5 @@
 //! Why a remote URL has no page: a path on disk, or a URL that https_page refuses. The menu shows
-//! a different reason for each (remediation-20261104-remote-page-refusal-tooltip).
+//! a different reason for each (remote-page-sanitization clause 7).
 
 use repose_core::git::remote::{NoPage, https_page, no_page_reason};
 

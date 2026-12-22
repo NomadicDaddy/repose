@@ -92,7 +92,7 @@ fn the_users_own_ceiling_still_applies() {
 	assert_eq!(none.as_deref(), Some(OsStr::new(r"C:\nowhere")));
 }
 
-/// remediation-20261219-repository-at-a-drive-root-is-refused: a drive or share root has no
+/// stage-and-commit clause 19 (from the drive-root remediation): a drive or share root has no
 /// folder above it, so it is not refused and adds no entry of its own; the user's list is passed
 /// as given, with no leading separator (git reads a leading empty entry as "resolve none of
 /// these"). Neither root needs to exist: nothing above a root is looked up.
