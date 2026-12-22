@@ -86,12 +86,13 @@ fn a_repository_at_a_drive_root_reads_stages_and_commits() {
 		.find(|(name, _)| *name == OsStr::new("GIT_CEILING_DIRECTORIES"))
 		.and_then(|(_, value)| value)
 		.expect("the resolved folder's parent is the ceiling");
+	// Resolved too: TEMP can hold a short 8.3 name, as on GitHub's runner; the ceiling never does.
 	let above = repo.path.parent().expect("temp folder has a parent");
+	let above = above.canonicalize().expect("the parent resolves");
+	let above = above.to_string_lossy().to_lowercase();
+	let above = above.trim_start_matches(r"\\?\");
 	let set = set.to_string_lossy().to_lowercase();
-	assert!(
-		set.starts_with(&above.to_string_lossy().to_lowercase()),
-		"{set}"
-	);
+	assert!(set.starts_with(above), "{set} is not under {above}");
 	let status = read_status(root).expect("status reads at a drive root");
 	assert_eq!(status.head.as_deref(), Some("main"));
 
