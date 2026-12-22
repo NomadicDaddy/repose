@@ -6,11 +6,14 @@ pub mod activity;
 #[cfg(test)]
 mod activity_start_tests;
 mod app_state;
+mod ask;
 mod backstop;
 mod branches;
 mod diff;
 mod diff_size;
 mod files;
+#[cfg(test)]
+mod handoff_tests;
 mod history;
 mod history_load;
 #[cfg(test)]
@@ -23,6 +26,8 @@ mod refresh;
 mod remote;
 mod scan;
 mod select;
+#[cfg(test)]
+mod select_any_folder_tests;
 #[cfg(test)]
 mod selection_tests;
 mod settings;

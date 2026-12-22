@@ -85,6 +85,12 @@ pub struct AppState {
 	pub(crate) file_serial: u64,
 	/// A repository asked for on the command line, applied when discovery first lists it.
 	pub requested_selection: Option<PathBuf>,
+	/// Repositories asked for with --select during a scan, oldest first, whose folders are added to
+	/// the roots if that scan does not list them (open-in-repose-from-explorer clause 2).
+	pub unlisted: Vec<PathBuf>,
+	/// What the last --select did, on the status line: a root added, a submodule shown as its
+	/// parent, or why nothing was opened.
+	pub select_note: Option<String>,
 	/// A working-tree diff asked for on the command line (path, inline), opened on the selected
 	/// repository once discovery has run.
 	pub requested_diff: Option<(String, bool)>,
@@ -152,6 +158,8 @@ impl AppState {
 			file_view: None,
 			file_serial: 0,
 			requested_selection: None,
+			unlisted: Vec::new(),
+			select_note: None,
 			requested_diff: None,
 			requested_file: None,
 			notice: None,

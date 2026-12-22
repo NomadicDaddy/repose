@@ -126,8 +126,13 @@ changed; the GitHub releases are the published ones. The specification is in
 ## Command-line flags
 
 - `--config <path>`: read this config file instead of `%APPDATA%\repose\config.toml`.
-- `--select <path>`: open on this repository. Without it, starting from inside a listed
-  repository selects that one, and starting anywhere else opens on Activity.
+- `--select <folder>`: open on the repository or worktree that holds this folder. When it isn't
+  listed, because it is outside every root, deeper than `depth` or under an excluded folder, its
+  folder is added to the roots (you can remove it again in Settings) and the status line says
+  so. A folder inside a submodule opens its parent repository; a folder in no repository, or one
+  whose `.git` repose can't read, opens nothing and the status line says why. If repose is
+  already running, the running window comes forward and opens it. Without `--select`, starting
+  from inside a listed repository selects that one, and starting anywhere else opens on Activity.
 - `--view changes|history|files|branches`: open on this tab. Any other value, or none, is
   refused with a message naming the four, and repose exits with code 2.
 - `--file <path>`: open this file's working-tree diff; `--inline` shows it inline.

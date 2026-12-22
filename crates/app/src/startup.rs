@@ -126,7 +126,12 @@ pub(crate) fn run() -> eframe::Result {
 				app.lanes_probe = Some(measure_lanes::LanesProbe::new(out, args.select.clone()));
 			}
 			app.state.view = args.view;
-			app.state.start_on(args.select.or_else(repo_at_cwd));
+			// --select takes any folder and opens on the repository that holds it
+			// (open-in-repose-from-explorer); with none, the working folder's repository, or Activity.
+			match args.select {
+				Some(folder) => app.state.start_select(&cc.egui_ctx, folder),
+				None => app.state.start_on(repo_at_cwd()),
+			}
 			app.state.requested_diff = args.file.map(|f| (f, args.inline));
 			app.state.requested_file = args.open;
 			Ok(Box::new(app))

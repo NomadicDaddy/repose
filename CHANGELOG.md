@@ -18,9 +18,19 @@ All notable changes to repose are recorded here. The format follows
   follows the row's own buttons: Stage waits while a conflicted file still holds conflict
   markers, a discard git would refuse is not offered, and while another write runs these items
   are disabled with why while Open and the copy items still work.
+- `--select` takes any folder and opens on the repository or worktree that holds it, at start-up
+  or handed to a running repose. A repository repose doesn't list, because it is outside every
+  root, deeper than `depth` or under an excluded folder, has its folder added to the roots, saved
+  as Settings saves them, and the status line says so. A folder inside a submodule opens its
+  parent repository; a folder in no repository, or whose `.git` repose can't read, opens nothing,
+  and the status line says why. If saving the new root fails, nothing changes but the status
+  line. This is the first half of Explorer's "Open in Repose" item.
 
 ### Fixed
 
+- Two launches that hand off to the running repose at nearly the same moment both reach it.
+  Before, the second launch's request replaced the first's if the window hadn't read it yet, and
+  one written while the window was reading could be cleared unread.
 - After Cancel in the discard confirmation, keyboard focus now stays on the row or button that
   opened it. Before, it came back for a moment and was then lost.
 - A repository at the root of a drive or share, such as E:\ itself, now reads, stages and commits

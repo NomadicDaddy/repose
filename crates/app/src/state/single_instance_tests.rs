@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use eframe::egui;
 
 use super::{AppState, View};
-use crate::single_instance::{Handoff, Instance, acquire, apply, decode, encode};
+use crate::handoff::{Handoff, decode, encode};
+use crate::single_instance::{Instance, acquire, apply};
 
 #[test]
 fn a_handoff_round_trips_and_ignores_what_it_does_not_know() {
@@ -29,6 +30,16 @@ fn a_handoff_round_trips_and_ignores_what_it_does_not_know() {
 		Handoff::default()
 	);
 	assert_eq!(decode(""), Handoff::default());
+}
+
+/// A folder on disk with a `.git` directory, which `classify` accepts as a repository: a
+/// `--select` resolves on disk now, so one the list doesn't hold yet has to exist
+/// (open-in-repose-from-explorer clause 1). The caller removes it.
+pub(super) fn repo_folder(label: &str) -> PathBuf {
+	let dir = std::env::temp_dir().join(format!("repose-{label}-{}", std::process::id()));
+	let _ = fs::remove_dir_all(&dir);
+	fs::create_dir_all(dir.join(".git")).unwrap_or_else(|e| panic!("a .git folder: {e}"));
+	dir
 }
 
 /// A window listing one repository at `D:\fx\listed`, with no roots, so a scan finds nothing.
@@ -66,19 +77,18 @@ fn a_handoff_selects_now_or_waits_for_the_scan_and_keeps_every_flag() {
 	assert!(state.lanes);
 
 	let mut state = listed_state();
+	let not_yet = repo_folder("handoff-not-yet");
 	let later = Handoff {
-		select: Some(PathBuf::from("D:\\fx\\not-yet")),
+		select: Some(not_yet.clone()),
 		..Handoff::default()
 	};
 	apply(&ctx, &mut state, later);
-	assert_eq!(
-		state.requested_selection,
-		Some(PathBuf::from("D:\\fx\\not-yet"))
-	);
+	assert_eq!(state.requested_selection, Some(not_yet.clone()));
 	assert!(
 		state.scanning,
 		"it waits for a scan's result instead of being dropped"
 	);
+	let _ = fs::remove_dir_all(&not_yet);
 
 	let mut state = listed_state();
 	state.select(PathBuf::from("D:\\fx\\listed"));
@@ -113,16 +123,18 @@ fn a_deferred_handoff_leaves_activity_when_its_repository_lands() {
 		state.activity.shown,
 		"a launch without --select opens on Activity"
 	);
+	let arrives = repo_folder("handoff-arrives");
 	let later = Handoff {
-		select: Some(PathBuf::from("D:\\fx\\arrives")),
+		select: Some(arrives.clone()),
 		view: Some(View::History),
 		..Handoff::default()
 	};
 	apply(&ctx, &mut state, later);
-	let arrived = RepoSummary::new(PathBuf::from("D:\\fx\\arrives"), RepoKind::Repository);
+	let arrived = RepoSummary::new(arrives.clone(), RepoKind::Repository);
 	let listed = RepoSummary::new(PathBuf::from("D:\\fx\\listed"), RepoKind::Repository);
 	state.merge_discovered(vec![listed, arrived]);
-	assert_eq!(state.selected, Some(PathBuf::from("D:\\fx\\arrives")));
+	let _ = fs::remove_dir_all(&arrives);
+	assert_eq!(state.selected, Some(arrives));
 	assert!(!state.activity.shown, "the repository shows, not Activity");
 	assert_eq!(state.view, View::History);
 	assert!(

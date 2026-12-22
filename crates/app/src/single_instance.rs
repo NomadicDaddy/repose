@@ -13,25 +13,12 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use eframe::egui;
-use repose_core::model::path_key;
 
-use crate::state::{AppState, View};
+use crate::handoff::{self, Handoff, hand_off};
+use crate::state::AppState;
 
 const LOCK: &str = "repose.lock";
-const HANDOFF: &str = "repose.handoff";
 const POLL: Duration = Duration::from_millis(250);
-
-/// What a second launch asked the running process for: every flag a start-up acts on, so a launch
-/// does the same whether or not repose is already running (Roger 5Q-5 on 0a3048d).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Handoff {
-	pub select: Option<PathBuf>,
-	pub view: Option<View>,
-	/// `--file` and whether `--inline` came with it.
-	pub file: Option<(String, bool)>,
-	pub open: Option<String>,
-	pub lanes: bool,
-}
 
 /// This process runs the window, holding the lock while it can; or another process holds it.
 pub enum Instance {
@@ -130,29 +117,25 @@ pub fn run(instance: Instance, ctx: &egui::Context) -> Running {
 	}
 }
 
-/// Writes `handoff` for the running process: to a sibling file first, then renamed into place,
-/// so it never reads half a file.
-pub fn hand_off(dir: &Path, handoff: &Handoff) -> std::io::Result<()> {
-	let staged = dir.join(format!("{HANDOFF}.{}", std::process::id()));
-	fs::write(&staged, encode(handoff))?;
-	fs::rename(&staged, dir.join(HANDOFF))
-}
-
-/// Watches for hand-offs in `dir` on a thread, waking a frame for each one. A hand-off already
+/// Watches for hand-offs in `dir` on a thread, waking a frame when any arrive. A hand-off already
 /// there when it starts is applied, not deleted: a second launch can write it between this
-/// process taking the lock and the window existing (Roger 5Q-1 on 0a3048d).
+/// process taking the lock and the window existing (Roger 5Q-1 on 0a3048d). Several waiting
+/// together are sent in the order they were written.
 pub fn listen(dir: PathBuf, ctx: egui::Context) -> Receiver<Handoff> {
 	let (tx, rx) = channel();
-	let path = dir.join(HANDOFF);
 	std::thread::spawn(move || {
 		loop {
 			std::thread::sleep(POLL);
-			let Ok(text) = fs::read_to_string(&path) else {
+			let Ok(arrived) = handoff::take(&dir) else {
 				continue;
 			};
-			let _ = fs::remove_file(&path);
-			if tx.send(decode(&text)).is_err() {
-				return;
+			if arrived.is_empty() {
+				continue;
+			}
+			for one in arrived {
+				if tx.send(one).is_err() {
+					return;
+				}
 			}
 			ctx.request_repaint();
 		}
@@ -160,105 +143,39 @@ pub fn listen(dir: PathBuf, ctx: egui::Context) -> Receiver<Handoff> {
 	rx
 }
 
-/// Shows the window, brings it forward and applies the hand-off as a start-up would. A repository
-/// already listed is selected at once (a worktree under its expanded parent); one not listed yet,
-/// during the first scan, waits for that scan's result through `start_on`, as a start-up --select
-/// does, which also leaves Activity so the repository shows when it lands (Roger 5Q-1 on 0a3048d
-/// and 6fb4d15). --file and --open take the start-up route too: they are requested, and a scan
+/// Shows the window, brings it forward and applies the hand-off as a start-up would. --select goes
+/// through `AppState::ask_for`, as at start-up: a listed row is selected at once (a worktree under
+/// its expanded parent), and one a scan under way may still list waits for its result, which also
+/// leaves Activity so the repository shows when it lands (Roger 5Q-1 on 0a3048d and 6fb4d15). --file and --open take the start-up route too: they are requested, and a scan
 /// lands them on the repository once it is selected (5Q-5). --view and --lanes apply at once.
 pub fn apply(ctx: &egui::Context, state: &mut AppState, handoff: Handoff) {
 	crate::tray::show_window(ctx, state);
-	if let Some(wanted) = &handoff.select {
-		let key = path_key(wanted);
-		let hit = state.repos.iter().find_map(|r| {
-			if path_key(&r.path) == key {
-				return Some((r.path.clone(), None));
-			}
-			let wt = r.worktrees.iter().find(|w| path_key(&w.path) == key)?;
-			Some((wt.path.clone(), Some(r.path.clone())))
-		});
-		match hit {
-			Some((path, parent)) => {
-				if let Some(parent) = parent {
-					state.expanded.insert(parent, true);
-				}
-				state.select(path);
-			}
-			None => state.start_on(Some(wanted.clone())),
-		}
-	}
+	// The folder resolves to the row that holds it, a root is added when it isn't listed, and a
+	// folder in no repository changes nothing but the status line (open-in-repose-from-explorer).
+	let found = match handoff.select {
+		Some(folder) => state.ask_for(ctx, folder),
+		None => true,
+	};
 	if let Some(view) = handoff.view {
 		state.view = view;
 	}
 	if handoff.lanes {
 		state.lanes = true;
 	}
-	let wants_open = handoff.file.is_some() || handoff.open.is_some();
+	// --file and --open belong to the repository asked for, so they are dropped when it resolved
+	// to nothing rather than opened on whatever was selected before.
+	let wants_open = found && (handoff.file.is_some() || handoff.open.is_some());
 	if wants_open {
 		state.requested_diff = handoff.file;
 		state.requested_file = handoff.open;
 		if state.requested_selection.is_none()
-			&& let Some(target) = handoff.select.or_else(|| state.selected.clone())
+			&& let Some(target) = state.selected.clone()
 		{
 			state.start_on(Some(target));
 		}
-	}
-	if (wants_open || state.requested_selection.is_some()) && !state.scanning {
-		state.start_scan(ctx);
+		if !state.scanning {
+			state.start_scan(ctx);
+		}
 	}
 	ctx.request_repaint();
-}
-
-pub fn encode(handoff: &Handoff) -> String {
-	let mut text = String::new();
-	if let Some(select) = &handoff.select {
-		text.push_str(&format!("select={}\n", select.display()));
-	}
-	if let Some(view) = handoff.view {
-		text.push_str(&format!("view={}\n", view_name(view)));
-	}
-	if let Some((file, inline)) = &handoff.file {
-		text.push_str(&format!("file={file}\n"));
-		if *inline {
-			text.push_str("inline=1\n");
-		}
-	}
-	if let Some(open) = &handoff.open {
-		text.push_str(&format!("open={open}\n"));
-	}
-	if handoff.lanes {
-		text.push_str("lanes=1\n");
-	}
-	text
-}
-
-pub fn decode(text: &str) -> Handoff {
-	let mut handoff = Handoff::default();
-	let mut inline = false;
-	for line in text.lines() {
-		match line.split_once('=') {
-			Some(("select", path)) if !path.is_empty() => {
-				handoff.select = Some(PathBuf::from(path))
-			}
-			Some(("view", name)) => handoff.view = crate::cli::view(Some(name)).ok(),
-			Some(("file", path)) if !path.is_empty() => handoff.file = Some((path.into(), false)),
-			Some(("inline", "1")) => inline = true,
-			Some(("open", path)) if !path.is_empty() => handoff.open = Some(path.into()),
-			Some(("lanes", "1")) => handoff.lanes = true,
-			_ => {}
-		}
-	}
-	if let Some((_, i)) = &mut handoff.file {
-		*i = inline;
-	}
-	handoff
-}
-
-fn view_name(view: View) -> &'static str {
-	match view {
-		View::Changes => "changes",
-		View::History => "history",
-		View::Files => "files",
-		View::Branches => "branches",
-	}
 }

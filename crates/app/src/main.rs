@@ -23,6 +23,7 @@
 mod cli;
 mod diff_rows;
 mod file_tree;
+mod handoff;
 mod highlight;
 mod lanes;
 mod measure_lanes;

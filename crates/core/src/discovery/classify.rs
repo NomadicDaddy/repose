@@ -24,8 +24,7 @@ pub fn classify(dir: &Path) -> Option<Found> {
 	if !dot.is_file() {
 		return None;
 	}
-	let text = fs::read_to_string(&dot).ok()?;
-	let gitdir = resolve_gitdir(dir, text.trim().strip_prefix("gitdir:")?.trim());
+	let gitdir = gitdir_of(dir)?;
 	if is_submodule_gitdir(&gitdir) {
 		// A submodule checkout: counted on its parent, never a row of its own.
 		return None;
@@ -41,6 +40,16 @@ pub fn classify(dir: &Path) -> Option<Found> {
 	read_head(&gitdir, &gitdir, &mut summary);
 	summary.submodules = submodule_count(dir);
 	Some(Found::Repository(summary))
+}
+
+/// The git directory a `.git` file names, resolved against `dir`; None when the file can't be read
+/// or has no `gitdir:` line.
+pub(super) fn gitdir_of(dir: &Path) -> Option<PathBuf> {
+	let text = fs::read_to_string(dir.join(".git")).ok()?;
+	Some(resolve_gitdir(
+		dir,
+		text.trim().strip_prefix("gitdir:")?.trim(),
+	))
 }
 
 /// Resolves `gitdir:` against the checkout and folds `.` and `..` away, so a worktree written with
@@ -62,7 +71,7 @@ fn resolve_gitdir(dir: &Path, raw: &str) -> PathBuf {
 }
 
 /// A submodule's `.git` file points into its parent's `.git/modules/<path>`.
-fn is_submodule_gitdir(gitdir: &Path) -> bool {
+pub(super) fn is_submodule_gitdir(gitdir: &Path) -> bool {
 	let text = gitdir.to_string_lossy().replace('\\', "/");
 	text.contains("/.git/modules/")
 }

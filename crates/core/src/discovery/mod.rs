@@ -3,10 +3,12 @@
 
 mod classify;
 mod group;
+mod holding;
 mod walk;
 
 pub use classify::{Found, classify};
 pub use group::group;
+pub use holding::{Holding, holding};
 pub use walk::walk;
 
 use crate::config::{Config, name_excluded};

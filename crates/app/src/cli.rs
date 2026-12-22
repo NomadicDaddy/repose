@@ -23,7 +23,11 @@ pub const FLAGS: &[Flag] = &[
 		"<path>",
 		"Use this config file instead of %APPDATA%\\repose\\config.toml.",
 	),
-	flag("--select", "<path>", "Open on this repository."),
+	flag(
+		"--select",
+		"<folder>",
+		"Open on the repository that holds this folder, adding it to the roots if it is outside them.",
+	),
 	flag(
 		"--view",
 		"changes|history|files|branches",
