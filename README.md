@@ -79,8 +79,9 @@ changed; the GitHub releases are the published ones. The specification is in
   on the menu of a folder and of the empty space inside an open folder (not of a drive in This
   PC). On Windows 11 it is on the older, full menu: hold Shift and right-click, or choose "Show
   more options" where the first menu has it. Newer versions of Windows 11 can leave that entry
-  out; Settings > Personalization > Context menu turns it on. On Windows 10 it is on the menu
-  itself. It runs `repose.exe --select` on that folder, from the folder the installer used, so a
+  out; where Settings > Personalization > Context menu has a "Show more options" switch, turning
+  it on puts the entry back. On Windows 10 it should be on the menu itself, which hasn't been
+  tested. It runs `repose.exe --select` on that folder, from the folder the installer used, so a
   `repose.exe` moved by hand needs the installer run again. Running the installer again with the
   task unchecked removes the item, and so does uninstalling.
 - `pwsh scripts/build-installer.ps1` builds `target\installer\repose-setup.exe` from the staged
