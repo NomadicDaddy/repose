@@ -24,6 +24,9 @@ use crate::theme::*;
 const ROW_HEIGHT: f32 = 40.0;
 const HEADER_HEIGHT: f32 = 20.0;
 
+/// How far the focus ring reaches outside its name or cell: a 1-point gap and its 2-point stroke.
+const RING: f32 = 3.0;
+
 /// A place in the grid: the row, and the day, or None for the row's name.
 type Spot = (usize, Option<usize>);
 
@@ -151,14 +154,19 @@ pub(super) fn grid(
 		}
 		None => format!("{}, open History", rows[i].repo.accessible_name()),
 	};
+	// The focus ring lies 3 points outside its cell, so past the grid's own edges on a row's name,
+	// today and the last row. It is cut only where the list scrolls, with that room at the sides.
+	let ring_painter = ui
+		.painter()
+		.with_clip_rect(ui.clip_rect().expand2(vec2(RING, 0.0)));
 	let pointer = response.hover_pos();
 	let mut hovered = None;
 	let mut spot = |ui: &Ui, area: Rect, at: Spot, role: Role| {
 		if focused && (fr, fd) == at {
 			let ring = Stroke::new(2.0, ACCENT.get());
-			painter.rect_stroke(area.expand(1.0), RADIUS, ring, StrokeKind::Outside);
+			ring_painter.rect_stroke(area.expand(1.0), RADIUS, ring, StrokeKind::Outside);
 			// The grid is one Tab stop, so its list scrolls to the cell, ring included.
-			focus_scroll::focus_part(ui.ctx(), id, at, area.expand(3.0));
+			focus_scroll::focus_part(ui.ctx(), id, at, area.expand(RING));
 		}
 		if pointer.is_some_and(|p| area.contains(p)) {
 			hovered = Some(at);

@@ -15,13 +15,13 @@ use super::{AppState, View};
 use crate::screens::repo_list::scroll_key;
 use crate::theme::{ACCENT, SIDEBAR_WIDTH};
 
-/// The focused cell's two-pixel ring, with the clip it was painted under.
+/// The outer edge of the focused cell's two-pixel ring, with the clip it was painted under.
 fn ring(shapes: &[ClippedShape]) -> Option<(Rect, Rect)> {
 	fn walk(shape: &Shape) -> Option<Rect> {
 		match shape {
 			Shape::Vec(inner) => inner.iter().find_map(walk),
 			Shape::Rect(r) if r.stroke.color == ACCENT.get() && r.stroke.width == 2.0 => {
-				Some(r.rect)
+				Some(r.rect.expand(r.stroke.width))
 			}
 			_ => None,
 		}
@@ -37,13 +37,14 @@ fn ring_in_sight(ctx: &egui::Context, state: &mut AppState, when: &str) {
 		panic!("no focused cell {when}");
 	};
 	assert!(
-		clip.top() <= rect.top() && rect.bottom() <= clip.bottom(),
+		clip.contains_rect(rect),
 		"{when}: {rect:?} is cut by {clip:?}"
 	);
 }
 
 /// Up and Down through more repositories than fit keep the focused cell in sight, and one Tab from
-/// the grid reaches the quiet repositories' closing row, which then shows whole.
+/// the grid reaches the quiet repositories' closing row, which then shows whole. The ring is whole on
+/// all four sides, on a row's name at the left edge and on today at the right one.
 #[test]
 fn the_activity_grid_shows_its_focused_cell_and_its_closing_row() {
 	let ctx = egui::Context::default();
@@ -67,6 +68,9 @@ fn the_activity_grid_shows_its_focused_cell_and_its_closing_row() {
 			ring_in_sight(&ctx, &mut state, &format!("after {name} {}", i + 1));
 		}
 	}
+	frame(&ctx, &mut state, key(Key::End));
+	settle(&ctx, &mut state);
+	ring_in_sight(&ctx, &mut state, "on today");
 	assert_eq!(state.activity.cell.0, 0, "back on the first row");
 	frame(&ctx, &mut state, tab());
 	settle(&ctx, &mut state);

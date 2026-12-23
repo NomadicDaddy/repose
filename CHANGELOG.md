@@ -24,6 +24,8 @@ All notable changes to repose are recorded here. The format follows
   fully into view. Before, focus could land on something scrolled out of sight. This covers the
   repository list, the Changes, History, Files and Branches tabs, the Activity grid and Settings.
   The list moves only when focus does, so the wheel still scrolls it freely.
+- The focus outline in the Activity grid is drawn whole. On a repository's name it was missing its
+  left edge, and on the last row most of its bottom edge.
 - Refresh stops an Activity walk left over from before it: a repository whose history isn't being
   read yet is skipped, so the old walk no longer holds up the repository status checks. Activity
   is read again once they finish.
