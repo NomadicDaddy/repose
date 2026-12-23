@@ -44,7 +44,9 @@ shipped: `remote-sync` (Fetch on request) in 1.1.0, `light-theme` and `branch-gr
 icon (1.4.0) and the per-user installer (1.5.0). v1.6 to v2.1 followed (among them close to tray,
 Pull and Push, Check visibility, Suggest message and its style hints), released as 2.1.0. v2.2
 followed (the project link in the footer, git kept to each row's own repository, a missing worktree
-folder named plainly, and the gate and accessibility fixes), released as 2.2.0. v2.3 is implemented
-on main since (Activity at 150% scale, announced failures, `--select` on any folder with Explorer's
-"Open in Repose", and safer Cancel), with 2.3.0 the release candidate. `.aidd/spec.md` lists what is
-open; this task order covers v1.0 only.
+folder named plainly, and the gate and accessibility fixes), released as 2.2.0. v2.3 followed
+(Activity at 150% scale, announced failures, `--select` on any folder with Explorer's "Open in
+Repose", and safer Cancel), released as 2.3.0. v2.4 is implemented on main since (keyboard focus
+that always scrolls into view, a `.sha256` file beside each program, Dependabot, and an earlier
+300-line check), with 2.4.0 the release candidate. `.aidd/spec.md` lists what is open; this task
+order covers v1.0 only.
