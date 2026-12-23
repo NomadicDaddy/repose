@@ -1,16 +1,19 @@
 //! remediation-20261217-focused-row-stays-out-of-sight, where the keys move more than focus: the
 //! Activity grid's focused cell, one Tab stop holding every row, and the repository list, where an
-//! arrow moves the selection as well.
+//! arrow moves the selection as well. Also the one move of focus that must not scroll: a mouse press
+//! in a text box.
 
 use eframe::egui::epaint::{ClippedShape, Shape};
-use eframe::egui::{self, Key, Rect};
+use eframe::egui::{self, Event, Key, PointerButton, Rect, vec2};
 
-use super::AppState;
 use super::ui_activity_tests::read_as;
-use super::ui_focus_scroll_tests::{focused, in_sight, is_repository_row, many, rest, tab_to};
-use super::ui_harness::{frame, key, offset, settle, tab};
+use super::ui_focus_scroll_tests::{
+	focused, in_sight, is_repository_row, long_tabs, many, rest, tab_to,
+};
+use super::ui_harness::{frame, key, offset, settle, tab, wheel};
+use super::{AppState, View};
 use crate::screens::repo_list::scroll_key;
-use crate::theme::ACCENT;
+use crate::theme::{ACCENT, SIDEBAR_WIDTH};
 
 /// The focused cell's two-pixel ring, with the clip it was painted under.
 fn ring(shapes: &[ClippedShape]) -> Option<(Rect, Rect)> {
@@ -104,4 +107,75 @@ fn an_arrow_with_nothing_focused_still_centres_the_selection() {
 	);
 	assert!(offset(&ctx, scroll_key()).y > 0.0, "the list followed it");
 	assert!(!state.reveal_selected);
+}
+
+/// A press in a message box cut by the edge gives it focus and leaves it where it is, while the
+/// button is down and after it is let go, so a drag or a double-click selects what it was aimed at.
+#[test]
+fn a_mouse_press_in_a_cut_text_box_does_not_move_it() {
+	let ctx = egui::Context::default();
+	let mut state = long_tabs(View::Changes);
+	settle(&ctx, &mut state);
+	let is_text = |id| egui::text_edit::TextEditState::load(&ctx, id).is_some();
+	let mut message = None;
+	for _ in 0..200 {
+		frame(&ctx, &mut state, tab());
+		message = focused(&ctx)
+			.filter(|(id, rect, _)| rect.left() > SIDEBAR_WIDTH && is_text(*id))
+			.map(|(id, _, _)| id);
+		if message.is_some() {
+			break;
+		}
+	}
+	let Some(id) = message else {
+		panic!("Tab did not reach the message box");
+	};
+	settle(&ctx, &mut state);
+	ctx.memory_mut(|m| m.surrender_focus(id));
+	let place = || ctx.read_response(id).map(|r| (r.rect, r.interact_rect));
+	// Small turns of the wheel until an edge cuts the box.
+	let mut cut = None;
+	for _ in 0..40 {
+		let Some((rect, seen)) = place() else {
+			panic!("the box is gone");
+		};
+		if !seen.contains_rect(rect) {
+			cut = Some((rect, seen));
+			break;
+		}
+		let mut turn = wheel(rect.center());
+		for e in &mut turn {
+			if let Event::MouseWheel { delta, .. } = e {
+				*delta = vec2(0.0, -20.0);
+			}
+		}
+		frame(&ctx, &mut state, turn);
+		settle(&ctx, &mut state);
+	}
+	let Some((rect, seen)) = cut else {
+		panic!("the wheel never cut the box");
+	};
+	assert!(seen.height() > 4.0, "part of the box still shows: {seen:?}");
+	let at = seen.center();
+	let button = |pressed| Event::PointerButton {
+		pos: at,
+		button: PointerButton::Primary,
+		pressed,
+		modifiers: egui::Modifiers::default(),
+	};
+	frame(
+		&ctx,
+		&mut state,
+		vec![Event::PointerMoved(at), button(true)],
+	);
+	settle(&ctx, &mut state);
+	assert_eq!(
+		focused(&ctx).map(|f| f.0),
+		Some(id),
+		"the press gives it focus"
+	);
+	assert_eq!(place().map(|p| p.0), Some(rect), "it stays put while held");
+	frame(&ctx, &mut state, vec![button(false)]);
+	settle(&ctx, &mut state);
+	assert_eq!(place().map(|p| p.0), Some(rect), "and once let go");
 }

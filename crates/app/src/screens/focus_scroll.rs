@@ -20,7 +20,8 @@ pub(super) fn focus_part(ctx: &Context, id: Id, part: Part, rect: Rect) {
 
 /// Called last inside a scroll area named `area`: when focus has moved since the last frame to
 /// something in this area, scrolls just far enough to show the whole of it. Returns whether focus
-/// arrived here on this frame.
+/// arrived here on this frame. A text box takes focus as the mouse is pressed in it: that move is
+/// noted but scrolls nothing, or the text would slide under the pointer (Morticia #114468).
 pub(super) fn reveal(ui: &Ui, area: &'static str) -> bool {
 	let ctx = ui.ctx();
 	let focused = ctx.memory(|m| m.focused());
@@ -38,6 +39,9 @@ pub(super) fn reveal(ui: &Ui, area: &'static str) -> bool {
 	let Some((id, _)) = now.filter(|_| now != before) else {
 		return false;
 	};
+	if ctx.input(|i| i.pointer.any_pressed() || i.pointer.any_down()) {
+		return false;
+	}
 	let Some(widget) = ctx.read_response(id) else {
 		return false;
 	};
