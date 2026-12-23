@@ -1,10 +1,10 @@
-# The repose gate: format, clippy, tests, advisory audit, release build, release staging, the
-# 300-line file limit and the notices check; then the measurements (reported, never failed:
+# The repose gate: the 300-line file limit, format, clippy, tests, advisory audit, release build,
+# release staging and the notices check; then the measurements (reported, never failed:
 # Phillip, 2026-11-01) and, after a green run on a clean main, the per-user copy refresh, which
 # never changes the exit code. Prints QC_EXIT=<code> last.
 #
 # Steps that passed before with exactly the same inputs are not rerun (quality-gate-cache; see
-# scripts/gate-cache.ps1): format, clippy, tests, the release build, the 300-line check, the
+# scripts/gate-cache.ps1): the 300-line check, format, clippy, tests, the release build, the
 # notices check and the startup and idle measurements. A hit prints CACHED with the time of the
 # original pass. The advisory audit and release staging always run, and a failure is never cached.
 # -NoCache runs every step regardless, and still records passes.
@@ -46,6 +46,16 @@ function CachedStep($name, [string[]] $paths, [string[]] $facts, [scriptblock] $
     if (-not (Invoke-GateStep -Name $name -Paths $paths -Facts $facts -Body $body -Artifact $artifact -NoCache:$NoCache)) { $script:exit = 1 }
 }
 Step 'gate cache self-test' { pwsh -NoProfile -File (Join-Path $PSScriptRoot 'gate-cache-test.ps1') }
+# First of the checks on the sources, since it takes a second and is the commonest failure.
+# Physical lines, blank ones included, as the fleet's check:max-lines counts them; Measure-Object
+# -Line skipped blanks and let files of 302-308 lines through (Morticia L-1 on 8eebf0e). @()
+# keeps a one-line file a one-element array rather than a string.
+CachedStep 'file length (300 physical lines)' (@('crates') + $gateScripts) @() {
+    $long = @(Get-ChildItem -Path (Join-Path $root 'crates') -Recurse -Filter *.rs |
+        Where-Object { @(Get-Content $_.FullName).Count -gt 300 })
+    foreach ($f in $long) { Write-Host ("FAILED: {0} has {1} lines" -f $f.FullName, @(Get-Content $f.FullName).Count) }
+    $global:LASTEXITCODE = [int] ($long.Count -gt 0)
+}
 # The delivered leak guard is tested on every gate, in every clone, whether or not the hooks are
 # installed (audit-secret-handling-retention-1794018053), by the self-test smokestack delivers with
 # it (scripts/smokestack/check-leak-guard.sh, its cases and setup; it builds scratch repositories in
@@ -114,15 +124,6 @@ CachedStep 'cargo build --release' $compileInputs $buildFacts { cargo build --lo
 # executable, LICENSE, THIRD-PARTY-NOTICES.md and the toolchain's RUST-STD-COPYRIGHT.html, no
 # runtimes, listed as RELEASE lines in the log.
 Step 'release pair staged' { pwsh -NoProfile -File (Join-Path $PSScriptRoot 'stage-release.ps1') }
-# Physical lines, blank ones included, as the fleet's check:max-lines counts them; Measure-Object
-# -Line skipped blanks and let files of 302-308 lines through (Morticia L-1 on 8eebf0e). @()
-# keeps a one-line file a one-element array rather than a string.
-CachedStep 'file length (300 physical lines)' (@('crates') + $gateScripts) @() {
-    $long = @(Get-ChildItem -Path (Join-Path $root 'crates') -Recurse -Filter *.rs |
-        Where-Object { @(Get-Content $_.FullName).Count -gt 300 })
-    foreach ($f in $long) { Write-Host ("FAILED: {0} has {1} lines" -f $f.FullName, @(Get-Content $f.FullName).Count) }
-    $global:LASTEXITCODE = [int] ($long.Count -gt 0)
-}
 # The notices depend on the manifests, lockfile, the two licence texts the generator copies in
 # whole (LICENSE and the vendored PowerShell grammar's LICENSE.txt), the licence folder, the
 # notices file, the script and the helper it dot-sources (font-copyright.ps1), and the toolchain,
