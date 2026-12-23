@@ -4,6 +4,29 @@ All notable changes to repose are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Each release now has a `.sha256` file beside `repose.exe` and `repose-setup.exe`, so you can
+  check a download with `sha256sum -c`.
+- Dependabot opens weekly pull requests for the Rust crates and the GitHub Actions the repository
+  uses. Nothing is merged automatically.
+
+### Changed
+
+- The gate checks file lengths before it formats, lints, tests or builds, so a file over 300 lines
+  is reported at the start of a run instead of after the release build.
+
+### Fixed
+
+- Moving keyboard focus with Tab, Shift+Tab or the arrow keys scrolls the row or control it reaches
+  fully into view. Before, focus could land on something scrolled out of sight. This covers the
+  repository list, the Changes, History, Files and Branches tabs, the Activity grid and Settings.
+  The list moves only when focus does, so the wheel still scrolls it freely.
+- Refresh stops an Activity read still running from before it, so the old read no longer slows
+  the repository status checks. Activity is read again once they finish.
+
 ## [2.3.0] - 2026-12-22
 
 ### Added

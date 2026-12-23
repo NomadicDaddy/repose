@@ -34,12 +34,13 @@ changed; the GitHub releases are the published ones. The specification is in
 - After cloning, run `git config core.hooksPath scripts/smokestack/hooks` once. It turns on the
   leak guard: a pre-commit hook that refuses a commit whose staged changes look like a secret.
   The hooks are copies delivered by smokestack, and a clone does not set the path by itself.
-- `pwsh scripts/qc.ps1` runs the full gate (the leak guard's self-test that smokestack delivers,
-  `scripts/smokestack/check-leak-guard.sh`, under Git's bash; format, clippy, tests, cargo audit, release build, the 300-line check, which
-  counts every line including blank ones, and the notices check) and stages the release files in `target/dist`:
-  `repose.exe`, `LICENSE`, `THIRD-PARTY-NOTICES.md` and `RUST-STD-COPYRIGHT.html`. Staging fails
-  if `repose.exe` names a Visual C++ runtime DLL (`scripts/check-no-vc-runtime.ps1`), since a clean
-  Windows install doesn't have one and the C runtime is linked into the exe. It then prints
+- `pwsh scripts/qc.ps1` runs the full gate (the 300-line check, which counts every line including
+  blank ones; the leak guard's self-test that smokestack delivers,
+  `scripts/smokestack/check-leak-guard.sh`, under Git's bash; format, clippy, tests, cargo audit,
+  release build and the notices check) and stages the release files in `target/dist`: `repose.exe`,
+  `repose.exe.sha256`, `LICENSE`, `THIRD-PARTY-NOTICES.md` and `RUST-STD-COPYRIGHT.html`. Staging
+  fails if `repose.exe` names a Visual C++ runtime DLL (`scripts/check-no-vc-runtime.ps1`), since a
+  clean Windows install doesn't have one and the C runtime is linked into the exe. It then prints
   the executable size, startup time and idle memory as `MEASURE` lines, which are reported
   against targets and never fail the gate (`-SkipMeasure` skips the startup and memory runs).
   When every step passed, the tree is clean and you are on `main`, it also refreshes a per-user
@@ -75,6 +76,9 @@ changed; the GitHub releases are the published ones. The specification is in
   that folder to your user PATH when it isn't there already. It upgrades an earlier install in
   place and stops if repose is running. Uninstall it from Settings > Apps: that removes the files,
   the shortcut and the PATH entry it added, and leaves your settings in `%APPDATA%\repose`.
+- From 2.4.0, each executable on a GitHub Release has a `.sha256` file beside it. With both in one
+  folder, `sha256sum -c repose-setup.exe.sha256` in Git Bash prints `repose-setup.exe: OK` when the
+  download is intact; `repose.exe.sha256` does the same for `repose.exe`.
 - The installer's task for Explorer's right-click menu, checked by default, puts "Open in Repose"
   on the menu of a folder and of the empty space inside an open folder (not of a drive in This
   PC). On Windows 11 it is on the older, full menu: hold Shift and right-click, or choose "Show

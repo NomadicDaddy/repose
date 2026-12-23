@@ -286,12 +286,13 @@ pixels. Phillip chooses from the screenshots and numbers; `decisions.md` records
 
 ## Quality gate
 
-`scripts/qc.ps1` starts with the gate-cache and leak-guard self-tests. It then runs
+`scripts/qc.ps1` starts with the gate-cache self-test, a 300 physical-line file check (blank
+lines count) over `crates/**/*.rs`, and the leak-guard self-test. It then runs
 `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`,
 `cargo test --locked --workspace --no-fail-fast`, `cargo audit` (through `scripts/audit.ps1`),
 `cargo build --locked --workspace --release`,
-staging the release files in `target/dist` (`scripts/stage-release.ps1`), a 300 physical-line file check (blank lines count)
-over `crates/**/*.rs`, the third-party notices check (`scripts/third-party-notices.ps1 -Check`),
+staging the release files in `target/dist` (`scripts/stage-release.ps1`),
+the third-party notices check (`scripts/third-party-notices.ps1 -Check`),
 then the measurements: the executable size and, unless `-SkipMeasure` is given, the median of
 three starts to a painted list and the private working set after 60 s idle with a diff open, in
 a disposable fixture repository the script creates and removes, sampled once `--measure-diff`
