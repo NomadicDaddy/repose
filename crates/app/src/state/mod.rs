@@ -84,6 +84,10 @@ mod ui_fetch_tests;
 #[cfg(test)]
 mod ui_filter_tests;
 #[cfg(test)]
+mod ui_focus_scroll_keys_tests;
+#[cfg(test)]
+mod ui_focus_scroll_tests;
+#[cfg(test)]
 mod ui_focus_tests;
 #[cfg(test)]
 mod ui_footer_link_tests;

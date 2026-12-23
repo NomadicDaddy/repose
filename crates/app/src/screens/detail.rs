@@ -8,7 +8,7 @@ use eframe::egui::{self, FontFamily, RichText, Ui};
 use super::detail_header::{path_line, remotes};
 use super::{
 	a11y, activity, branches, changes, close_guard, commit_box, confirm, diff, fetch, file_view,
-	files, history, settings,
+	files, focus_scroll, history, settings,
 };
 use crate::platform::Platform;
 use crate::state::{AppState, View};
@@ -122,14 +122,17 @@ pub fn show(root: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 			});
 			let scrolled = egui::ScrollArea::vertical()
 				.auto_shrink([false, false])
-				.show(ui, |ui| match state.view {
-					View::Changes => {
-						commit_box::show(ui, state);
-						changes::show(ui, state, platform);
+				.show(ui, |ui| {
+					match state.view {
+						View::Changes => {
+							commit_box::show(ui, state);
+							changes::show(ui, state, platform);
+						}
+						View::History => history::show(ui, state, platform),
+						View::Files => files::show(ui, state, platform),
+						View::Branches => branches::show(ui, state),
 					}
-					View::History => history::show(ui, state, platform),
-					View::Files => files::show(ui, state, platform),
-					View::Branches => branches::show(ui, state),
+					focus_scroll::reveal(ui, "detail");
 				});
 			// `--measure-lanes` counts only the frames in which this offset moved.
 			ui.data_mut(|d| d.insert_temp(offset_key(), scrolled.state.clamped_offset().y));

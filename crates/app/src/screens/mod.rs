@@ -20,6 +20,7 @@ mod diff_draw;
 mod fetch;
 pub mod file_view;
 pub mod files;
+mod focus_scroll;
 pub mod footer;
 pub mod history;
 mod menu;

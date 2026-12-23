@@ -8,7 +8,7 @@ use repose_core::model::RepoSummary;
 
 use super::repo_list_keys::keyboard;
 use super::status_line::status_line;
-use super::{a11y, menu, row};
+use super::{a11y, focus_scroll, menu, row};
 use crate::platform::Platform;
 use crate::state::{AppState, find};
 use crate::theme::*;
@@ -131,6 +131,7 @@ fn list(ui: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 					row_events(ui, state, wt, RowKind::Worktree, menu_key, &mut ev);
 				}
 			}
+			show_moved_row(ui, state, ev.reveal);
 		});
 	// The list's scroll state lives in egui memory under this id; test builds publish it so the UI
 	// test refresh_preserves_selection can read the offset back (live-refresh clause 5).
@@ -141,8 +142,26 @@ fn list(ui: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 	apply_events(ui, state, platform, &paths, ev);
 }
 
-/// After the rows are drawn: the selection's reveal is spent, then the chevron, click, origin
-/// read and menu action the rows recorded are applied.
+/// Scrolls to the row that took focus, or else centres the selected row when it asked to be shown.
+/// One arrow press can move both, and egui moves focus only as that frame ends, so with a widget
+/// focused the selection's ask waits one frame to see whether a row takes focus.
+fn show_moved_row(ui: &Ui, state: &mut AppState, selected: Option<egui::Rect>) {
+	let focus_arrived = focus_scroll::reveal(ui, "repositories");
+	let focus_may_move = ui.memory(|m| m.focused().is_some())
+		&& ui.input(|i| i.key_pressed(Key::ArrowUp) || i.key_pressed(Key::ArrowDown));
+	if state.reveal_selected && !focus_arrived && focus_may_move {
+		ui.ctx().request_repaint();
+		return;
+	}
+	if let Some(rect) = selected.filter(|_| !focus_arrived) {
+		ui.scroll_to_rect(rect, Some(egui::Align::Center));
+	}
+	// Spent whether or not a row answered; the next move asks again.
+	state.reveal_selected = false;
+}
+
+/// After the rows are drawn: the chevron, click, origin read and menu action the rows recorded are
+/// applied.
 fn apply_events(
 	ui: &Ui,
 	state: &mut AppState,
@@ -155,9 +174,8 @@ fn apply_events(
 		toggled,
 		wants_remote,
 		action,
+		..
 	} = ev;
-	// The selected row was scrolled to this frame if it asked; the next move asks again.
-	state.reveal_selected = false;
 	// A click on the chevron closes a row whose worktrees are showing, whether the user or the
 	// filter opened it, and opens a row whose are not; the entry overrides the filter from then
 	// on, so the rows always change (Morticia L-6 on 4dc97d1).
@@ -187,6 +205,8 @@ struct RowEvents {
 	/// A menu opening on a row asks for that repository's origin URL; it lands a frame later.
 	wants_remote: Option<PathBuf>,
 	action: Option<menu::Action>,
+	/// The selected row's place, when the selection asks to be shown.
+	reveal: Option<egui::Rect>,
 }
 
 /// A parent row, whose chevron shows its worktrees, or a worktree row indented under it.
@@ -196,8 +216,8 @@ enum RowKind {
 	Worktree,
 }
 
-/// One row, parent or worktree: drawn, scrolled to when the selection asks, and its click,
-/// chevron, menu key and menu recorded in `ev`.
+/// One row, parent or worktree: drawn, with its click, chevron, menu key and menu recorded in
+/// `ev`, and its place when it is the selected row and the selection asks to be shown.
 fn row_events(
 	ui: &mut Ui,
 	state: &AppState,
@@ -216,7 +236,7 @@ fn row_events(
 	let drawn_selected = is_selected && !state.activity.shown;
 	let out = row::draw(ui, state, repo, drawn_selected, indent, expanded);
 	if is_selected && state.reveal_selected {
-		out.response.scroll_to_me(Some(egui::Align::Center));
+		ev.reveal = Some(out.response.rect);
 	}
 	if matches!(kind, RowKind::Parent { .. }) && out.chevron_clicked {
 		ev.toggled = Some(repo.path.clone());

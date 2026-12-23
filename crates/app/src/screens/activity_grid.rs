@@ -16,7 +16,7 @@ use super::activity_glyphs::{Glyphs, paint_cell, seed, step_colour};
 use super::activity_grid_row::{
 	badges, describe_cell, move_cell, name_line, note_line, open_history, truncated_note,
 };
-use super::{a11y, count_label};
+use super::{a11y, count_label, focus_scroll};
 use crate::state::AppState;
 use crate::state::activity::{DAYS, day_label, step};
 use crate::theme::*;
@@ -157,6 +157,8 @@ pub(super) fn grid(
 		if focused && (fr, fd) == at {
 			let ring = Stroke::new(2.0, ACCENT.get());
 			painter.rect_stroke(area.expand(1.0), RADIUS, ring, StrokeKind::Outside);
+			// The grid is one Tab stop, so its list scrolls to the cell, ring included.
+			focus_scroll::focus_part(ui.ctx(), id, at, area.expand(3.0));
 		}
 		if pointer.is_some_and(|p| area.contains(p)) {
 			hovered = Some(at);

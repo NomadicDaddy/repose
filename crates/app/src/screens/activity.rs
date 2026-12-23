@@ -14,6 +14,7 @@ use super::activity_glyphs::step_colour;
 use super::activity_grid::{grid, quiet_row};
 use super::activity_motion;
 use super::activity_tiles::tiles;
+use super::focus_scroll;
 use crate::state::AppState;
 use crate::state::activity::{
 	ActivityRead, DAYS, Tile, day_counts, in_tile, local_today, now_secs,
@@ -123,6 +124,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 					quiet_row(ui, state, quiet_count);
 				}
 				legend(ui);
+				focus_scroll::reveal(ui, "activity");
 			});
 	});
 }

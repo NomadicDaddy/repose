@@ -41,7 +41,10 @@ pub fn show(ctx: &egui::Context, state: &mut AppState) {
 			egui::ScrollArea::vertical()
 				.max_height(height)
 				.auto_shrink([false, true])
-				.show(ui, |ui| fields(ui, draft));
+				.show(ui, |ui| {
+					fields(ui, draft);
+					super::focus_scroll::reveal(ui, "settings");
+				});
 			draft.fresh = false;
 			if let Some(error) = &draft.error {
 				ui.add_space(6.0);
