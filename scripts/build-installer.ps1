@@ -2,8 +2,9 @@
 # target\dist, with the Inno Setup 7.1.1 compiler named by REPOSE_ISCC. Run it when cutting a
 # release, after a green gate on the release commit; the gate itself never needs Inno Setup, so it
 # stays meaningful on a host without it, CI's runner included. The version is Cargo.toml's
-# workspace version. Prints INSTALLER repose-setup.exe <bytes> <sha256> and exits 1 on any
-# missing input, a compiler other than 7.1.1, or a failed compile.
+# workspace version. Prints INSTALLER repose-setup.exe <bytes> <sha256>, writes that hash to
+# repose-setup.exe.sha256 beside it in the form `sha256sum -c` reads, and exits 1 on any missing
+# input, a compiler other than 7.1.1, or a failed compile.
 # Usage: pwsh scripts/build-installer.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -39,4 +40,5 @@ if ($LASTEXITCODE -ne 0) {
 $setup = Get-Item (Join-Path $out 'repose-setup.exe')
 $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
 Write-Host ("INSTALLER {0} {1} {2} (repose {3})" -f $setup.Name, $setup.Length, $hash, $version)
+[System.IO.File]::WriteAllText("$($setup.FullName).sha256", "$hash  $($setup.Name)`n")
 exit 0
