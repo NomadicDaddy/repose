@@ -19,7 +19,7 @@ similar = "3"
 # Syntax colouring: fancy-regex engines only, so no C dependency (resolved:
 # docs/specs/2026-11-01-repose-v1/technical-spec.md, Open decisions item 3).
 syntect = { version = "5", default-features = false, features = ["default-fancy"] }
-two-face = { version = "0.4", default-features = false, features = ["syntect-fancy"] }
+two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
 # File-system events for live refresh (ReadDirectoryChangesW on Windows).
 notify = "8.2"
 # Build-only: compiles assets/icon/repose.ico into the Windows executable (program-icon).
