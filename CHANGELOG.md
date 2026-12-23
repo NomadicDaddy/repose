@@ -30,6 +30,13 @@ All notable changes to repose are recorded here. The format follows
   read yet is skipped, so the old walk no longer holds up the repository status checks. Activity
   is read again once they finish.
 
+### Known at release
+
+- repose's code audits were last run on 2026-11-22, and were not run again for the 12 commits in
+  this release. It was accepted on its full gate and code reviews.
+- This installer had not been run on any machine when it was published. Its setup script is
+  unchanged from 2.3.0, whose installer was installed by hand on a Windows 11 PC.
+
 ## [2.3.0] - 2026-12-22
 
 ### Added

@@ -46,7 +46,6 @@ Pull and Push, Check visibility, Suggest message and its style hints), released 
 followed (the project link in the footer, git kept to each row's own repository, a missing worktree
 folder named plainly, and the gate and accessibility fixes), released as 2.2.0. v2.3 followed
 (Activity at 150% scale, announced failures, `--select` on any folder with Explorer's "Open in
-Repose", and safer Cancel), released as 2.3.0. v2.4 is implemented on main since (keyboard focus
-that always scrolls into view, a `.sha256` file beside each program, Dependabot, and an earlier
-300-line check), with 2.4.0 the release candidate. `.aidd/spec.md` lists what is open; this task
-order covers v1.0 only.
+Repose", and safer Cancel), released as 2.3.0. v2.4 followed (keyboard focus that always
+scrolls into view, a `.sha256` file beside each program, Dependabot, and an earlier 300-line check),
+released as 2.4.0. `.aidd/spec.md` lists what is open; this task order covers v1.0 only.
