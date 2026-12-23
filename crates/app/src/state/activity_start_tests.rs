@@ -5,11 +5,13 @@
 //! The fixture's paths are under %TEMP%\repose-ui, which no test creates, so a walk's spawn fails
 //! on the missing folder before any git runs; nothing here asserts what a walk returns.
 
+use std::sync::atomic::Ordering;
 use std::time::SystemTime;
 
 use eframe::egui;
 
-use super::ui_activity_tests::fleet;
+use super::activity::{ActivityMsg, ActivityRead};
+use super::ui_activity_tests::{fleet, path_of, read_as};
 use super::ui_harness::repo;
 use super::{AppState, Msg};
 
@@ -17,14 +19,8 @@ use super::{AppState, Msg};
 fn scanning_on_activity() -> AppState {
 	let mut state = fleet();
 	state.activity.shown = true;
-	begin_scan(&mut state);
+	state.begin_scan();
 	state
-}
-
-/// What start_scan does to the state, without starting the threads.
-fn begin_scan(state: &mut AppState) {
-	state.generation += 1;
-	state.scanning = true;
 }
 
 /// Sends one scan message at the current generation and pumps it; returns the serial after.
@@ -70,7 +66,38 @@ fn refresh_walks_activity_once_its_status_pass_is_done() {
 	let ctx = egui::Context::default();
 	let mut state = scanning_on_activity();
 	walks_start_on_done_only(&ctx, &mut state);
-	begin_scan(&mut state);
+	state.begin_scan();
+	walks_start_on_done_only(&ctx, &mut state);
+}
+
+/// Refresh during a walk stops it at once rather than at the scan's Done
+/// (remediation-20261220-activity-walk-runs-through-a-refresh): the serial its workers check
+/// before each read moves on, a read it had already sent is dropped, the rows it had filled keep
+/// what they hold, and Done then starts one walk.
+#[test]
+fn refresh_stops_a_walk_in_flight() {
+	let ctx = egui::Context::default();
+	let mut state = fleet();
+	state.show_activity(&ctx);
+	let walk = state.activity.serial;
+	assert_eq!(state.activity.live.load(Ordering::Relaxed), walk);
+	read_as(&mut state, "a", 3, 0);
+	state.begin_scan();
+	assert_ne!(
+		state.activity.live.load(Ordering::Relaxed),
+		walk,
+		"its workers stop"
+	);
+	let b = path_of(&state, "b");
+	let late = ActivityMsg {
+		serial: walk,
+		path: b.clone(),
+		result: Err("late".into()),
+	};
+	state.merge_activity(late);
+	let held = |state: &AppState, name| state.activity.reads.get(&path_of(state, name)).cloned();
+	assert!(matches!(held(&state, "b"), Some(ActivityRead::Loading)));
+	assert!(matches!(held(&state, "a"), Some(ActivityRead::Read(_))));
 	walks_start_on_done_only(&ctx, &mut state);
 }
 
@@ -79,7 +106,7 @@ fn refresh_walks_activity_once_its_status_pass_is_done() {
 fn done_walks_nothing_while_activity_is_hidden() {
 	let ctx = egui::Context::default();
 	let mut state = fleet();
-	begin_scan(&mut state);
+	state.begin_scan();
 	let before = state.activity.serial;
 	let g = state.generation;
 	assert_eq!(deliver(&ctx, &mut state, Msg::Done(g, Some(0))), before);
@@ -93,7 +120,7 @@ fn a_stale_done_walks_nothing() {
 	let ctx = egui::Context::default();
 	let mut state = scanning_on_activity();
 	let stale = state.generation;
-	begin_scan(&mut state);
+	state.begin_scan();
 	let before = state.activity.serial;
 	assert_eq!(deliver(&ctx, &mut state, Msg::Done(stale, Some(0))), before);
 	assert!(state.scanning);
@@ -107,7 +134,7 @@ fn a_stale_done_walks_nothing() {
 fn the_activity_button_waits_for_a_scan_in_progress() {
 	let ctx = egui::Context::default();
 	let mut state = fleet();
-	begin_scan(&mut state);
+	state.begin_scan();
 	let before = state.activity.serial;
 	state.show_activity(&ctx);
 	assert!(state.activity.shown);

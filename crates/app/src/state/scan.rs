@@ -18,11 +18,7 @@ impl AppState {
 	/// Walks the roots on a thread, then reads every status through a pool of eight workers.
 	/// Origins' visibility is kept: only Check visibility reads it again (remote-visibility).
 	pub fn start_scan(&mut self, ctx: &egui::Context) {
-		self.generation += 1;
-		self.scanning = true;
-		self.discovering = true;
-		self.remotes.clear();
-		self.remote_reads.clear();
+		self.begin_scan();
 		self.missing_roots = repose_core::config::missing_roots(&self.config);
 		start(
 			self.generation,
@@ -30,6 +26,18 @@ impl AppState {
 			self.tx.clone(),
 			ctx.clone(),
 		);
+	}
+
+	/// What a new scan resets before its threads start. An Activity walk still running stops here,
+	/// so it takes no read permits from the status pass; the scan's Done starts the next one
+	/// (remediation-20261220-activity-walk-runs-through-a-refresh).
+	pub(super) fn begin_scan(&mut self) {
+		self.generation += 1;
+		self.scanning = true;
+		self.discovering = true;
+		self.remotes.clear();
+		self.remote_reads.clear();
+		self.stop_activity();
 	}
 
 	/// Re-reads one repository's status after a write, without rescanning the roots.

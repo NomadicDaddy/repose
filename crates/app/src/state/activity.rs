@@ -38,9 +38,9 @@ pub enum ActivityRead {
 }
 
 pub struct ActivityMsg {
-	serial: u64,
-	path: PathBuf,
-	result: Result<Activity, String>,
+	pub(in crate::state) serial: u64,
+	pub(in crate::state) path: PathBuf,
+	pub(in crate::state) result: Result<Activity, String>,
 }
 
 /// Where the loading glyphs are (activity-loading-glyphs): not yet decided, falling since a time
@@ -78,7 +78,7 @@ pub struct ActivityState {
 	pub(in crate::state) serial: u64,
 	/// The serial the workers check before each read, so a superseded run stops early (Morticia
 	/// L-2 on 4051085).
-	live: Arc<AtomicU64>,
+	pub(in crate::state) live: Arc<AtomicU64>,
 }
 
 /// Today's local date as days since 1970-01-01; `offset_min` is the current minutes east of UTC.
@@ -143,12 +143,19 @@ impl AppState {
 		}
 	}
 
-	/// Reads the activity of every top-level repository (a worktree shares its repository's
-	/// history) on `WORKERS` threads; results land through `merge_activity`.
-	pub fn read_activity(&mut self, ctx: &egui::Context) {
+	/// Stops a walk in flight: its workers take no further read, and what they have already sent is
+	/// dropped. Rows already read keep what they hold until the next walk.
+	pub(super) fn stop_activity(&mut self) {
 		self.activity.serial += 1;
 		let serial = self.activity.serial;
 		self.activity.live.store(serial, Ordering::Relaxed);
+	}
+
+	/// Reads the activity of every top-level repository (a worktree shares its repository's
+	/// history) on `WORKERS` threads; results land through `merge_activity`.
+	pub fn read_activity(&mut self, ctx: &egui::Context) {
+		self.stop_activity();
+		let serial = self.activity.serial;
 		let since = now_secs() - DAYS as i64 * DAY - DAY;
 		let paths: VecDeque<PathBuf> = self.repos.iter().map(|r| r.path.clone()).collect();
 		for p in &paths {
