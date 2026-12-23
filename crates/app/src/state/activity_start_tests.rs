@@ -5,7 +5,6 @@
 //! The fixture's paths are under %TEMP%\repose-ui, which no test creates, so a walk's spawn fails
 //! on the missing folder before any git runs; nothing here asserts what a walk returns.
 
-use std::sync::atomic::Ordering;
 use std::time::SystemTime;
 
 use eframe::egui;
@@ -71,22 +70,23 @@ fn refresh_walks_activity_once_its_status_pass_is_done() {
 }
 
 /// Refresh during a walk stops it at once rather than at the scan's Done
-/// (remediation-20261220-activity-walk-runs-through-a-refresh): the serial its workers check
-/// before each read moves on, a read it had already sent is dropped, the rows it had filled keep
-/// what they hold, and Done then starts one walk.
+/// (remediation-20261220-activity-walk-runs-through-a-refresh): the Cancel its workers check
+/// before each read, and again once a read has its permit, is set; a read it had already sent is
+/// dropped; the rows it had filled keep what they hold; and Done then starts one walk.
 #[test]
 fn refresh_stops_a_walk_in_flight() {
 	let ctx = egui::Context::default();
 	let mut state = fleet();
 	state.show_activity(&ctx);
 	let walk = state.activity.serial;
-	assert_eq!(state.activity.live.load(Ordering::Relaxed), walk);
+	let workers = state.activity.walk.clone();
+	assert!(!workers.is_cancelled());
 	read_as(&mut state, "a", 3, 0);
 	state.begin_scan();
-	assert_ne!(
-		state.activity.live.load(Ordering::Relaxed),
-		walk,
-		"its workers stop"
+	assert!(workers.is_cancelled(), "its workers stop");
+	assert!(
+		!state.activity.walk.is_cancelled(),
+		"the next walk's do not"
 	);
 	let b = path_of(&state, "b");
 	let late = ActivityMsg {

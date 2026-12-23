@@ -5,11 +5,11 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use eframe::egui;
 use repose_core::git::activity::{Activity, CommitDay, read_activity};
+use repose_core::git::commands::Cancel;
 use repose_core::model::RepoSummary;
 
 use super::{AppState, Msg};
@@ -76,9 +76,9 @@ pub struct ActivityState {
 	/// The grid widget's id as last drawn, its one Tab stop.
 	pub grid_id: Option<egui::Id>,
 	pub(in crate::state) serial: u64,
-	/// The serial the workers check before each read, so a superseded run stops early (Morticia
-	/// L-2 on 4051085).
-	pub(in crate::state) live: Arc<AtomicU64>,
+	/// Stops the walk in flight: its workers check it before each read (Morticia L-2 on 4051085),
+	/// and a read still waiting for a permit never starts git (Roger #114463).
+	pub(in crate::state) walk: Cancel,
 }
 
 /// Today's local date as days since 1970-01-01; `offset_min` is the current minutes east of UTC.
@@ -143,12 +143,13 @@ impl AppState {
 		}
 	}
 
-	/// Stops a walk in flight: its workers take no further read, and what they have already sent is
-	/// dropped. Rows already read keep what they hold until the next walk.
+	/// Stops a walk in flight: its workers take no further read, one waiting for a permit gives up,
+	/// and what they have already sent is dropped. A read whose git is running finishes. Rows
+	/// already read keep what they hold until the next walk.
 	pub(super) fn stop_activity(&mut self) {
 		self.activity.serial += 1;
-		let serial = self.activity.serial;
-		self.activity.live.store(serial, Ordering::Relaxed);
+		self.activity.walk.cancel();
+		self.activity.walk = Cancel::new();
 	}
 
 	/// Reads the activity of every top-level repository (a worktree shares its repository's
@@ -164,14 +165,14 @@ impl AppState {
 		let queue = Arc::new(Mutex::new(paths));
 		for _ in 0..WORKERS {
 			let queue = Arc::clone(&queue);
-			let live = Arc::clone(&self.activity.live);
+			let walk = self.activity.walk.clone();
 			let tx = self.sender();
 			let ctx = ctx.clone();
 			std::thread::spawn(move || {
-				while live.load(Ordering::Relaxed) == serial {
+				while !walk.is_cancelled() {
 					let next = queue.lock().ok().and_then(|mut q| q.pop_front());
 					let Some(path) = next else { break };
-					let result = read_activity(&path, since).map_err(|e| e.to_string());
+					let result = read_activity(&path, since, &walk).map_err(|e| e.to_string());
 					let _ = tx.send(Msg::Activity(ActivityMsg {
 						serial,
 						path,

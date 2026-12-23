@@ -6,6 +6,7 @@ mod support;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use repose_core::git::activity::{MAX_WALK, read_activity};
+use repose_core::git::commands::Cancel;
 use support::TempRepo;
 
 fn now() -> i64 {
@@ -18,7 +19,7 @@ fn now() -> i64 {
 #[test]
 fn a_repository_with_no_commit_reads_as_empty() {
 	let repo = TempRepo::new("activity-empty");
-	let activity = read_activity(&repo.path, 0).unwrap_or_else(|e| panic!("{e}"));
+	let activity = read_activity(&repo.path, 0, &Cancel::new()).unwrap_or_else(|e| panic!("{e}"));
 	assert!(activity.commits.is_empty());
 	assert_eq!(activity.newest, None);
 	assert!(!activity.truncated);
@@ -44,7 +45,7 @@ fn a_walk_that_reaches_the_bound_says_it_was_truncated() {
 		));
 	}
 	repo.git_with_input(&["fast-import", "--quiet"], &stream);
-	let activity = read_activity(&repo.path, 0).unwrap_or_else(|e| panic!("{e}"));
+	let activity = read_activity(&repo.path, 0, &Cancel::new()).unwrap_or_else(|e| panic!("{e}"));
 	assert!(
 		activity.truncated,
 		"{} of {} commits",
@@ -54,7 +55,7 @@ fn a_walk_that_reaches_the_bound_says_it_was_truncated() {
 	assert_eq!(activity.commits.len(), MAX_WALK);
 
 	repo.git(&["update-ref", "refs/heads/main", "refs/heads/main~1"]);
-	let activity = read_activity(&repo.path, 0).unwrap_or_else(|e| panic!("{e}"));
+	let activity = read_activity(&repo.path, 0, &Cancel::new()).unwrap_or_else(|e| panic!("{e}"));
 	assert_eq!(activity.commits.len(), MAX_WALK);
 	assert!(
 		!activity.truncated,
@@ -73,7 +74,8 @@ fn commits_on_every_branch_count_once_each() {
 	repo.git(&["checkout", "-q", "-"]);
 	repo.write("c.txt", "three\n");
 	repo.commit_all("on main");
-	let activity = read_activity(&repo.path, now() - 3600).unwrap_or_else(|e| panic!("{e}"));
+	let activity =
+		read_activity(&repo.path, now() - 3600, &Cancel::new()).unwrap_or_else(|e| panic!("{e}"));
 	assert_eq!(
 		activity.commits.len(),
 		3,
@@ -90,7 +92,8 @@ fn a_cutoff_after_every_commit_still_reports_the_newest() {
 	let repo = TempRepo::new("activity-cutoff");
 	repo.write("a.txt", "one\n");
 	repo.commit_all("first");
-	let activity = read_activity(&repo.path, now() + 3600).unwrap_or_else(|e| panic!("{e}"));
+	let activity =
+		read_activity(&repo.path, now() + 3600, &Cancel::new()).unwrap_or_else(|e| panic!("{e}"));
 	assert!(
 		activity.commits.is_empty(),
 		"nothing at or after the cutoff"
@@ -123,7 +126,8 @@ fn a_new_commit_behind_an_old_dated_one_still_counts() {
 	]
 	.concat();
 	repo.git_with_input(&["fast-import", "--quiet"], &stream);
-	let activity = read_activity(&repo.path, t - 3600).unwrap_or_else(|e| panic!("{e}"));
+	let activity =
+		read_activity(&repo.path, t - 3600, &Cancel::new()).unwrap_or_else(|e| panic!("{e}"));
 	let mut times: Vec<i64> = activity.commits.iter().map(|c| c.time).collect();
 	times.sort_unstable();
 	assert_eq!(times, vec![t - 60, t], "both new commits, not the 2020 one");
@@ -146,7 +150,8 @@ fn a_commit_only_on_a_remote_tracking_ref_counts() {
 		branches.trim().is_empty(),
 		"no local branch holds it: {branches}"
 	);
-	let activity = read_activity(&repo.path, t - 3600).unwrap_or_else(|e| panic!("{e}"));
+	let activity =
+		read_activity(&repo.path, t - 3600, &Cancel::new()).unwrap_or_else(|e| panic!("{e}"));
 	assert_eq!(activity.commits.len(), 2, "{:?}", activity.commits);
 	assert_eq!(activity.newest, Some(t - 60));
 }
@@ -169,7 +174,7 @@ fn each_commit_carries_the_local_date_git_gives_it() {
 		"--date=format-local:%Y-%m-%d",
 		"--branches",
 	]);
-	let activity = read_activity(&repo.path, 0).unwrap_or_else(|e| panic!("{e}"));
+	let activity = read_activity(&repo.path, 0, &Cancel::new()).unwrap_or_else(|e| panic!("{e}"));
 	for line in printed.lines() {
 		let mut parts = line.split(' ');
 		let (Some(time), Some(date)) = (parts.next(), parts.next()) else {

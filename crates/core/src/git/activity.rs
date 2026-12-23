@@ -17,7 +17,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use super::commands::{GitError, Verb, run};
+use super::commands::{Cancel, GitError, Verb, run_cancellable};
 
 /// The most commits one read walks, which keeps a read of a very long history short.
 pub const MAX_WALK: usize = 20_000;
@@ -40,8 +40,9 @@ pub struct Activity {
 	pub truncated: bool,
 }
 
-/// Reads `repo`'s activity since `since` (seconds since the Unix epoch).
-pub fn read_activity(repo: &Path, since: i64) -> Result<Activity, GitError> {
+/// Reads `repo`'s activity since `since` (seconds since the Unix epoch). When `cancel` is set while
+/// the read waits for the pool, git never starts and the answer is `GitError::Cancelled`.
+pub fn read_activity(repo: &Path, since: i64, cancel: &Cancel) -> Result<Activity, GitError> {
 	// One commit past the bound, so a history of exactly MAX_WALK commits reads as complete
 	// (Morticia nit on 5c2b7f0); the extra one is only the evidence and is dropped.
 	let max = format!("--max-count={}", MAX_WALK + 1);
@@ -53,7 +54,7 @@ pub fn read_activity(repo: &Path, since: i64) -> Result<Activity, GitError> {
 		"--remotes",
 		"--",
 	];
-	let mut walked = parse_commits(&run(repo, Verb::Log, &args)?);
+	let mut walked = parse_commits(&run_cancellable(repo, Verb::Log, &args, Some(cancel))?);
 	let truncated = walked.len() > MAX_WALK;
 	walked.truncate(MAX_WALK);
 	Ok(Activity {
@@ -104,7 +105,36 @@ fn days_from_date(date: &str) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
-	use super::{CommitDay, days_from_date, parse_commits};
+	use std::sync::mpsc;
+	use std::time::Duration;
+
+	use super::super::pool::{POOL_SIZE, Permit};
+	use super::{Cancel, CommitDay, GitError, days_from_date, parse_commits, read_activity};
+
+	/// Roger #114463: a read already waiting for a permit when the walk is stopped gives up once it
+	/// gets one, before git starts. Only a read refused there answers Cancelled; one whose git
+	/// started in this empty `.git` answers Failed.
+	#[test]
+	fn a_read_cancelled_while_it_waits_for_a_permit_never_starts_git() {
+		let repo = std::env::temp_dir().join(format!("repose-queued-read-{}", std::process::id()));
+		std::fs::create_dir_all(repo.join(".git")).unwrap_or_else(|e| panic!("{e}"));
+		let held: Vec<Permit> = (0..POOL_SIZE).map(|_| Permit::acquire(false)).collect();
+		let cancel = Cancel::new();
+		let (tx, rx) = mpsc::channel();
+		let (path, given) = (repo.clone(), cancel.clone());
+		let reader = std::thread::spawn(move || tx.send(read_activity(&path, 0, &given)));
+		let waited = rx.recv_timeout(Duration::from_millis(300));
+		cancel.cancel();
+		drop(held);
+		let answer = rx.recv_timeout(Duration::from_secs(20));
+		let _ = reader.join();
+		let _ = std::fs::remove_dir_all(&repo);
+		assert!(waited.is_err(), "it did not wait for a permit: {waited:?}");
+		assert!(
+			matches!(answer, Ok(Err(GitError::Cancelled { .. }))),
+			"git was started: {answer:?}"
+		);
+	}
 
 	#[test]
 	fn each_commit_counts_once_and_bad_lines_are_skipped() {

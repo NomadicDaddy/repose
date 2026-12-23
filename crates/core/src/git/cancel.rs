@@ -1,10 +1,11 @@
-//! The user's Cancel for a running write.
+//! Cancel for a git request: the user's for a running write, the app's for a read still queued.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// A handle the user's Cancel sets; a write that was given it stops polling, kills git and the
-/// whole tree git started, and returns `GitError::Cancelled`.
+/// A handle Cancel sets. A write that was given it stops polling, kills git and the whole tree git
+/// started, and returns `GitError::Cancelled`; a read returns that only if git had not started yet
+/// (commands.rs `run_cancellable`).
 #[derive(Debug, Clone, Default)]
 pub struct Cancel(Arc<AtomicBool>);
 

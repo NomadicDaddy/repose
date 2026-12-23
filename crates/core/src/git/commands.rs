@@ -113,8 +113,10 @@ pub fn run(repo: &Path, verb: Verb, extra: &[&str]) -> Result<Vec<u8>, GitError>
 	run_cancellable(repo, verb, extra, None)
 }
 
-/// `run` with a Cancel: when it is set while git runs, git and every process it started (a
-/// hook and the hook's children) are killed and the result is `GitError::Cancelled`.
+/// `run` with a Cancel. Set while the request waits for the pool, it stops git from starting at
+/// all. Set while a write runs, git and every process it started (a hook and the hook's children)
+/// are killed. A read already running finishes: it is short, and ending a process tree costs more
+/// than the read. A stopped request's result is `GitError::Cancelled`.
 pub fn run_cancellable(
 	repo: &Path,
 	verb: Verb,
@@ -172,7 +174,7 @@ pub fn run_cancellable(
 		match child.try_wait() {
 			Ok(Some(status)) => break status,
 			Ok(None) => {
-				if cancel.is_some_and(Cancel::is_cancelled) {
+				if verb.is_write() && cancel.is_some_and(Cancel::is_cancelled) {
 					let tree_killed = kill_tree(&mut child, spawned);
 					let err = collect(&stderr, Duration::from_millis(500)).unwrap_or_default();
 					return Err(GitError::Cancelled {

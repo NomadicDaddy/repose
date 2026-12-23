@@ -24,8 +24,9 @@ All notable changes to repose are recorded here. The format follows
   fully into view. Before, focus could land on something scrolled out of sight. This covers the
   repository list, the Changes, History, Files and Branches tabs, the Activity grid and Settings.
   The list moves only when focus does, so the wheel still scrolls it freely.
-- Refresh stops an Activity read still running from before it, so the old read no longer slows
-  the repository status checks. Activity is read again once they finish.
+- Refresh stops an Activity walk left over from before it: a repository whose history isn't being
+  read yet is skipped, so the old walk no longer holds up the repository status checks. Activity
+  is read again once they finish.
 
 ## [2.3.0] - 2026-12-22
 
