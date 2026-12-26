@@ -88,7 +88,9 @@ try {
 					$tree[$key] = $entry
 					$queue.Enqueue($entry)
 				}
-				if ($entry.Proc -or $entry.Until) { continue }
+				if ($entry.Proc) { continue }
+				# Listed again as itself, so it was not gone: a listing can lack its creation time.
+				$entry.Until = $null
 				try {
 					$open = Open-Listed $id
 				} catch {
