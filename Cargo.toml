@@ -14,7 +14,7 @@ serde = { version = "1", features = ["derive"] }
 toml = "1"
 # Rewrites one key of config.toml in place, keeping every other key and comment (pin saves).
 toml_edit = "0.25"
-eframe = "0.37"
+eframe = "0.38"
 similar = "3"
 # Syntax colouring: fancy-regex engines only, so no C dependency (resolved:
 # docs/specs/2026-11-01-repose-v1/technical-spec.md, Open decisions item 3).
