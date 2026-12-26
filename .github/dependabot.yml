@@ -1,12 +1,19 @@
 # Weekly pull requests for the crates in Cargo.lock and the actions .github/workflows uses.
-# Each one is reviewed and merged by hand.
+# The crates come in one pull request, since each change of Cargo.lock also needs
+# THIRD-PARTY-NOTICES.md made again. Each one is reviewed and merged by hand.
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
       interval: weekly
+    groups:
+      crates:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
