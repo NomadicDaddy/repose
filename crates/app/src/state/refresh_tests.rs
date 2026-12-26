@@ -3,7 +3,7 @@
 //! status line, and an overflow during a pass waits and then runs once.
 
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use repose_core::config::Config;
 use repose_core::model::{RepoKind, RepoSummary};
@@ -162,4 +162,35 @@ fn an_overflow_during_a_pass_waits_and_then_runs_once() {
 	state.pump_watch(&ctx);
 	assert!(state.watching.overflow_pass && state.backstop_running);
 	assert!(!state.watching.full_pending);
+}
+
+/// Morticia #119634: a frame near the end of the pause asks for the next look when the pause ends,
+/// not a full pause later, so moving the mouse at second 9 doesn't put the re-read off to second 19.
+#[test]
+fn a_waiting_reread_looks_again_when_the_pause_ends() {
+	let ctx = eframe::egui::Context::default();
+	let mut state = AppState::new(Config::default());
+	state.repos = vec![RepoSummary::new(
+		PathBuf::from("D:/t/a"),
+		RepoKind::Repository,
+	)];
+	state.watching.full_pending = true;
+	state.watching.overflow_done =
+		Instant::now().checked_sub(OVERFLOW_QUIET.saturating_sub(Duration::from_secs(1)));
+	// The first frames ask for a repaint at once on their own.
+	for _ in 0..3 {
+		let _ = frame(&ctx, &mut state, Vec::new());
+	}
+	let mut output = ctx.run_ui(eframe::egui::RawInput::default(), |ui| {
+		state.start_full_reread_if_due(ui.ctx());
+	});
+	output.textures_delta.clear();
+	let delay = output
+		.viewport_output
+		.values()
+		.next()
+		.map_or(Duration::MAX, |v| v.repaint_delay);
+	assert!(state.watching.full_pending, "still inside the pause");
+	assert!(delay <= Duration::from_secs(1), "asked again in {delay:?}");
+	assert!(!delay.is_zero(), "it waits, it doesn't spin");
 }

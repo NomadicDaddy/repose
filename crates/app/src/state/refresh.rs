@@ -113,14 +113,16 @@ impl AppState {
 		if !self.watching.full_pending {
 			return false;
 		}
-		let recent = self
+		let quiet_left = self
 			.watching
 			.overflow_done
-			.is_some_and(|t| t.elapsed() < OVERFLOW_QUIET);
-		if self.scanning || self.backstop_running || recent || self.repos.is_empty() {
+			.map(|t| OVERFLOW_QUIET.saturating_sub(t.elapsed()))
+			.filter(|left| !left.is_zero());
+		if self.scanning || self.backstop_running || quiet_left.is_some() || self.repos.is_empty() {
 			// Still pending: an idle window would otherwise not look again until its next
-			// repaint, up to the backstop away (Morticia Info on 740b7fd).
-			ctx.request_repaint_after(OVERFLOW_QUIET);
+			// repaint, up to the backstop away (Morticia Info on 740b7fd). It looks again when
+			// the pause ends, not a full pause after the last frame (Morticia #119634).
+			ctx.request_repaint_after(quiet_left.unwrap_or(OVERFLOW_QUIET));
 			return false;
 		}
 		self.watching.full_pending = false;
