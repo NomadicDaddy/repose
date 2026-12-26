@@ -21,7 +21,7 @@ similar = "3"
 syntect = { version = "5", default-features = false, features = ["default-fancy"] }
 two-face = { version = "0.4", default-features = false, features = ["syntect-fancy"] }
 # File-system events for live refresh (ReadDirectoryChangesW on Windows).
-notify = "8.2"
+notify = "9.0"
 # Build-only: compiles assets/icon/repose.ico into the Windows executable (program-icon).
 winresource = "0.1"
 # The notification-area icon and its menu (close-to-tray; Phillip #54732 on #54727). Its menu is
