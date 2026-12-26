@@ -4,7 +4,13 @@ All notable changes to repose are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.5.0] - 2026-12-26
+
+### Changed
+
+- When repose is asked to open a folder and cannot, the reason is now in a notice across the top of
+  the window, not in the small grey text under the search box. The notice stays until you dismiss it
+  or select another repository, and a scan does not clear it.
 
 ### Fixed
 
@@ -16,12 +22,6 @@ All notable changes to repose are recorded here. The format follows
   branch that is behind its upstream the same reason.
 - One press of Up or Down in the Branches tab moves one row. Before, it moved two, so every other
   branch could not be reached with the arrows. They also stop at the first and last branch now.
-
-### Changed
-
-- When repose is asked to open a folder and cannot, the reason is now in a notice across the top of
-  the window, not in the small grey text under the search box. The notice stays until you dismiss it
-  or select another repository, and a scan does not clear it.
 
 ## [2.4.0] - 2026-12-23
 

@@ -48,4 +48,6 @@ folder named plainly, and the gate and accessibility fixes), released as 2.2.0. 
 (Activity at 150% scale, announced failures, `--select` on any folder with Explorer's "Open in
 Repose", and safer Cancel), released as 2.3.0. v2.4 followed (keyboard focus that always
 scrolls into view, a `.sha256` file beside each program, Dependabot, and an earlier 300-line check),
-released as 2.4.0. `.aidd/spec.md` lists what is open; this task order covers v1.0 only.
+released as 2.4.0. v2.5 followed (a notice when a folder can't be opened, one row per arrow press in
+Branches, clearer refusals and a more thorough Cancel); 2.5.0 is the release candidate.
+`.aidd/spec.md` lists what is open; this task order covers v1.0 only.
