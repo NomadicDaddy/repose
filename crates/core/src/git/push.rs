@@ -5,6 +5,10 @@ use std::path::Path;
 
 use super::commands::{Cancel, GitError, Verb, run, run_cancellable};
 
+/// Why a branch behind its upstream is not pushed: the Push button's tooltip and the refusal.
+pub const BEHIND: &str =
+	"This branch is behind its upstream; Pull first, or merge it in your own tools";
+
 /// What one Push sends, read once from the branch's own refs and config by [`plan`]; [`send`]
 /// uses exactly these values, so a checkout or ref update in between cannot change what goes.
 #[derive(Debug, Clone)]
@@ -48,7 +52,7 @@ pub fn send(repo: &Path, plan: &PushPlan, cancel: Option<&Cancel>) -> Result<(),
 }
 
 fn refused(why: &str) -> GitError {
-	GitError::Spawn(why.to_string())
+	GitError::Refused(why.to_string())
 }
 
 fn commit_of(repo: &Path, rev: &str) -> Result<String, GitError> {
@@ -94,9 +98,7 @@ pub fn plan(repo: &Path) -> Result<PushPlan, GitError> {
 		&["-1", "--format=%H", &seen, &format!("^{source}"), "--"],
 	)?;
 	if !behind.is_empty() {
-		return Err(refused(
-			"This branch is behind its upstream; Pull first, or merge it in your own tools",
-		));
+		return Err(refused(BEHIND));
 	}
 	Ok(PushPlan {
 		remote: remote.to_string(),

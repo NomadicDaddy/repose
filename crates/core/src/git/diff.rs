@@ -80,11 +80,14 @@ pub fn blob_size(repo: &Path, rev: &str, path: &str) -> Result<Option<u64>, GitE
 		Err(e) => return Err(e),
 	};
 	let out = run(repo, Verb::CatFile, &["-s", &oid])?;
-	String::from_utf8_lossy(&out)
+	parse_size(&out).map(Some)
+}
+
+fn parse_size(out: &[u8]) -> Result<u64, GitError> {
+	String::from_utf8_lossy(out)
 		.trim()
-		.parse::<u64>()
-		.map(Some)
-		.map_err(|e| GitError::Spawn(format!("cat-file -s gave no size: {e}")))
+		.parse()
+		.map_err(|e| GitError::Refused(format!("cat-file -s gave no size: {e}")))
 }
 
 /// A staged file's label and how many patch sections git prints for it.
@@ -142,4 +145,19 @@ fn field(out: &[u8], from: usize) -> Option<(&[u8], usize)> {
 	let rest = out.get(from..)?;
 	let end = rest.iter().position(|&b| b == 0)?;
 	Some((&rest[..end], from + end + 1))
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn a_size_that_is_no_number_is_not_called_a_git_failure() {
+		assert_eq!(parse_size(b"12\n").ok(), Some(12));
+		let error = parse_size(b"blob\n").expect_err("not a number");
+		assert!(matches!(error, GitError::Refused(_)), "{error:?}");
+		let said = error.to_string();
+		assert!(said.starts_with("cat-file -s gave no size: "), "{said}");
+	}
 }

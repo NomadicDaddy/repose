@@ -168,19 +168,21 @@ fn a_mirror_remote_is_refused_and_nothing_is_deleted() {
 	);
 }
 
+/// Push refused by repose itself: exactly `why`, never git failing to start.
+fn assert_refused(result: Result<(), GitError>, why: &str) {
+	match result {
+		Err(error @ GitError::Refused(_)) => assert_eq!(error.to_string(), why),
+		other => panic!("expected a refusal, {why:?}, got {other:?}"),
+	}
+}
+
 #[test]
 fn a_detached_head_or_a_branch_with_no_upstream_is_not_pushed() {
 	let (_upstream, clone) = upstream_and_clone("push-no-branch");
 	clone.git(&["switch", "-q", "--detach"]);
-	assert!(
-		matches!(push_now(&clone), Err(GitError::Spawn(_))),
-		"detached HEAD"
-	);
+	assert_refused(push_now(&clone), "Push needs a checked-out branch");
 	clone.git(&["switch", "-q", "-c", "local-only"]);
-	assert!(
-		matches!(push_now(&clone), Err(GitError::Spawn(_))),
-		"no upstream"
-	);
+	assert_refused(push_now(&clone), "This branch has no upstream");
 }
 
 /// A branch deleted on the server since the last fetch still has its saved tracking ref; the
@@ -222,9 +224,9 @@ fn push_never_recreates_a_deleted_branch_or_overwrites_a_moved_one() {
 	upstream.write("b.txt", "2\n");
 	upstream.commit_all("theirs");
 	clone.git(&["fetch", "-q"]);
-	assert!(
-		matches!(push_now(&clone), Err(GitError::Spawn(_))),
-		"behind: nothing sent"
+	assert_refused(
+		push_now(&clone),
+		"This branch is behind its upstream; Pull first, or merge it in your own tools",
 	);
 }
 

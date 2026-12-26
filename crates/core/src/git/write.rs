@@ -138,6 +138,11 @@ pub struct Committed {
 	pub tree_killed: bool,
 }
 
+fn write_message(file: &Path, message: &str) -> Result<(), GitError> {
+	std::fs::write(file, message)
+		.map_err(|e| GitError::Refused(format!("could not write the commit message file: {e}")))
+}
+
 /// `commit` with the user's Cancel: while a hook runs, Cancel kills git and the hook's whole
 /// process tree. If HEAD had not moved, the commit did not happen and the index is left as git
 /// left it, lock and all, which the caller reports (stage-and-commit clause 9); if HEAD had
@@ -159,7 +164,7 @@ pub fn commit_cancellable(
 			.map(|d| d.as_nanos())
 			.unwrap_or(0)
 	));
-	std::fs::write(&file, message).map_err(|e| GitError::Spawn(e.to_string()))?;
+	write_message(&file, message)?;
 	let path = file.to_string_lossy().to_string();
 	let result = run_cancellable(repo, Verb::Commit, &["-F", &path], cancel);
 	let _ = std::fs::remove_file(&file);
@@ -275,4 +280,24 @@ pub fn index_lock_path(repo: &Path) -> Option<PathBuf> {
 	let text = String::from_utf8_lossy(&out).trim().to_string();
 	let p = PathBuf::from(text);
 	Some(if p.is_absolute() { p } else { repo.join(p) })
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn a_message_file_that_cannot_be_written_is_not_called_a_git_failure() {
+		let gone = std::env::temp_dir()
+			.join(format!("repose-no-such-folder-{}", std::process::id()))
+			.join("message.txt");
+		let error = write_message(&gone, "message").expect_err("the folder is missing");
+		assert!(matches!(error, GitError::Refused(_)), "{error:?}");
+		let said = error.to_string();
+		assert!(
+			said.starts_with("could not write the commit message file: "),
+			"{said}"
+		);
+	}
 }

@@ -8,6 +8,9 @@ All notable changes to repose are recorded here. The format follows
 
 ### Fixed
 
+- A push repose refuses, a commit message file it cannot write and a file size it cannot read are no
+  longer reported as "git could not start". A disabled Push button and a refused push now give a
+  branch that is behind its upstream the same reason.
 - One press of Up or Down in the Branches tab moves one row. Before, it moved two, so every other
   branch could not be reached with the arrows. They also stop at the first and last branch now.
 

@@ -6,6 +6,9 @@ use std::time::Duration;
 pub enum GitError {
 	NotFound,
 	Spawn(String),
+	/// repose stopped before or after git for a reason of its own: a push it will not send, or a
+	/// local file or answer it could not use. The text is the whole message.
+	Refused(String),
 	TimedOut {
 		after: Duration,
 		stderr_tail: String,
@@ -90,6 +93,7 @@ impl std::fmt::Display for GitError {
 			),
 			Self::NotFound => write!(f, "git was not found on PATH"),
 			Self::Spawn(e) => write!(f, "git could not start: {e}"),
+			Self::Refused(why) => write!(f, "{why}"),
 			Self::TimedOut { after, stderr_tail } => {
 				write!(f, "git timed out after {}s: {stderr_tail}", after.as_secs())
 			}

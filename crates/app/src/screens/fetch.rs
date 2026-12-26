@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use eframe::egui::{self, FontFamily, RichText, Ui};
+use repose_core::git::remote::PUSH_BEHIND;
 
 use super::{a11y, status_line::clock};
 use crate::state::{AppState, WriteKind, find};
@@ -90,7 +91,7 @@ pub(super) fn blocked(state: &AppState, repo: &Path, kind: &WriteKind) -> Option
 	}
 	// Push is only ever a fast-forward of what the upstream holds (push::push checks it too).
 	if *kind == WriteKind::Push && status.behind.is_some_and(|b| b > 0) {
-		return Some("This branch is behind its upstream; Pull first".into());
+		return Some(PUSH_BEHIND.into());
 	}
 	if *kind == WriteKind::Pull && status.staged + status.unstaged + status.conflicts > 0 {
 		return Some("This branch has uncommitted changes to tracked files".into());
@@ -253,7 +254,7 @@ mod tests {
 		assert_eq!(blocked(&behind, &path, &WriteKind::Pull), None);
 		assert_eq!(
 			blocked(&behind, &path, &WriteKind::Push).as_deref(),
-			Some("This branch is behind its upstream; Pull first")
+			Some("This branch is behind its upstream; Pull first, or merge it in your own tools")
 		);
 	}
 }
