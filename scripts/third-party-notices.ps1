@@ -125,7 +125,7 @@ foreach ($c in @($crates | Where-Object { $_.name -eq 'epaint_default_fonts' }))
 # two-face compiles syntax and theme dumps into the executable. Their collected notices are
 # separate from the crate's own MIT/Apache licence files and must travel with the release pair.
 $twoFace = @($crates | Where-Object { $_.name -eq 'two-face' })
-if ($twoFace.Count -ne 1 -or $twoFace[0].version -ne '0.4.5') {
+if ($twoFace.Count -ne 1 -or $twoFace[0].version -ne '0.5.3+bat-0.27.0') {
     Write-Host 'FAILED: update the embedded two-face notices for the locked two-face version'
     exit 1
 }
@@ -136,7 +136,7 @@ if (-not (Test-Path -LiteralPath $twoFacePath)) {
 }
 $twoFaceBytes = [System.IO.File]::ReadAllBytes($twoFacePath)
 $twoFaceHash = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($twoFaceBytes))
-if ($twoFaceHash -ne 'AFCFB536E62C5F78AF45AAD96498F658E8494F151AE0835440F3BE5A91C2B00B') {
+if ($twoFaceHash -ne 'F3D13B88331E15FF11B2DB15873C29D0934FFAAA336AA4AC4BA8C97F6DA5C224') {
     Write-Host 'FAILED: two-face syntax and theme acknowledgements differ from the pinned upstream text'
     exit 1
 }
@@ -245,7 +245,7 @@ $lines.Add('```')
 foreach ($l in (Get-Content (Join-Path $root 'crates/app/syntaxes/PowerShell/LICENSE.txt'))) { $lines.Add($l) }
 $lines.Add('```')
 $lines.Add('')
-$lines.Add('### two-face 0.4.5 embedded syntax and theme dumps')
+$lines.Add('### two-face 0.5.3+bat-0.27.0 embedded syntax and theme dumps')
 $lines.Add('')
 $lines.Add('`two_face::syntax::extra_newlines` and `two_face::theme::extra` compile in the')
 $lines.Add('`syntaxes-fancy-newlines.bin` and `themes.bin` dumps. The full upstream syntax and')
