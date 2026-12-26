@@ -176,7 +176,7 @@ fn a_waiting_reread_looks_again_when_the_pause_ends() {
 	)];
 	state.watching.full_pending = true;
 	state.watching.overflow_done =
-		Instant::now().checked_sub(OVERFLOW_QUIET.saturating_sub(Duration::from_secs(1)));
+		Instant::now().checked_sub(OVERFLOW_QUIET.saturating_sub(Duration::from_secs(5)));
 	// The first frames ask for a repaint at once on their own.
 	for _ in 0..3 {
 		let _ = frame(&ctx, &mut state, Vec::new());
@@ -191,6 +191,6 @@ fn a_waiting_reread_looks_again_when_the_pause_ends() {
 		.next()
 		.map_or(Duration::MAX, |v| v.repaint_delay);
 	assert!(state.watching.full_pending, "still inside the pause");
-	assert!(delay <= Duration::from_secs(1), "asked again in {delay:?}");
+	assert!(delay <= Duration::from_secs(5), "asked again in {delay:?}");
 	assert!(!delay.is_zero(), "it waits, it doesn't spin");
 }
