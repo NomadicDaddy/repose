@@ -97,7 +97,7 @@ fn a_failed_commit_is_announced_once_with_the_whole_hook_output() {
 fn a_leftover_lock_is_announced() {
 	let lock = std::env::temp_dir().join("repose-ui").join("index.lock");
 	let nodes = after(|path| {
-		let mut last = outcome(path, WriteKind::Commit("Fix it".into()), Some("cancelled"));
+		let mut last = outcome(path, WriteKind::Commit("Fix it".into()), Some("canceled"));
 		last.cancelled = true;
 		last.leftover_lock = Some(lock.clone());
 		last

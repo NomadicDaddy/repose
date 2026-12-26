@@ -113,7 +113,7 @@ process spawns: about 75 at startup. Two bounded pools of 8 (`git/pool.rs`) keep
 3 s budget on the development machine: one for reads and one for writes, so a commit waiting on a
 hook never holds a read permit. VS Code spawns the same status command, with
 `GIT_OPTIONAL_LOCKS=0`, which repose copies. If a later measurement shows the pools are the limit,
-the first optimisation is per-repository incremental refresh, not a library.
+the first optimization is per-repository incremental refresh, not a library.
 
 Every spawn sets `-c core.quotePath=false`, `GIT_TERMINAL_PROMPT=0`, `LC_ALL=C` and a working
 directory of the repository. Paths are matched literally, so "the paths passed to git are exactly
@@ -140,8 +140,8 @@ only when the user asks. On Windows, Cancel kills the process it started, confir
 then has Windows PowerShell find and kill what that process started, one level at a time from the
 top, so git ends before its hook even when `git` is Git's `cmd\git.exe` launcher. The app says
 everything stopped only when that is confirmed. Otherwise it says git and its hooks may still be
-running, and a commit is reported as unsettled rather than cancelled, since git may still make it.
-If an index lock remains afterwards the app reports it with its path and never deletes it. The path
+running, and a commit is reported as unsettled rather than canceled, since git may still make it.
+If an index lock remains afterward the app reports it with its path and never deletes it. The path
 comes from `git rev-parse --git-path index.lock`, because a worktree's lock lives under the main
 repository's `.git/worktrees/<name>/`, not under the worktree's own folder. Writes
 run one at a time per repository: a second stage, discard or commit queues behind the first. Every
@@ -278,7 +278,7 @@ The comparison is kept as it was planned and run.
 
 Candidates: eframe/egui (immediate mode, wgpu, one executable) and Tauri 2 (Rust core, HTML/CSS in
 the OS WebView2). iced and Slint were considered and set aside for the comparison: iced for the
-same text-rendering question as egui with a smaller ecosystem, Slint for its licence and markup
+same text-rendering question as egui with a smaller ecosystem, Slint for its license and markup
 model. The spike (`ui-toolkit-decision`) builds the repository list screen in both against the real
 roots and records, for each: cold start to paint, working set after 60 s, executable size, a
 1920x1080 screenshot at 100%, 125% and 150% scaling, and the smallest rendered text in physical
@@ -307,7 +307,7 @@ The gate caches passes only, never failures (`scripts/gate-cache.ps1`, records i
 and notices steps are skipped as `CACHED` when their inputs match an earlier pass. Each key
 covers each input file's path and SHA-256, plus the tool versions and cargo environment, the Git
 version and the SHA-256 of the global and system git config for the tests (a hash only, never the
-config text), and the licence inputs and standard-library notice hash for the notices.
+config text), and the license inputs and standard-library notice hash for the notices.
 The clippy, test and release-build keys include `assets/icon`. The leak-guard self-test key
 includes the delivered scripts and the installed Git version and Bash launcher. The gate checks
 for that launcher before looking in the cache.

@@ -44,9 +44,9 @@ fn each_failure_names_itself_and_shows_gits_message() {
 	let failed = shown_after(commit(), Some("hook said no"), |_| {});
 	assert!(failed.iter().any(|t| t == "Commit failed"), "{failed:?}");
 	assert!(failed.iter().any(|t| t == "hook said no"), "{failed:?}");
-	let cancelled = shown_after(commit(), Some("cancelled"), |l| l.cancelled = true);
+	let cancelled = shown_after(commit(), Some("canceled"), |l| l.cancelled = true);
 	assert!(
-		cancelled.iter().any(|t| t == "Commit cancelled"),
+		cancelled.iter().any(|t| t == "Commit canceled"),
 		"{cancelled:?}"
 	);
 	let unknown = shown_after(commit(), Some("?"), |l| {

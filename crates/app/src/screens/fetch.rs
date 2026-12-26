@@ -151,7 +151,7 @@ pub(super) fn outcome(ui: &mut Ui, state: &AppState, repo: &Path) {
 		if last.unknown {
 			"outcome unknown"
 		} else if last.cancelled {
-			"cancelled"
+			"canceled"
 		} else {
 			"failed"
 		}

@@ -56,7 +56,7 @@ changed; the GitHub releases are the published ones. The specification is in
   lockfile, the tool configuration and the gate scripts, plus `assets/icon` for clippy, the tests
   and the release build, the three steps that compile the executable with its icon. They also include the Rust tool versions
   and the cargo environment variables, the Git version and a hash of the global and system Git
-  configuration for the tests (the code under test runs Git with them), and the licence inputs
+  configuration for the tests (the code under test runs Git with them), and the license inputs
   for the notices. The release build's inputs also include the commit and whether tracked files are
   edited, because the build stamps both into the executable, so a new commit always rebuilds. A
   cached release build also needs `target/release/repose.exe` to still be the executable that

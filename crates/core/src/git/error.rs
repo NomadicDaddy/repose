@@ -107,7 +107,7 @@ impl std::fmt::Display for GitError {
 			Self::OutputLost => write!(f, "git exited but its output was not collected"),
 			Self::OutcomeUnknown { tree_killed } => write!(
 				f,
-				"cancelled while a hook ran, and whether the commit landed could not be settled afterwards; check History before committing again{}",
+				"canceled while a hook ran, and whether the commit landed could not be settled afterwards; check History before committing again{}",
 				if *tree_killed {
 					""
 				} else {
@@ -123,13 +123,10 @@ impl std::fmt::Display for GitError {
 				if stderr_tail.is_empty() { "" } else { ": " }
 			),
 			Self::Cancelled { stderr_tail, .. } if stderr_tail.is_empty() => {
-				write!(f, "cancelled; git and its hooks were stopped")
+				write!(f, "canceled; git and its hooks were stopped")
 			}
 			Self::Cancelled { stderr_tail, .. } => {
-				write!(
-					f,
-					"cancelled; git and its hooks were stopped: {stderr_tail}"
-				)
+				write!(f, "canceled; git and its hooks were stopped: {stderr_tail}")
 			}
 		}
 	}

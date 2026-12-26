@@ -188,7 +188,7 @@ fn a_cancelled_pull_not_confirmed_stopped_says_its_outcome_is_unknown() {
 	state.finish_write(outcome, &ctx);
 	let shapes = frame(&ctx, &mut state, Vec::new());
 	assert!(has(&shapes, "Pull outcome unknown"), "{:?}", texts(&shapes));
-	assert!(!has(&shapes, "Pull cancelled"), "{:?}", texts(&shapes));
+	assert!(!has(&shapes, "Pull canceled"), "{:?}", texts(&shapes));
 }
 
 /// A Pull stopped by Cancel during its fast-forward checkout can leave index.lock: the outcome
@@ -203,7 +203,7 @@ fn a_cancelled_pull_that_left_a_lock_names_it() {
 	outcome.leftover_lock = Some(lock.clone());
 	state.finish_write(outcome, &ctx);
 	let shapes = frame(&ctx, &mut state, Vec::new());
-	assert!(has(&shapes, "Pull cancelled"), "{:?}", texts(&shapes));
+	assert!(has(&shapes, "Pull canceled"), "{:?}", texts(&shapes));
 	let named = format!("A lock file remains at {}", lock.display());
 	assert!(
 		has(&shapes, &named),

@@ -74,7 +74,7 @@ pub(super) fn fields(ui: &mut Ui, draft: &mut SettingsDraft) {
 		);
 		let minimised = egui::Checkbox::new(
 			&mut draft.start_minimised_to_tray,
-			"Start minimised to the tray",
+			"Start minimized to the tray",
 		);
 		ui.add_enabled(draft.close_to_tray, minimised)
 			.on_disabled_hover_text("Turn on Close to tray first.");

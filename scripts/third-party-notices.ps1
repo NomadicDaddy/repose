@@ -103,7 +103,7 @@ foreach ($c in $crates) {
     $filesOf[$c.id] = $names -join ', '
 }
 if ($missing.Count -gt 0) {
-    Write-Host "FAILED: no licence file in the package or under licenses/ for: $($missing -join ', ')"
+    Write-Host "FAILED: no license file in the package or under licenses/ for: $($missing -join ', ')"
     exit 1
 }
 
@@ -152,7 +152,7 @@ $elections = @{ 'self_cell' = 'Apache-2.0' }
 foreach ($name in $elections.Keys) {
     $c = @($crates | Where-Object { $_.name -eq $name })
     if ($c.Count -ne 1 -or $c[0].license -notmatch [regex]::Escape($elections[$name])) {
-        Write-Host "FAILED: the $name election ($($elections[$name])) no longer matches its licence expression"
+        Write-Host "FAILED: the $name election ($($elections[$name])) no longer matches its license expression"
         exit 1
     }
 }
@@ -181,17 +181,17 @@ foreach ($s in $stdCrates) {
 $lines = New-Object System.Collections.Generic.List[string]
 $lines.Add('# Third-party notices')
 $lines.Add('')
-$lines.Add('repose is under the MIT licence (also shipped as LICENSE):')
+$lines.Add('repose is under the MIT license (also shipped as LICENSE):')
 $lines.Add('')
 $lines.Add('```')
 foreach ($l in (Get-Content $ownLicence)) { $lines.Add($l) }
 $lines.Add('```')
 $lines.Add('')
 $lines.Add('It ships one executable that links the Rust crates below and compiles in the')
-$lines.Add('vendored files after them. Each crate is under the licence its authors chose, given as its')
-$lines.Add('SPDX expression from the crate metadata, and every licence, copying and notice file found in')
+$lines.Add('vendored files after them. Each crate is under the license its authors chose, given as its')
+$lines.Add('SPDX expression from the crate metadata, and every license, copying and notice file found in')
 $lines.Add('its package (or, for a crate that publishes none in its package, fetched from its repository')
-$lines.Add('into licenses/, see licenses/SOURCE.md) is reproduced in the Licence texts section, each')
+$lines.Add('into licenses/, see licenses/SOURCE.md) is reproduced in the License texts section, each')
 $lines.Add('distinct text once. The list is')
 $lines.Add('the closure of normal dependencies from the repose binary, not entered through proc-macro')
 $lines.Add("crates; build-only, dev-only and proc-macro crates are compile-time inputs and are not listed.")
@@ -201,7 +201,7 @@ $lines.Add('run it after a dependency change (the gate fails when this file is s
 $lines.Add('')
 $lines.Add("## Rust crates ($($crates.Count))")
 $lines.Add('')
-$lines.Add('| Crate | Version | Licence | Source | Licence files (text id) |')
+$lines.Add('| Crate | Version | License | Source | License files (text id) |')
 $lines.Add('|---|---|---|---|---|')
 foreach ($c in $crates) {
     $licence = if ($c.license) { $c.license } else { 'not declared' }
@@ -209,7 +209,7 @@ foreach ($c in $crates) {
     $lines.Add("| $($c.name) | $($c.version) | $licence | $source | $($filesOf[$c.id]) |")
 }
 $lines.Add('')
-$lines.Add('### Licences in use')
+$lines.Add('### Licenses in use')
 $lines.Add('')
 $crates | Group-Object { if ($_.license) { $_.license } else { 'not declared' } } | Sort-Object Name | ForEach-Object {
     $lines.Add("- $($_.Name): $($_.Count)")
@@ -239,7 +239,7 @@ $lines.Add('### PowerShell grammar (crates/app/syntaxes/PowerShell)')
 $lines.Add('')
 $lines.Add('`PowerShell.sublime-syntax` from <https://github.com/SublimeText/PowerShell>, MIT, compiled')
 $lines.Add('into the executable; provenance and the one local edit are in `SOURCE.md` beside it. Its')
-$lines.Add('licence:')
+$lines.Add('license:')
 $lines.Add('')
 $lines.Add('```')
 foreach ($l in (Get-Content (Join-Path $root 'crates/app/syntaxes/PowerShell/LICENSE.txt'))) { $lines.Add($l) }
@@ -258,9 +258,9 @@ $lines.Add('')
 $lines.Add('Git is a prerequisite the user installs; repose runs the git on PATH and bundles none. The')
 $lines.Add('editor and terminal it opens (VS Code, Windows Terminal, pwsh) are likewise the user''s own.')
 $lines.Add('Segoe UI and Cascadia are read from the Windows font folder at run time, never copied; the')
-$lines.Add('fallback fonts are those the egui crates above bundle, under the licences listed for them.')
+$lines.Add('fallback fonts are those the egui crates above bundle, under the licenses listed for them.')
 $lines.Add('')
-$lines.Add("## Licence texts ($($texts.Count) distinct)")
+$lines.Add("## License texts ($($texts.Count) distinct)")
 $lines.Add('')
 $lines.Add('Each text once, headed by the crate files that carry it (text id in the table above).')
 foreach ($hash in $texts.Keys) {
@@ -290,8 +290,8 @@ if ($Check) {
         Write-Host 'FAILED: THIRD-PARTY-NOTICES.md is out of date; run scripts/third-party-notices.ps1'
         exit 1
     }
-    Write-Host "THIRD-PARTY-NOTICES.md is current ($($crates.Count) crates, $($texts.Count) licence texts)"
+    Write-Host "THIRD-PARTY-NOTICES.md is current ($($crates.Count) crates, $($texts.Count) license texts)"
     exit 0
 }
 [System.IO.File]::WriteAllBytes($out, $bytes)
-Write-Host "wrote $out ($($crates.Count) crates, $($texts.Count) licence texts)"
+Write-Host "wrote $out ($($crates.Count) crates, $($texts.Count) license texts)"

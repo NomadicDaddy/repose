@@ -4,6 +4,13 @@ All notable changes to repose are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- repose's words are in American English: "Commit canceled", "Start minimized to the tray", and the
+  same spelling in the README and the notices.
+
 ## [2.5.0] - 2026-12-26
 
 ### Known at release

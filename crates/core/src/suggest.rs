@@ -30,7 +30,7 @@ pub const NO_CLI: &str = "Claude Code (claude) is not installed or not on PATH";
 /// The reason shown when nothing is staged.
 pub const NOTHING_STAGED: &str = "Nothing is staged to describe";
 /// The reason shown after the user's Cancel.
-pub const CANCELLED: &str = "Suggestion cancelled";
+pub const CANCELLED: &str = "Suggestion canceled";
 
 /// What the model is asked for; the staged diff follows it.
 pub const INSTRUCTION: &str = "Write a git commit message for the staged changes below. Reply \

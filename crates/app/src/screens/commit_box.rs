@@ -121,7 +121,7 @@ fn show_outcome(ui: &mut Ui, repo: &Path, last: &WriteOutcome) {
 	};
 	let what = match &last.kind {
 		WriteKind::Commit(_) if last.unknown => "Commit outcome unknown",
-		WriteKind::Commit(_) if last.cancelled => "Commit cancelled",
+		WriteKind::Commit(_) if last.cancelled => "Commit canceled",
 		WriteKind::Commit(_) => "Commit failed",
 		WriteKind::Discard { .. } => "Discard failed",
 		_ => "Change failed",

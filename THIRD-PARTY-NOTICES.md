@@ -1,6 +1,6 @@
 # Third-party notices
 
-repose is under the MIT licence (also shipped as LICENSE):
+repose is under the MIT license (also shipped as LICENSE):
 
 ```
 MIT License
@@ -27,10 +27,10 @@ SOFTWARE.
 ```
 
 It ships one executable that links the Rust crates below and compiles in the
-vendored files after them. Each crate is under the licence its authors chose, given as its
-SPDX expression from the crate metadata, and every licence, copying and notice file found in
+vendored files after them. Each crate is under the license its authors chose, given as its
+SPDX expression from the crate metadata, and every license, copying and notice file found in
 its package (or, for a crate that publishes none in its package, fetched from its repository
-into licenses/, see licenses/SOURCE.md) is reproduced in the Licence texts section, each
+into licenses/, see licenses/SOURCE.md) is reproduced in the License texts section, each
 distinct text once. The list is
 the closure of normal dependencies from the repose binary, not entered through proc-macro
 crates; build-only, dev-only and proc-macro crates are compile-time inputs and are not listed.
@@ -40,7 +40,7 @@ run it after a dependency change (the gate fails when this file is stale).
 
 ## Rust crates (201)
 
-| Crate | Version | Licence | Source | Licence files (text id) |
+| Crate | Version | License | Source | License files (text id) |
 |---|---|---|---|---|
 | accesskit | 0.25.2 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | licenses/accesskit/LICENSE-APACHE (62C7A1E35F564068), licenses/accesskit/LICENSE-MIT (23F18E03DC49DF91), licenses/accesskit/LICENSE.chromium (845022E0C1DB1ABB) |
 | accesskit_consumer | 0.39.2 | MIT OR Apache-2.0 | https://github.com/AccessKit/accesskit | licenses/accesskit/LICENSE-APACHE (62C7A1E35F564068), licenses/accesskit/LICENSE-MIT (23F18E03DC49DF91), licenses/accesskit/LICENSE.chromium (845022E0C1DB1ABB) |
@@ -244,7 +244,7 @@ run it after a dependency change (the gate fails when this file is stale).
 | zerovec | 0.11.9 | Unicode-3.0 | https://github.com/unicode-org/icu4x | LICENSE (F367C1B8E1AA2624) |
 | zmij | 1.0.23 | MIT | https://github.com/dtolnay/zmij | LICENSE-MIT (23F18E03DC49DF91) |
 
-### Licences in use
+### Licenses in use
 
 - (MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0: 1
 - (MIT OR Apache-2.0) AND Unicode-3.0: 2
@@ -292,7 +292,7 @@ repose links.
 
 `PowerShell.sublime-syntax` from <https://github.com/SublimeText/PowerShell>, MIT, compiled
 into the executable; provenance and the one local edit are in `SOURCE.md` beside it. Its
-licence:
+license:
 
 ```
 Copyright (c) 2011-2015 Guillermo López-Anglada
@@ -3487,9 +3487,9 @@ either expressed or implied, of this project.
 Git is a prerequisite the user installs; repose runs the git on PATH and bundles none. The
 editor and terminal it opens (VS Code, Windows Terminal, pwsh) are likewise the user's own.
 Segoe UI and Cascadia are read from the Windows font folder at run time, never copied; the
-fallback fonts are those the egui crates above bundle, under the licences listed for them.
+fallback fonts are those the egui crates above bundle, under the licenses listed for them.
 
-## Licence texts (159 distinct)
+## License texts (159 distinct)
 
 Each text once, headed by the crate files that carry it (text id in the table above).
 
