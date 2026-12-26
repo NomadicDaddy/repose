@@ -57,19 +57,16 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 		.iter()
 		.map(|branch| branch_row(ui, branch))
 		.collect();
-	// Up and Down move focus within the list while a row holds it (clause 5); the repository
-	// list reads rows_focus next frame and leaves its selection alone.
+	// egui moves focus one row on Up and Down as the frame ends; a second move here made one press
+	// skip a row. On the first and last row the move is cancelled, so the arrows stay within the
+	// list (clause 5). The repository list reads rows_focus next frame and leaves its selection
+	// alone.
 	let focused = ids.iter().position(|id| ui.memory(|m| m.has_focus(*id)));
 	if let Some(index) = focused {
 		state.rows_focus = true;
 		let (up, down) = ui.input(|i| (i.key_pressed(Key::ArrowUp), i.key_pressed(Key::ArrowDown)));
-		let next = match (up, down) {
-			(true, false) => index.saturating_sub(1),
-			(false, true) => (index + 1).min(ids.len() - 1),
-			_ => index,
-		};
-		if next != index {
-			ui.memory_mut(|m| m.request_focus(ids[next]));
+		if (up && index == 0) || (down && index + 1 == ids.len()) {
+			ui.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
 		}
 	}
 }

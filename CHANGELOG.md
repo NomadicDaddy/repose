@@ -4,6 +4,13 @@ All notable changes to repose are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- One press of Up or Down in the Branches tab moves one row. Before, it moved two, so every other
+  branch could not be reached with the arrows. They also stop at the first and last branch now.
+
 ## [2.4.0] - 2026-12-23
 
 ### Added
