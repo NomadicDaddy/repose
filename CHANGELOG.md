@@ -6,6 +6,16 @@ All notable changes to repose are recorded here. The format follows
 
 ## [2.5.0] - 2026-12-26
 
+### Known at release
+
+- repose's code audits were last run on 2026-11-22, and were not run again for the 12 commits in
+  this release. It was accepted on its full gate and code reviews.
+- This installer had not been run on any machine when it was published. Its setup script is
+  unchanged from 2.3.0, whose installer was installed by hand on a Windows 11 PC.
+- Cancel can still miss a program in a few rare cases, and in one extremely unlikely case it could
+  stop a program that has nothing to do with the commit. All are listed in
+  `crates/core/src/git/kill_windows.rs`. None has been seen in use.
+
 ### Changed
 
 - When repose is asked to open a folder and cannot, the reason is now in a notice across the top of
