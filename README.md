@@ -103,6 +103,15 @@ changed; the GitHub releases are the published ones. The specification is in
   changed list is written on one line, losing any comments inside it. A saved root that is
   missing now, such as an unplugged drive, is kept with a note. You can still edit config.toml by
   hand.
+- Close to tray, in Settings, is off by default. With it on, closing the window keeps repose
+  running in the notification area, where it goes on refreshing. Click its icon to reopen the
+  window, or choose Quit from the icon's menu to end it. Start minimized to the tray, available
+  while Close to tray is on, opens repose with only the icon.
+- Keys: Up and Down move through the repositories, and typing letters jumps to the first name that
+  starts with them. Enter opens the selected repository's folder in Explorer, Ctrl+F goes to Find a
+  repository, and Ctrl+Enter in the message box commits.
+- Stage stays off for a conflicted file while it still has conflict markers. If repose can't check
+  the file, as with a binary one, Stage stays on and its hover text says so.
 - Activity, beside Refresh and Settings, shows every listed repository at once, and repose opens
   on it when started outside any repository with no `--select`. An "All repositories" card shows
   how many are listed, and four more count those with uncommitted changes, ahead of or behind
@@ -145,9 +154,8 @@ changed; the GitHub releases are the published ones. The specification is in
   so; a repository that is a whole drive or share is not added, since every scan would then walk
   all of it. A folder inside a submodule opens its parent repository; a folder in no repository,
   or one whose `.git` repose can't read, opens nothing, and a notice across the top of the window
-  says why until you dismiss it or select another repository. If repose is already running, the running window comes forward and opens it. Without `--select`,
-  starting from inside a listed repository selects that one, and starting anywhere else opens
-  on Activity.
+  says why until you dismiss it or select another repository. Without `--select`, starting from
+  inside a listed repository selects that one, and starting anywhere else opens on Activity.
 - `--view changes|history|files|branches`: open on this tab. Any other value, or none, is
   refused with a message naming the four, and repose exits with code 2.
 - `--file <path>`: open this file's working-tree diff; `--inline` shows it inline.
@@ -176,6 +184,11 @@ changed; the GitHub releases are the published ones. The specification is in
   The pass rule is in `crates/app/src/measure_lanes.rs`.
 
 - `--help` or `-h`: print these flags and exit with code 0.
+
+Only one repose runs for each config folder. Starting it again hands `--select`, `--view`, `--file`
+with `--inline`, `--open` and `--lanes` to the running window, which comes forward, and the second
+one exits with code 0. If it can't hand them over, it exits with code 2 and says why. The
+`--measure-` runs always start their own.
 
 Refusals and the help are written to stderr. The release build is a windowed program with no
 console, so a refused value is also shown in a small window. To read the help from a terminal,

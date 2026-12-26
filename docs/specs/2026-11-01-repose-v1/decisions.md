@@ -60,8 +60,9 @@ deleted from scratch and the egui one is kept as the starting point for `visual-
 Status: accepted 2026-11-01 (specification). All git reads and writes go through `git` with
 machine-readable output; no libgit2 or gitoxide in v1.0. Reason: hooks, ignore rules, config and
 long-path behavior match the terminal and VS Code, which is the experience being replicated.
-Cost: process spawns, bounded by a pool of 8 and the 3 s status budget. Revisit if the budget fails
-on the development machine after incremental refresh is in place.
+Cost: process spawns, bounded by two pools of 8, one for reads and one for writes, and the 3 s
+status budget. Revisit if the budget fails on the development machine after incremental refresh is
+in place.
 
 Amended 2026-11-01 after Morticia's review of e362aa7: every spawn sets `GIT_LITERAL_PATHSPECS=1`;
 reads set `GIT_OPTIONAL_LOCKS=0` and `-c core.fsmonitor=false`; writes have no timeout; diffs pass

@@ -69,7 +69,8 @@ button forces a full rescan.
 
 **External action**
 : A shortcut that leaves the app: Open folder in Explorer, Open in VS Code, Open a terminal here,
-and Copy path, hash or remote URL (which also opens the remote page in the browser).
+and Open remote page, which opens the page in the browser. The Copy items beside them (path,
+hash, subject, remote URL) only fill the clipboard.
 
 **Visibility**
 : Whether origin's repository is Public or Private on its host, shown as a line in the repository

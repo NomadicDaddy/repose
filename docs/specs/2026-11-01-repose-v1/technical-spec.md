@@ -101,7 +101,7 @@ never a fetch from its remote. Machine-readable forms only:
   is a rename and not a new file. The explicit prefixes keep `diff.noprefix` in a user's config
   from changing what the parser reads. Word-level highlighting is computed in the app with the
   `similar` crate on changed line pairs; git's output stays the source of lines.
-- Files: `git ls-tree -r -z <rev>` and `git cat-file -p <rev>:<path>`.
+- Files: `git ls-tree -r -l -z <rev>` and `git cat-file -p <rev>:<path>`.
 - Writes: `git add --`, `git restore --staged --`, `git restore --`, `git clean -f --`,
   `git rm --cached` (unstaging in a repository with no commit yet) and `git commit -F <tempfile>`.
   Never `--no-verify`.
@@ -197,9 +197,9 @@ also has a light value, and `theme/contrast.rs` holds both themes' text to 4.5:1
 | accent-bg / accent-line | `#283c3a` / `#608b7b` | selected row     |
 | info          | `#85a3d0` | hashes                               |
 | warn          | `#e3be7b` | M badge, ahead                       |
-| danger        | `#f07878` | D badge, conflicts, errors           |
-| added         | `#87d6b2` on `#1b2f28` | diff additions          |
-| removed       | `#f07878` on `#3a2426` | diff removals           |
+| danger        | `#f18383` | D badge, conflicts, errors           |
+| added         | `#87d6b2` on `#173027` | diff additions          |
+| removed       | `#f18383` on `#381f25` | diff removals           |
 
 Fonts: Segoe UI (UI), Cascadia Code with Consolas fallback (names, hashes, code). Base size 13 px
 at 100% scaling; the smallest text is 11 px. These are the starting values; the first screen is
@@ -248,11 +248,19 @@ roots = ["D:\\applications", "D:\\applications.worktrees", "D:\\bbs", "D:\\amiga
 exclude = ["node_modules", "target", "dist", ".prevers"]
 depth = 3
 theme = "system"
+close_to_tray = false
+start_minimised_to_tray = false
+tray_notice_shown = false
+suggest_messages = "off"
+suggest_style_hints = false
 pinned_repositories = []
 [commands]
 editor = "code"
 terminal = "wt"
 ```
+
+`tray_notice_shown` is repose's own note that the first close to tray has been explained. The
+spelling of `start_minimised_to_tray` is deliberate: people have it in their files.
 
 `--config <path>` overrides the location. A Pin or Unpin from a repository row's menu rewrites
 `pinned_repositories` alone in the file in use, through `toml_edit`, keeping every other key and
@@ -260,9 +268,10 @@ comment, and replaces the file through a sibling `config.toml.saving` and one re
 save leaves the old file and the old pins and shows its error (`core::pins`,
 `state/pins.rs`). There was no settings screen in v1.0. Since 1.3.0, Settings (record
 `settings-screen`; `screens/settings.rs`, `state/settings.rs`, `core::settings`) edits roots,
-exclude, depth, theme and commands in the same file through `toml_edit`. It rewrites only the keys
-whose values changed, never touches `pinned_repositories` or unknown keys, validates before
-writing, and replaces the file in one rename.
+exclude, depth, theme, the two tray options, message suggestions and commands in the same file
+through `toml_edit`. It rewrites only the keys whose values changed, never touches
+`pinned_repositories` or unknown keys, validates before writing, and replaces the file in one
+rename.
 
 ### Budgets
 
