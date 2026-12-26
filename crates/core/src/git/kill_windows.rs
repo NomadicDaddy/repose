@@ -10,7 +10,13 @@
 //! Limits:
 //! - A process started after the last listing is not seen.
 //! - A process whose parent in the tree exited before it was ever listed is not reached, since
-//!   that parent's row is gone.
+//!   that parent's row is gone. A parent that was listed once is remembered with its creation time,
+//!   so its children are reached even if it exits before it can be opened.
+//! - The children of a listed process that has no creation time and is gone by the next listing are
+//!   not reached: without that time they can't be told from another process's.
+//! - A listed process that couldn't be opened exits between two listings, and in that same moment
+//!   its id is reused by a process that starts one of its own and exits too: that one is taken for
+//!   part of the tree. The listings are about a tenth of a second apart, more under load.
 //! - Behind the launcher the real git runs on until the sweep reaches it, about a second and more
 //!   under load. A hook that finishes by itself in that time can still let the commit land.
 //! - `STOPPED 0` is also what a missed tree looks like: if the clock steps between the spawn and
@@ -44,8 +50,9 @@ struct Sweep<'a> {
 	shell: &'a Path,
 	working: &'a Path,
 	wait: Duration,
-	/// Tests only: pids, comma-separated, whose pin the sweep is made to fail. Empty otherwise.
-	unpinnable: &'a str,
+	/// Tests only: `pid=fault` pairs, comma-separated, as the script's Open-Listed reads them.
+	/// Empty otherwise.
+	faults: &'a str,
 }
 
 /// Kills git, confirms it exited, then sweeps what it started.
@@ -56,7 +63,7 @@ pub(crate) fn stop_tree(child: &mut Child, spawned: SystemTime) -> bool {
 				shell: &shell,
 				working: &root,
 				wait: SWEEP_WAIT,
-				unpinnable: "",
+				faults: "",
 			};
 			stop_tree_with(child, spawned, &how)
 		}
@@ -112,7 +119,7 @@ fn sweep(pid: u32, spawned: SystemTime, killed_at: SystemTime, how: &Sweep) -> b
 		.env_remove("PSModulePath")
 		// Always set, empty outside tests, so a value inherited from the user's environment never
 		// reaches the sweep (Roger #112679).
-		.env("REPOSE_KILL_TEST_UNPINNABLE", how.unpinnable)
+		.env("REPOSE_KILL_TEST_FAULTS", how.faults)
 		.env("REPOSE_KILL_PID", pid.to_string())
 		.env("REPOSE_KILL_FROM", file_time(spawned))
 		// git cannot start anything after it exited; the second covers clock rounding.

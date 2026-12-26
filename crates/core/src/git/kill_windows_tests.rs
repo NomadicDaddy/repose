@@ -143,7 +143,7 @@ fn a_sweep_that_cannot_start_answers_not_stopped_with_the_child_killed() {
 		shell: &missing,
 		working: &temp,
 		wait: Duration::from_secs(8),
-		unpinnable: "",
+		faults: "",
 	};
 	let stopped = stop_tree_with(&mut child, spawned, &how);
 	let _ = leftovers(&mark);
@@ -164,7 +164,7 @@ fn a_sweep_that_runs_out_of_time_answers_not_stopped_with_the_child_killed() {
 		shell: &shell,
 		working: &root,
 		wait: Duration::from_millis(1),
-		unpinnable: "",
+		faults: "",
 	};
 	let stopped = stop_tree_with(&mut child, spawned, &how);
 	let _ = leftovers(&mark);
@@ -185,9 +185,9 @@ fn a_listed_descendant_that_cannot_be_pinned_answers_not_stopped() {
 	let mark = marker("unpinnable");
 	let (mut child, spawned) = tree_with(&mark);
 	wait_for(&mark);
-	let sleeper = processes_with(&mark)
+	let locked = processes_with(&mark)
 		.into_iter()
-		.map(|pid| pid.to_string())
+		.map(|pid| format!("{pid}=locked"))
 		.collect::<Vec<_>>()
 		.join(",");
 	let (shell, root) = windows_powershell().expect("Windows PowerShell");
@@ -195,7 +195,7 @@ fn a_listed_descendant_that_cannot_be_pinned_answers_not_stopped() {
 		shell: &shell,
 		working: &root,
 		wait: Duration::from_secs(8),
-		unpinnable: &sleeper,
+		faults: &locked,
 	};
 	let stopped = stop_tree_with(&mut child, spawned, &how);
 	let left = leftovers(&mark);
@@ -249,3 +249,6 @@ fn behind_a_launcher_git_ends_before_its_hook() {
 		"the hook ended before git: git would read a passing hook"
 	);
 }
+
+#[path = "kill_windows_lost_tests.rs"]
+mod lost;

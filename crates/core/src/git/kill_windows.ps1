@@ -5,14 +5,18 @@
 #   REPOSE_KILL_FROM  FILETIME just before it was spawned
 #   REPOSE_KILL_TO    FILETIME just after it was killed
 #   REPOSE_KILL_SECS  this sweep's deadline, in seconds
-#   REPOSE_KILL_TEST_UNPINNABLE  tests only: pids whose pin is made to fail
+#   REPOSE_KILL_TEST_FAULTS  tests only: pid=fault pairs, comma-separated; see Open-Listed
 # A direct child counts only if it was created between FROM and TO, so a reused pid's
 # children are never taken; a deeper process counts only if created no earlier than its parent.
 # Each process is pinned by an open handle, so its pid cannot be reused, and is killed only when
 # the pinned process's start time matches the listed creation time. A listed descendant that
 # can't be checked (no creation time, or no handle) is uncertain: it is retried on every pass and
-# keeps the answer from being STOPPED while it is still listed (Roger #112397). Processes are
-# killed one tree level at a time, top first, each level only once the one above has exited.
+# keeps the answer from being STOPPED while it is still listed (Roger #112397). One with a creation
+# time stays in the tree even when it exits, or its pid is reused, before it could be pinned, so
+# its children are still found (Morticia #112701); only those made before it was known to be gone
+# count, since its pid may be another process's by then, and that process is never killed.
+# Processes are killed one tree level at a time, top first, each level only once the one above has
+# exited.
 # Prints exactly one line: STOPPED <n>, LEFT <pids>, or ERROR <reason>.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -21,61 +25,88 @@ try {
 	$from = [DateTime]::FromFileTimeUtc([long]$env:REPOSE_KILL_FROM)
 	$to = [DateTime]::FromFileTimeUtc([long]$env:REPOSE_KILL_TO)
 	$deadline = [DateTime]::UtcNow.AddSeconds([int]$env:REPOSE_KILL_SECS)
-	$unpinnable = @("$env:REPOSE_KILL_TEST_UNPINNABLE" -split ',' | Where-Object { $_ } |
-		ForEach-Object { [int]$_ })
-	$found = @{}
-	$born = @{}
-	$depth = @{}
+	$faults = @{}
+	foreach ($pair in ("$env:REPOSE_KILL_TEST_FAULTS" -split ',' | Where-Object { $_ })) {
+		$id, $fault = $pair -split '='
+		$faults[[int]$id] = $fault
+	}
+	# A listed process by its id, pinned, with the start time of whatever holds that id now. Throws
+	# when it can't be opened. A test's fault makes the open fail ('locked'), ends the process just
+	# before it ('gone'), or moves the start time on by that many ms, as a reused id would.
+	function Open-Listed([int]$id) {
+		$fault = $faults[$id]
+		if ($fault -eq 'gone') { Stop-Process -Id $id -Force }
+		if ($fault -in 'locked', 'gone') { throw "$fault (test)" }
+		$proc = [System.Diagnostics.Process]::GetProcessById($id)
+		try {
+			$null = $proc.Handle
+			$start = $proc.StartTime.ToUniversalTime()
+		} catch {
+			$proc.Dispose()
+			throw
+		}
+		if ($fault) { $start = $start.AddMilliseconds([int]$fault) }
+		@{ Proc = $proc; Start = $start }
+	}
+	# The tree under the root, by "<id> <creation ticks>". Proc is the pinned process, or null when
+	# it was never opened; Until is then the time its id was known to be free or reused.
+	$tree = @{}
 	$passes = 0
 	while ($true) {
-		$before = $found.Count
+		$before = $tree.Count
 		$uncertain = @{}
 		$rows = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, CreationDate)
+		$listed = [DateTime]::UtcNow
+		foreach ($lost in @($tree.Values | Where-Object { -not $_.Proc -and -not $_.Until })) {
+			$row = $rows | Where-Object { [int]$_.ProcessId -eq $lost.Id } | Select-Object -First 1
+			if ($null -eq $row -or $null -eq $row.CreationDate) {
+				$lost.Until = $listed
+			} elseif ($row.CreationDate.ToUniversalTime() -ne $lost.Born) {
+				$lost.Until = $row.CreationDate.ToUniversalTime()
+			}
+		}
 		$queue = New-Object System.Collections.Queue
-		$queue.Enqueue($root)
-		foreach ($known in @($found.Keys)) { $queue.Enqueue($known) }
+		$queue.Enqueue(@{ Id = $root; Born = $from; Until = $to; Depth = 0 })
+		foreach ($known in @($tree.Values)) { $queue.Enqueue($known) }
 		while ($queue.Count -gt 0) {
-			$parent = [int]$queue.Dequeue()
+			$parent = $queue.Dequeue()
 			foreach ($row in $rows) {
-				if ([int]$row.ParentProcessId -ne $parent) { continue }
+				if ([int]$row.ParentProcessId -ne $parent.Id) { continue }
 				$id = [int]$row.ProcessId
-				$level = if ($parent -eq $root) { 1 } else { $depth[$parent] + 1 }
-				if ($id -eq $root -or $found.ContainsKey($id)) { continue }
+				if ($id -eq $root) { continue }
 				if ($null -eq $row.CreationDate) {
-					$uncertain[$id] = $level
+					$uncertain[$id] = $parent.Depth + 1
 					continue
 				}
 				$made = $row.CreationDate.ToUniversalTime()
-				if ($parent -eq $root) {
-					if ($made -lt $from -or $made -gt $to) { continue }
-				} elseif ($made -lt $born[$parent]) {
-					continue
+				if ($made -lt $parent.Born) { continue }
+				if ($parent.Until -and $made -gt $parent.Until) { continue }
+				$key = "$id $($made.Ticks)"
+				$entry = $tree[$key]
+				if (-not $entry) {
+					$entry = @{ Id = $id; Born = $made; Until = $null; Depth = $parent.Depth + 1 }
+					$tree[$key] = $entry
+					$queue.Enqueue($entry)
 				}
-				$proc = $null
+				if ($entry.Proc -or $entry.Until) { continue }
 				try {
-					if ($unpinnable -contains $id) { throw 'unpinnable (test)' }
-					$proc = [System.Diagnostics.Process]::GetProcessById($id)
-					$null = $proc.Handle
+					$open = Open-Listed $id
 				} catch {
-					if ($proc) { $proc.Dispose() }
-					$uncertain[$id] = $level
+					$uncertain[$id] = $entry.Depth
 					continue
 				}
-				$gap = [math]::Abs(($proc.StartTime.ToUniversalTime() - $made).TotalMilliseconds)
-				if ($gap -gt 2) {
-					$proc.Dispose()
+				if ([math]::Abs(($open.Start - $made).TotalMilliseconds) -gt 2) {
+					$open.Proc.Dispose()
+					$entry.Until = $open.Start
 					continue
 				}
-				$found[$id] = $proc
-				$born[$id] = $made
-				$depth[$id] = $level
-				$queue.Enqueue($id)
+				$entry.Proc = $open.Proc
 			}
 		}
-		$alive = @($found.Values | Where-Object { -not $_.HasExited })
-		$settled = $alive.Count -eq 0 -and $uncertain.Count -eq 0 -and $found.Count -eq $before
+		$alive = @($tree.Values | Where-Object { $_.Proc -and -not $_.Proc.HasExited })
+		$settled = $alive.Count -eq 0 -and $uncertain.Count -eq 0 -and $tree.Count -eq $before
 		if ($passes -gt 0 -and $settled) {
-			"STOPPED $($found.Count)"
+			"STOPPED $($tree.Count)"
 			exit 0
 		}
 		if ([DateTime]::UtcNow -gt $deadline) {
@@ -86,9 +117,9 @@ try {
 		# Top level first, and nothing deeper while anything above is alive or uncertain: behind
 		# Git's cmd\git.exe launcher the real git is one of these, and its hook must not end
 		# before it does (Morticia #112407).
-		$levels = @($alive | ForEach-Object { $depth[$_.Id] }) + @($uncertain.Values)
+		$levels = @($alive | ForEach-Object { $_.Depth }) + @($uncertain.Values)
 		$top = ($levels | Measure-Object -Minimum).Minimum
-		$now = @($alive | Where-Object { $depth[$_.Id] -eq $top })
+		$now = @($alive | Where-Object { $_.Depth -eq $top } | ForEach-Object { $_.Proc })
 		foreach ($proc in $now) {
 			try { $proc.Kill() } catch { }
 		}

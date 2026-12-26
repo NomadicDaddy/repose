@@ -8,6 +8,8 @@ All notable changes to repose are recorded here. The format follows
 
 ### Fixed
 
+- Cancel no longer says that everything stopped while a program a hook started is still running. This
+  could happen when the program that started it had ended just before repose reached it.
 - A push repose refuses, a commit message file it cannot write and a file size it cannot read are no
   longer reported as "git could not start". A disabled Push button and a refused push now give a
   branch that is behind its upstream the same reason.
