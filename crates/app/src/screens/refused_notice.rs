@@ -28,6 +28,8 @@ pub fn show(root: &mut Ui, state: &mut AppState) {
 				let dismiss = ui.button("Dismiss").clicked();
 				ui.add_space(8.0);
 				ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
+					// The first line sits level with the button's own text.
+					ui.add_space(ui.spacing().button_padding.y);
 					a11y::notice(ui, RichText::new(why).size(TEXT_BASE).color(WARN));
 				});
 				dismiss
