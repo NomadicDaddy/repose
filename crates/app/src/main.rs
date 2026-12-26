@@ -102,6 +102,7 @@ impl eframe::App for App {
 		// The bottom row goes first so it spans the window under both panes; its link is drawn
 		// last, so Tab reaches it after the panes.
 		let footer = screens::footer::show(root);
+		screens::refused_notice::show(root, &mut self.state);
 		screens::repo_list::show(root, &mut self.state, self.platform.as_ref());
 		screens::detail::show(root, &mut self.state, self.platform.as_ref());
 		screens::footer::link(root, footer);

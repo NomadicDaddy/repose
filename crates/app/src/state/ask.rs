@@ -1,6 +1,7 @@
 //! `--select` on any folder, at start-up and from a hand-off alike (open-in-repose-from-explorer
 //! clauses 1 to 3 and 7 to 11): the folder resolves to the row that holds it; a row discovery
-//! hasn't listed has its folder added to the roots; and the status line says what happened.
+//! hasn't listed has its folder added to the roots, which the status line says; and a folder that
+//! opens nothing gets a notice across the top of the window (screens/refused_notice.rs).
 
 use std::path::{Path, PathBuf};
 
@@ -34,38 +35,33 @@ impl AppState {
 
 	fn resolve(&mut self, ctx: &egui::Context, folder: PathBuf) -> bool {
 		self.select_note = None;
+		self.refused = None;
 		if self.land(&folder) {
 			return true;
 		}
-		let (target, note) = match holding(&folder) {
-			Holding::Row(row) => (Some(row), None),
+		let target = match holding(&folder) {
+			Holding::Row(row) => row,
 			Holding::Submodule { checkout, parent } => {
-				let note = format!(
+				self.select_note = Some(format!(
 					"{} is a submodule of {}; showing {}.",
 					checkout.display(),
 					parent.display(),
 					parent.display()
-				);
-				(Some(parent), Some(note))
+				));
+				parent
 			}
-			Holding::Malformed(dir) => (
-				None,
-				Some(format!(
+			Holding::Malformed(dir) => {
+				return self.refuse(format!(
 					"{} has a .git repose can't read, so nothing was added.",
 					dir.display()
-				)),
-			),
-			Holding::Outside => (
-				None,
-				Some(format!(
+				));
+			}
+			Holding::Outside => {
+				return self.refuse(format!(
 					"{} is not inside a Git repository.",
 					folder.display()
-				)),
-			),
-		};
-		self.select_note = note;
-		let Some(target) = target else {
-			return false;
+				));
+			}
 		};
 		if self.land(&target) {
 			return true;
@@ -74,8 +70,7 @@ impl AppState {
 		// drive that is already a root may still be listed when the scan lands, so it goes on.
 		let key = path_key(&target);
 		if target.parent().is_none() && !self.config.roots.iter().any(|r| path_key(r) == key) {
-			self.select_note = Some(whole_drive(&target));
-			return false;
+			return self.refuse(whole_drive(&target));
 		}
 		if self.discovering {
 			// The scan under way may still list it: wait for its result, and add the root only
@@ -88,6 +83,14 @@ impl AppState {
 			return true;
 		}
 		self.add_roots(ctx, vec![target.clone()], Some(target))
+	}
+
+	/// Nothing opens, for the reason `why`: the notice says it, in place of any earlier note.
+	/// Always false, as `ask_for` answers for a folder that opened nothing.
+	fn refuse(&mut self, why: String) -> bool {
+		self.select_note = None;
+		self.refused = Some(why);
+		false
 	}
 
 	/// After a scan lands: every folder asked for during it that the scan didn't list has its
@@ -138,7 +141,7 @@ impl AppState {
 	}
 
 	/// Adds `repos` to the roots with the save the Settings screen uses, then rescans, selecting
-	/// `select` when the scan lands. A failed save changes nothing but the status line (clause 9).
+	/// `select` when the scan lands. A failed save changes nothing and says so in the notice (clause 9).
 	/// Every addition starts from the config the last one left, on the one UI thread, so requests
 	/// arriving together keep every root (clause 2). A repository that is a whole drive or share
 	/// (`D:\`, `\\server\share\`) is never added: as a root, every scan would walk all of that
@@ -153,7 +156,7 @@ impl AppState {
 		let (whole, repos): (Vec<PathBuf>, Vec<PathBuf>) =
 			repos.into_iter().partition(|r| r.parent().is_none());
 		if let Some(drive) = whole.first() {
-			self.select_note = Some(whole_drive(drive));
+			self.refuse(whole_drive(drive));
 			if select.as_deref().is_some_and(|s| s.parent().is_none()) {
 				select = None;
 			}
@@ -173,8 +176,7 @@ impl AppState {
 		if let Some(file) = &self.config_path
 			&& let Err(e) = repose_core::settings::save(file, &self.config, &next)
 		{
-			self.select_note = Some(format!("{names} not added to the roots: {e}"));
-			return false;
+			return self.refuse(format!("{names} not added to the roots: {e}"));
 		}
 		self.config = next;
 		let added = format!("Added {names} to the roots.");
@@ -190,7 +192,7 @@ impl AppState {
 	}
 }
 
-/// The status line for a repository that is a whole drive or share.
+/// Why a repository that is a whole drive or share was refused.
 fn whole_drive(drive: &Path) -> String {
 	format!(
 		"{} is a whole drive or share, so it was not added to the roots.",

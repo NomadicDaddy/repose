@@ -12,7 +12,7 @@ use eframe::egui::{self, Event, MouseWheelUnit, Pos2, Rect, vec2};
 use super::AppState;
 use super::ui_harness::{Headless, SCREEN};
 use crate::platform::Platform;
-use crate::screens::{detail, footer, repo_list};
+use crate::screens::{detail, footer, refused_notice, repo_list};
 
 /// The input of one frame at the tests' screen size, carrying `events`.
 pub(super) fn screen_input(events: Vec<Event>) -> egui::RawInput {
@@ -33,6 +33,7 @@ pub(super) fn run_on(
 	let mut out = ctx.run_ui(input, |root| {
 		crate::theme::begin_frame(root.ctx());
 		let bottom = footer::show(root);
+		refused_notice::show(root, state);
 		repo_list::show(root, state, platform);
 		detail::show(root, state, platform);
 		footer::link(root, bottom);

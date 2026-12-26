@@ -92,9 +92,12 @@ pub struct AppState {
 	/// Repositories asked for with --select during a scan, oldest first, whose folders are added to
 	/// the roots if that scan does not list them (open-in-repose-from-explorer clause 2).
 	pub unlisted: Vec<PathBuf>,
-	/// What the last --select did, on the status line: a root added, a submodule shown as its
-	/// parent, or why nothing was opened.
+	/// What the last --select did, on the status line: a root added or a submodule shown as its
+	/// parent.
 	pub select_note: Option<String>,
+	/// Why the last --select opened nothing, in the notice across the top of the window until it
+	/// is dismissed or another repository is selected.
+	pub refused: Option<String>,
 	/// --file and --open, held for the repository they were asked for until a scan selects it.
 	pub open_request: Option<OpenRequest>,
 	/// The last external action's failure, shown under the repository header until the next
@@ -162,6 +165,7 @@ impl AppState {
 			requested_selection: None,
 			unlisted: Vec::new(),
 			select_note: None,
+			refused: None,
 			open_request: None,
 			notice: None,
 			remotes: HashMap::new(),

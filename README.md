@@ -144,8 +144,8 @@ changed; the GitHub releases are the published ones. The specification is in
   folder is added to the roots (you can remove it again in Settings) and the status line says
   so; a repository that is a whole drive or share is not added, since every scan would then walk
   all of it. A folder inside a submodule opens its parent repository; a folder in no repository,
-  or one whose `.git` repose can't read, opens nothing and the status line says why. If repose
-  is already running, the running window comes forward and opens it. Without `--select`,
+  or one whose `.git` repose can't read, opens nothing, and a notice across the top of the window
+  says why until you dismiss it or select another repository. If repose is already running, the running window comes forward and opens it. Without `--select`,
   starting from inside a listed repository selects that one, and starting anywhere else opens
   on Activity.
 - `--view changes|history|files|branches`: open on this tab. Any other value, or none, is

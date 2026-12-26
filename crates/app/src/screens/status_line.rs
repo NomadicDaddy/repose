@@ -40,8 +40,8 @@ pub(super) fn status_line(
 	if state.watching.caught_up && !state.watching.full_pending {
 		note.push_str(" · Watcher caught up");
 	}
-	// What the last --select did: a root added, a submodule shown as its parent, or why nothing
-	// opened (open-in-repose-from-explorer clauses 2, 3, 9 and 11).
+	// What the last --select did: a root added, or a submodule shown as its parent
+	// (open-in-repose-from-explorer clauses 2 and 11).
 	if let Some(said) = &state.select_note {
 		note.push_str(&format!(" · {said}"));
 	}

@@ -25,6 +25,7 @@ pub mod footer;
 pub mod history;
 mod menu;
 mod menu_perform;
+pub mod refused_notice;
 pub mod repo_list;
 mod repo_list_keys;
 mod row;

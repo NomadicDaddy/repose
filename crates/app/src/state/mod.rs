@@ -68,6 +68,8 @@ mod ui_changes_fold_tests;
 #[cfg(test)]
 mod ui_close_guard_tests;
 #[cfg(test)]
+mod ui_close_guard_two_drafts_tests;
+#[cfg(test)]
 mod ui_commit_outcome_tests;
 #[cfg(test)]
 mod ui_conflict_stage_tests;
@@ -119,6 +121,8 @@ mod ui_outcome_live_tests;
 mod ui_pin_tests;
 #[cfg(test)]
 mod ui_pull_push_tests;
+#[cfg(test)]
+mod ui_refused_notice_tests;
 #[cfg(test)]
 mod ui_repo_list_tests;
 #[cfg(test)]

@@ -14,6 +14,12 @@ All notable changes to repose are recorded here. The format follows
 - One press of Up or Down in the Branches tab moves one row. Before, it moved two, so every other
   branch could not be reached with the arrows. They also stop at the first and last branch now.
 
+### Changed
+
+- When repose is asked to open a folder and cannot, the reason is now in a notice across the top of
+  the window, not in the small grey text under the search box. The notice stays until you dismiss it
+  or select another repository, and a scan does not clear it.
+
 ## [2.4.0] - 2026-12-23
 
 ### Added

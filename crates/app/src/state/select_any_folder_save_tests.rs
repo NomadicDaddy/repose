@@ -1,6 +1,6 @@
 //! open-in-repose-from-explorer clauses 2 and 9 against a real config.toml: requests that arrive
 //! together each keep their root (Morticia #111437 and #111453), and a save that fails changes
-//! nothing but the status line.
+//! nothing and says so in the notice.
 
 use std::fs;
 
@@ -98,7 +98,7 @@ fn a_failed_save_leaves_the_file_the_config_and_the_selection_as_they_were() {
 		ask(&ctx, &mut state, &tree, route, tree.at("outside/deep"));
 		assert_eq!(state.config.roots, before_roots, "{route:?}");
 		assert!(!gone.exists(), "{route:?}: no file written");
-		let note = state.select_note.clone().unwrap_or_default();
+		let note = state.refused.clone().unwrap_or_default();
 		assert!(note.contains("not added to the roots"), "{route:?}: {note}");
 		assert!(!state.scanning, "{route:?}: no rescan");
 		if let Route::HandOff = route {

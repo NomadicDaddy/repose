@@ -195,8 +195,9 @@ fn a_folder_in_no_repository_or_with_an_unreadable_git_opens_nothing() {
 			let mut state = window(&tree, route);
 			let before = state.selected.clone();
 			ask(&ctx, &mut state, &tree, route, tree.at(folder));
-			let note = state.select_note.clone().unwrap_or_default();
+			let note = state.refused.clone().unwrap_or_default();
 			assert!(note.ends_with(says), "{route:?} {folder}: {note}");
+			assert!(state.select_note.is_none(), "{route:?} {folder}");
 			assert_eq!(
 				state.config.roots.len(),
 				2,

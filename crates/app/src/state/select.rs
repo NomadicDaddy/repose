@@ -18,6 +18,7 @@ impl AppState {
 	pub fn select(&mut self, path: PathBuf) {
 		self.activity.shown = false;
 		if self.selected.as_ref() != Some(&path) {
+			self.refused = None;
 			self.selected_file = None;
 			if self.diff.as_ref().is_some_and(|d| d.open.repo != path) {
 				self.close_diff();

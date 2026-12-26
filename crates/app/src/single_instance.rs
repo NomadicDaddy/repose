@@ -151,7 +151,7 @@ pub fn listen(dir: PathBuf, ctx: egui::Context) -> Receiver<Handoff> {
 pub fn apply(ctx: &egui::Context, state: &mut AppState, handoff: Handoff) {
 	crate::tray::show_window(ctx, state);
 	// The folder resolves to the row that holds it, a root is added when it isn't listed, and a
-	// folder in no repository changes nothing but the status line (open-in-repose-from-explorer).
+	// folder in no repository changes nothing but the notice (open-in-repose-from-explorer).
 	let found = match handoff.select {
 		Some(folder) => state.ask_for(ctx, folder),
 		None => true,

@@ -65,7 +65,7 @@ fn a_file_or_a_missing_path_resolves_by_the_folders_above_it() {
 			route,
 			tree.at("plain/not-made-yet"),
 		);
-		let note = state.select_note.clone().unwrap_or_default();
+		let note = state.refused.clone().unwrap_or_default();
 		assert!(
 			note.ends_with("is not inside a Git repository."),
 			"{route:?}: {note}"
@@ -134,7 +134,7 @@ fn a_repository_that_is_a_whole_drive_or_share_is_never_added() {
 			Route::StartUp => assert!(state.activity.shown, "a start-up still opens on Activity"),
 			Route::HandOff => assert_eq!(state.selected, before, "the selection is kept"),
 		}
-		let note = state.select_note.clone().unwrap_or_default();
+		let note = state.refused.clone().unwrap_or_default();
 		assert!(note.starts_with(&wanted), "{route:?}: {note}");
 	}
 
@@ -151,6 +151,6 @@ fn a_repository_that_is_a_whole_drive_or_share_is_never_added() {
 	);
 	assert_eq!(state.config.roots.len(), 3);
 	assert!(!state.scanning, "no rescan");
-	let note = state.select_note.clone().unwrap_or_default();
+	let note = state.refused.clone().unwrap_or_default();
 	assert!(note.starts_with(&wanted), "{note}");
 }
