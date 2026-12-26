@@ -140,7 +140,7 @@ changed; the GitHub releases are the published ones. The specification is in
   diffs and any recent subjects past 64 KiB; that file's diff and every later one are left out,
   whatever their size, and those files are named under the box. The suggestion fills an empty
   message, or asks before replacing yours, and nothing is committed until you press Commit.
-- Match recent subjects, beside Message suggestions, is off until you tick it
+- Match recent subjects, beside Message suggestions, is off until you check it
   (`suggest_style_hints = true`). With it on, Suggest message also sends the subject lines of
   the last 10 commits on the current branch, so the suggestion follows your style. It sends no
   commit bodies, authors, dates or branch name, and the subjects count inside the 64 KiB.
