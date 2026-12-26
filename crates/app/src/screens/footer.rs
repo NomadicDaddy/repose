@@ -134,7 +134,7 @@ fn build_link(ui: &mut Ui, text: String) {
 	}
 	a11y::control(&response, Role::Link, None, &text);
 	let response = response.on_hover_text(PROJECT_PAGE);
-	// Not `clicked()`: egui 0.37 counts a key repeat as a fresh Enter or Space, so a held key
+	// Not `clicked()`: egui 0.38 counts a key repeat as a fresh Enter or Space, so a held key
 	// would hand the page off again every repeat frame (Roger 5Q-1 on 06e73a8). One hand-off per
 	// press: the pointer's click, a screen reader's Click, or a press that is not a repeat.
 	let fresh_key = response.has_focus()

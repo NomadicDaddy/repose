@@ -1,6 +1,6 @@
 //! Syntax colour for diff and file lines: syntect with the fancy-regex engine, two-face's extra
 //! syntaxes (TypeScript, TOML and more) plus the vendored PowerShell grammar under
-//! `crates/app/syntaxes/PowerShell` (two-face 0.4.5 has none; see SOURCE.md there), and the
+//! `crates/app/syntaxes/PowerShell` (two-face 0.5.3 has none; see SOURCE.md there), and the
 //! Base16 Ocean themes, dark and light, chosen by file extension. Each line is parsed once and
 //! each span carries its colour in both themes, so a theme switch repaints an open diff or file
 //! without reading it again (light-theme clause 4). An unknown extension gets no spans and draws

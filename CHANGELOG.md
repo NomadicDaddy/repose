@@ -11,7 +11,8 @@ All notable changes to repose are recorded here. The format follows
 - repose's words are in American English: "Commit canceled", "Start minimized to the tray", and the
   same spelling in the README and the notices.
 - repose is built with egui 0.38, notify 9, two-face 0.5 and the current similar and serde. COBOL
-  and CUE files now have syntax colors, and Rust's `async` and `await` are colored as keywords.
+  and CUE files now have syntax colors, Rust's `async` and `await` are colored as keywords, and in
+  a CSV file each column has its own color, text in quotes included.
 
 ## [2.5.0] - 2026-12-26
 
