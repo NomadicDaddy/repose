@@ -171,7 +171,7 @@ other than `HEAD`, `index`, `ORIG_HEAD`, `MERGE_HEAD`, `packed-refs`, `refs/`, `
 edge). A refresh re-runs status for
 that repository, and the open Changes, diff or History view if it belongs to it. A 60 s timer
 re-reads all statuses as a backstop. Watch overflow (the OS buffer filled) triggers one full
-re-read and a status-line note.
+re-read and a status-line note; another one starts 10 s after it finished at the earliest.
 
 ### UI state
 

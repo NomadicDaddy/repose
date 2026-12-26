@@ -13,6 +13,8 @@ All notable changes to repose are recorded here. The format follows
 - repose is built with egui 0.38, notify 9, two-face 0.5 and the current similar and serde. COBOL
   and CUE files now have syntax colors, Rust's `async` and `await` are colored as keywords, and in
   a CSV file each column has its own color, text in quotes included.
+- When very many files change at once, repose now reads every repository again instead of missing
+  some of the changes: once right away, then at most once every 10 seconds until it's over.
 
 ## [2.5.0] - 2026-12-26
 

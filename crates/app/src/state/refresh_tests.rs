@@ -3,13 +3,14 @@
 //! status line, and an overflow during a pass waits and then runs once.
 
 use std::path::PathBuf;
+use std::time::Instant;
 
 use repose_core::config::Config;
 use repose_core::model::{RepoKind, RepoSummary};
 use repose_core::watch::Refresh;
 use repose_core::watch::watcher::Unwatched;
 
-use super::unwatched_note;
+use super::{OVERFLOW_QUIET, unwatched_note};
 use crate::state::AppState;
 use crate::state::ui_harness::{frame, texts};
 
@@ -153,6 +154,12 @@ fn an_overflow_during_a_pass_waits_and_then_runs_once() {
 	assert!(!state.watching.overflow_pass);
 	assert!(
 		state.watching.full_pending,
-		"inside OVERFLOW_QUIET it waits"
+		"inside OVERFLOW_QUIET it waits, however long the pass itself took"
 	);
+	assert!(!state.backstop_running);
+	// The pause is over: the waiting re-read starts.
+	state.watching.overflow_done = Instant::now().checked_sub(OVERFLOW_QUIET);
+	state.pump_watch(&ctx);
+	assert!(state.watching.overflow_pass && state.backstop_running);
+	assert!(!state.watching.full_pending);
 }

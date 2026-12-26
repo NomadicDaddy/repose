@@ -33,7 +33,8 @@ impl AppState {
 	/// A pass or a full scan finished under the current generation: the clock restarts here.
 	/// Watcher caught up is claimed only now, when the pass that answered an overflow has
 	/// completed, and it stands until the next pass or scan completes (Roger 5Q-2 on 7e70f1f);
-	/// a full re-read that was reported meanwhile starts at once.
+	/// a full re-read that was reported meanwhile starts at once after a timer pass, and after
+	/// an overflow pass once `OVERFLOW_QUIET` is over.
 	pub(super) fn pass_done(&mut self, offset: Option<i32>, ctx: &egui::Context) {
 		self.backstop_running = false;
 		self.backstop_at = Some(Instant::now());
@@ -42,6 +43,9 @@ impl AppState {
 		// Not claimed while a later lost-events report is still waiting for its pass (Roger 5Q-2
 		// on 740b7fd); that pass claims it when it completes.
 		self.watching.caught_up = self.watching.overflow_pass && !self.watching.full_pending;
+		if self.watching.overflow_pass {
+			self.watching.overflow_done = self.backstop_at;
+		}
 		self.watching.overflow_pass = false;
 		self.start_full_reread_if_due(ctx);
 	}

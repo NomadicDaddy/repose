@@ -13,8 +13,10 @@ use repose_core::watch::watcher::{Refresh, Unwatched, Watch};
 
 use super::{AppState, scan};
 
-/// Two overflows inside this window re-read everything once, not twice.
-const OVERFLOW_QUIET: Duration = Duration::from_secs(2);
+/// The pause between two full re-reads after lost events, from the end of one to the start of the
+/// next. While 20,000 files were being written, each re-read of 89 repositories took 2.3 s and the
+/// next was already due, so without it they run back to back (Morticia #119623).
+const OVERFLOW_QUIET: Duration = Duration::from_secs(10);
 
 pub struct Watching {
 	pub watch: Option<Watch>,
@@ -31,7 +33,8 @@ pub struct Watching {
 	pub full_pending: bool,
 	/// The pass running now is the answer to an overflow.
 	pub overflow_pass: bool,
-	last_overflow: Option<Instant>,
+	/// When the last overflow pass finished.
+	pub(super) overflow_done: Option<Instant>,
 }
 
 impl Default for Watching {
@@ -45,7 +48,7 @@ impl Default for Watching {
 			caught_up: false,
 			full_pending: false,
 			overflow_pass: false,
-			last_overflow: None,
+			overflow_done: None,
 		}
 	}
 }
@@ -103,18 +106,17 @@ impl AppState {
 		self.start_full_reread_if_due(ctx);
 	}
 
-	/// Starts the pending full re-read when nothing else is reading and the last one started at
+	/// Starts the pending full re-read when nothing else is reading and the last one finished at
 	/// least `OVERFLOW_QUIET` ago; otherwise it stays pending and is tried again at the next frame
 	/// and at the next pass completion. Returns whether a pass started.
 	pub(super) fn start_full_reread_if_due(&mut self, ctx: &egui::Context) -> bool {
 		if !self.watching.full_pending {
 			return false;
 		}
-		let now = Instant::now();
 		let recent = self
 			.watching
-			.last_overflow
-			.is_some_and(|t| now.duration_since(t) < OVERFLOW_QUIET);
+			.overflow_done
+			.is_some_and(|t| t.elapsed() < OVERFLOW_QUIET);
 		if self.scanning || self.backstop_running || recent || self.repos.is_empty() {
 			// Still pending: an idle window would otherwise not look again until its next
 			// repaint, up to the backstop away (Morticia Info on 740b7fd).
@@ -122,7 +124,6 @@ impl AppState {
 			return false;
 		}
 		self.watching.full_pending = false;
-		self.watching.last_overflow = Some(now);
 		self.watching.overflow_pass = true;
 		// The same single pass as the backstop; pass_done clears the flag and shows the note.
 		self.backstop_running = true;
