@@ -44,8 +44,8 @@ impl Scale {
 	}
 }
 
-/// What the marks stand for.
-pub(super) fn legend(ui: &mut Ui) {
+/// What the marks stand for, and whether all lanes have one scale.
+pub(super) fn legend(ui: &mut Ui, same_scale: &mut bool) {
 	ui.horizontal_wrapped(|ui| {
 		for (mark, text) in [
 			(Mark::Major, "new first number"),
@@ -58,6 +58,9 @@ pub(super) fn legend(ui: &mut Ui) {
 		}
 		let bars = "· line: lines of code · bars: commits per week";
 		ui.label(RichText::new(bars).size(TEXT_SMALL).color(MUTED));
+		ui.checkbox(same_scale, "One scale for all").on_hover_text(
+			"Lines and bars are as high in every row, instead of up to the row's own most.",
+		);
 	});
 }
 

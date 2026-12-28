@@ -53,7 +53,7 @@ pub(super) fn show(
 	columns: Columns,
 	week: Option<usize>,
 ) {
-	legend(ui);
+	legend(ui, &mut state.progress.same_scale);
 	let size = vec2(ui.available_width(), AXIS);
 	let (place, _) = ui.allocate_exact_size(size, Sense::hover());
 	rows(ui, state, lanes, axis, columns, week);

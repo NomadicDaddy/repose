@@ -134,7 +134,7 @@ fn choices(ui: &mut Ui, state: &mut AppState) {
 	});
 }
 
-/// Lanes or table, and how the lanes are sorted and scaled; the table sorts by its titles.
+/// Lanes or table, and how the lanes are sorted; the table sorts by its titles.
 fn lane_choices(ui: &mut Ui, state: &mut AppState) {
 	ui.horizontal_wrapped(|ui| {
 		let views = [(View::Lanes, "Lanes"), (View::Table, "Table")];
@@ -152,11 +152,6 @@ fn lane_choices(ui: &mut Ui, state: &mut AppState) {
 			(Sort::Name, "Name"),
 		];
 		pick(ui, &mut state.progress.sort, &sorts);
-		ui.separator();
-		ui.checkbox(&mut state.progress.same_scale, "One scale for all")
-			.on_hover_text(
-				"Lines and bars are as high in every row, instead of up to the row's own most.",
-			);
 	});
 }
 
