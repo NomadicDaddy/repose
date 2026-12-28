@@ -123,8 +123,9 @@ changed; the GitHub releases are the published ones. The specification is in
   year or its whole life: all commits per week as one line with its 4-week average, and below it a
   row per repository with its lines of code, its commits and a mark for each version, or the same as
   a table that sorts by every column. Point at a week for its numbers. Click a mark for that version's
-  day and the first entries of its changelog. Drag across a chart to look at a part of the time, or
-  mark it with Shift and the arrow keys and press Enter; Escape leads back.
+  day and the first entries of its changelog. Drag across a chart with the mouse to look at a part of
+  the time, or focus a chart, mark the part with Shift+Left or Shift+Right and press Enter; Escape
+  leads back.
 - In Progress, lines are those of all text files on the main branch, blank ones included, with or
   without tests and documents; lock files, minified files and the folders `node_modules`, `vendor` and
   `dist` don't count. A version is the first day a new `X.Y.Z` stood in the root's `package.json`,

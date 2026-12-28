@@ -101,10 +101,17 @@ fn head(ui: &mut Ui, state: &mut AppState, columns: &[(Column, &'static str, f32
 		);
 		let (sorted, descending) = state.progress.table_sort;
 		let on = sorted == *column;
-		let (sign, order) = match (on, descending) {
-			(false, _) => ("", ""),
-			(true, true) => (" ▾", ", sorted, highest first"),
-			(true, false) => (" ▴", ", sorted, lowest first"),
+		let sign = match (on, descending) {
+			(false, _) => "",
+			(true, true) => " ▾",
+			(true, false) => " ▴",
+		};
+		let order = match (on, *column, descending) {
+			(false, _, _) => "",
+			(true, Column::Name, true) => ", sorted Z to A",
+			(true, Column::Name, false) => ", sorted A to Z",
+			(true, _, true) => ", sorted, highest first",
+			(true, _, false) => ", sorted, lowest first",
 		};
 		let colour = if on || response.hovered() {
 			TEXT_BRIGHT
