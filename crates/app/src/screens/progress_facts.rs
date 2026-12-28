@@ -148,13 +148,13 @@ pub fn fleet_caption(fleet: &[u32], axis: Axis, today: i64) -> String {
 	}
 }
 
-/// How long ago the last version came: "16 days", "today" or "no version".
-pub fn since_version(lane: &Lane, today: i64) -> String {
+/// How long ago the last version came: "16 days ago", "today" or "no version".
+fn since_version(lane: &Lane, today: i64) -> String {
 	match lane.releases.last().map(|r| today - r.day) {
 		None if lane.read != Some(Ok(())) => String::new(),
 		None => "no version".into(),
 		Some(..=0) => "today".into(),
-		Some(days) => count_label(days as usize, "day", "days"),
+		Some(days) => format!("{} ago", count_label(days as usize, "day", "days")),
 	}
 }
 
@@ -168,12 +168,12 @@ pub fn table_cells(lane: &Lane, today: i64) -> Vec<(Column, String)> {
 	};
 	let lines = lane.lines.as_ref();
 	let growth = lines.map(|l| {
-		let sign = if l.growth() < 0 { "−" } else { "+" };
+		let share = growth(l);
 		let count = thousands(l.growth().unsigned_abs() as u32);
-		match growth(l) {
-			percent if percent.ends_with('%') => format!("{sign}{count} ({percent})"),
-			none if l.growth() == 0 => none,
-			new => format!("{sign}{count} ({new})"),
+		match l.growth() {
+			0 => share,
+			1.. => format!("+{count} ({share})"),
+			_ => format!("−{count} ({share})"),
 		}
 	});
 	let commits = (lane.read == Some(Ok(()))).then(|| thousands(lane.commits()));

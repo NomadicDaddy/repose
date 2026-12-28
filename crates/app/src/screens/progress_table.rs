@@ -11,10 +11,10 @@ use eframe::egui::{
 
 use super::activity_grid_row::{name_line, open_history};
 use super::progress_chart::lock_arrows;
-use super::progress_facts::{since_version, table_cells};
+use super::progress_facts::table_cells;
 use super::{a11y, focus_scroll};
 use crate::state::AppState;
-use crate::state::progress_lane::{Column, Lane};
+use crate::state::progress_lane::{Column, Lane, LaneLines};
 use crate::theme::*;
 
 const HEAD: f32 = 28.0;
@@ -71,15 +71,17 @@ fn known(column: Column, lane: &Lane) -> bool {
 }
 
 fn compare(column: Column, a: &Lane, b: &Lane) -> Ordering {
-	let last = |l: &Lane| l.releases.last().copied();
-	let lines = |l: &Lane| l.lines.as_ref().map(|l| (l.today, l.growth()));
+	let version = |l: &Lane| l.releases.last().map(|r| r.version);
+	let day = |l: &Lane| l.releases.last().map(|r| r.day);
+	let lines = |l: &Lane| l.lines.as_ref().map(|l| l.today);
+	let growth = |l: &Lane| l.lines.as_ref().map(LaneLines::growth);
 	match column {
 		Column::Name => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-		Column::Version => last(a).map(|r| r.version).cmp(&last(b).map(|r| r.version)),
+		Column::Version => version(a).cmp(&version(b)),
 		// The most days ago is the largest.
-		Column::Since => last(b).map(|r| r.day).cmp(&last(a).map(|r| r.day)),
-		Column::Lines => lines(a).map(|l| l.0).cmp(&lines(b).map(|l| l.0)),
-		Column::Growth => lines(a).map(|l| l.1).cmp(&lines(b).map(|l| l.1)),
+		Column::Since => day(b).cmp(&day(a)),
+		Column::Lines => lines(a).cmp(&lines(b)),
+		Column::Growth => growth(a).cmp(&growth(b)),
 		Column::Commits => a.commits().cmp(&b.commits()),
 	}
 }
@@ -220,14 +222,14 @@ fn body(
 
 /// A row in words.
 fn spoken(lane: &Lane, today: i64) -> String {
-	let since = since_version(lane, today);
 	let mut words = vec![lane.name.clone()];
-	words.extend(table_cells(lane, today).into_iter().map(|(_, text)| text));
-	words.retain(|w| !w.is_empty() && *w != since);
-	words.push(match lane.releases.last() {
-		Some(_) => format!("last version {since} ago"),
-		None => since,
-	});
+	for (column, text) in table_cells(lane, today) {
+		if column == Column::Since && !lane.releases.is_empty() {
+			words.push(format!("last version {text}"));
+		} else if !text.is_empty() {
+			words.push(text);
+		}
+	}
 	words.join(", ")
 }
 

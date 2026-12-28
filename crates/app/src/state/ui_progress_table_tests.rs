@@ -73,7 +73,7 @@ fn the_table_shows_and_sorts_every_column() {
 		"+1,000 (+50%)",
 		"+5,000 (new)",
 		"37",
-		"100 days",
+		"100 days ago",
 		"no version",
 	] {
 		assert!(texts.iter().any(|t| t == cell), "{cell}: {texts:?}");
