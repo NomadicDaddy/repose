@@ -11,13 +11,16 @@ All notable changes to repose are recorded here. The format follows
 - repose's code audits were last run on 2026-11-22 and not again for this release. Its commits were
   reviewed one by one.
 - In Progress, dragging across a chart to look at a part of the time was tested only by repose's own
-  tests, not yet with a real mouse. The way by keyboard is the same underneath.
+  tests, not yet with a real mouse. Marking the part with Shift+Left or Shift+Right and Enter is a way
+  of its own, without the mouse.
 - In Progress, the lines of code of a repository can be slightly off where a file changed between text
   and binary at some time, because git gives no numbers for the binary side.
 - Progress has no zoom by touch: a finger scrolls.
-- Cancel can still miss a program in a few rare cases, and in one extremely unlikely case it could
-  stop a program that has nothing to do with the commit. All are listed in
-  `crates/core/src/git/kill_windows.rs`. None has been seen in use.
+- In a few rare cases Cancel can miss git or a program that git started. Then the commit can still
+  land, although you canceled it. The cases are listed in `crates/core/src/git/kill_windows.rs`; none
+  has been seen in use.
+- In one extremely unlikely case Cancel could stop a program that has nothing to do with the commit.
+  It is in the same list, and hasn't been seen in use either.
 
 ### Added
 
