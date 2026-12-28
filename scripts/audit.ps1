@@ -5,11 +5,16 @@
 # is, so an offline gate is never mistaken for a fresh one. Exit code: cargo audit's.
 #
 # An accepted advisory goes in this list as its RUSTSEC id with the room message that accepted
-# it, so nothing is ignored silently; none so far. The list lives here rather than being passed
+# it, so nothing is ignored silently. The list lives here rather than being passed
 # from qc.ps1, because an array through `pwsh -File` arrives as one value or none (Morticia M-3
 # on 1d7c871).
 $ErrorActionPreference = 'Continue'
-$acceptedAdvisories = @()
+$acceptedAdvisories = @(
+    # zbus 5.19: another program can cut an app off from D-Bus. It comes with egui's accessibility
+    # library for Linux only; a Windows build has no zbus (Phillip #124438, answered in #124628).
+    # Take this out as soon as accesskit_unix uses zbus 6.9 or later.
+    'RUSTSEC-2026-0724'
+)
 $ignoreArgs = @($acceptedAdvisories | ForEach-Object { '--ignore'; $_ })
 $output = & cargo audit @ignoreArgs 2>&1 | ForEach-Object { "$_" }
 $code = $LASTEXITCODE
