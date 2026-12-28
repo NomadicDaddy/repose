@@ -46,7 +46,7 @@ pub fn fleet_week(lanes: &[Lane], axis: Axis, week: usize) -> Vec<String> {
 	let mut busiest: Vec<&Lane> = lanes.iter().filter(|l| in_week(l) > 0).collect();
 	busiest.sort_by_key(|l| std::cmp::Reverse(in_week(l)));
 	let all = commits(busiest.iter().map(|l| in_week(l)).sum());
-	let mut lines = vec![week_name(axis, week), format!("All: {all}")];
+	let mut lines = vec![week_name(axis, week), format!("Together: {all}")];
 	let named = busiest.iter().take(3);
 	lines.extend(named.map(|l| format!("{}: {}", l.name, thousands(in_week(l)))));
 	lines

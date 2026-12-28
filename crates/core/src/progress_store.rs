@@ -73,6 +73,13 @@ pub fn folder(config: &Path) -> PathBuf {
 /// What was kept of `repo`, if anything readable was.
 pub fn load(folder: &Path, repo: &Path) -> Option<Progress> {
 	let stored = parse(&file_of(folder, repo)).filter(|s| s.path == repo)?;
+	// They go to git as arguments, so nothing but a commit's name may pass.
+	let is_name =
+		|t: &String| matches!(t.len(), 40 | 64) && t.bytes().all(|b| b.is_ascii_hexdigit());
+	let main = Some(&stored.main_tip).filter(|t| !t.is_empty());
+	if !stored.tips.iter().chain(main).all(is_name) {
+		return None;
+	}
 	Some(Progress {
 		history: History {
 			tips: stored.tips,

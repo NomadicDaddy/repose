@@ -7,6 +7,7 @@ use std::path::Path;
 use super::activity::days_from_date;
 use super::commands::{Cancel, GitError, Verb, run_long};
 use super::history::holds;
+use super::version_files::parse_patches;
 
 /// The files in a repository's root that name its version; every `*.csproj` there counts too.
 const FILES: [&str; 4] = [
@@ -175,73 +176,9 @@ fn project_files(repo: &Path, tip: &str, cancel: &Cancel) -> Result<Vec<String>,
 	Ok(names.map(str::to_string).collect())
 }
 
-/// The versions added by a `git log --patch` of version files, in its order.
-fn parse_patches(bytes: &[u8]) -> Vec<Release> {
-	let text = String::from_utf8_lossy(bytes);
-	let mut out = Vec::new();
-	let mut day = None;
-	let mut file = "";
-	let mut table = None;
-	for line in text.lines() {
-		if let Some(date) = line.strip_prefix('\u{1}') {
-			day = days_from_date(date);
-		} else if line.starts_with("+++ ") {
-			file = line.rsplit(['/', ' ']).next().unwrap_or_default().trim();
-		} else if line.starts_with("@@") {
-			table = None;
-		} else if let Some(body) = line.strip_prefix(['+', ' ']) {
-			let body = body.trim_end();
-			if body.starts_with('[') {
-				table = Some(body.trim_matches(['[', ']']).to_string());
-			}
-			let found = line
-				.starts_with('+')
-				.then(|| version_in(file, table.as_deref(), body));
-			if let (Some(day), Some(Some(version))) = (day, found) {
-				out.push(Release { version, day });
-			}
-		}
-	}
-	out
-}
-
-/// The version that `line` of `file` gives the repository itself, not one of its dependencies.
-fn version_in(file: &str, table: Option<&str>, line: &str) -> Option<Version> {
-	match file {
-		"VERSION" => Version::parse(line),
-		"package.json" => {
-			// Only the outermost level: one tab, or up to four spaces.
-			let indent = line.len() - line.trim_start().len();
-			let outermost =
-				line.starts_with('\t') && indent == 1 || !line.starts_with('\t') && indent <= 4;
-			let value = line.trim_start().strip_prefix("\"version\"")?;
-			outermost
-				.then(|| quoted(value.trim_start().strip_prefix(':')?))
-				.flatten()
-		}
-		"Cargo.toml" => {
-			let own = matches!(table, None | Some("package" | "workspace.package"));
-			let value = line
-				.strip_prefix("version")?
-				.trim_start()
-				.strip_prefix('=')?;
-			own.then(|| quoted(value)).flatten()
-		}
-		_ => {
-			let value = line.trim_start().strip_prefix("<Version>")?;
-			Version::parse(value.split_once("</Version>")?.0)
-		}
-	}
-}
-
-fn quoted(value: &str) -> Option<Version> {
-	let inner = value.trim_start().strip_prefix('"')?;
-	Version::parse(inner.split_once('"')?.0)
-}
-
 #[cfg(test)]
 mod tests {
-	use super::{Release, Version, parse_patches};
+	use super::Version;
 
 	fn version(text: &str) -> Version {
 		Version::parse(text).unwrap_or_else(|| panic!("no version in {text}"))
@@ -262,27 +199,5 @@ mod tests {
 		] {
 			assert_eq!(Version::parse(other), None, "{other}");
 		}
-	}
-
-	#[test]
-	fn a_dependency_never_counts_as_the_repository_s_own_version() {
-		let patch = "\u{1}2026-01-02\n\n+++ b/package.json\n@@ -1 +1 @@\n \t\"name\": \"x\",\n+\t\"version\": \"1.0.0\",\n+\t\t\"version\": \"9.0.0\",\n\
-			+++ b/Cargo.toml\n@@ -1 +1 @@\n [package]\n+version = \"1.1.0\"\n [dependencies.serde]\n+version = \"8.0.0\"\n+serde = { version = \"7.0.0\" }\n\
-			\u{1}2026-01-03\n+++ b/App.csproj\n@@ -1 +1 @@\n-    <Version>1.1.0</Version>\n+    <Version>1.2.0</Version>\n+++ b/VERSION\n@@ -1 +1 @@\n+1.2.1\r\n";
-		let day = 20_455;
-		let expected = [
-			("1.0.0", day),
-			("1.1.0", day),
-			("1.2.0", day + 1),
-			("1.2.1", day + 1),
-		];
-		let expected: Vec<Release> = expected
-			.iter()
-			.map(|(v, day)| Release {
-				version: version(v),
-				day: *day,
-			})
-			.collect();
-		assert_eq!(parse_patches(patch.as_bytes()), expected);
 	}
 }

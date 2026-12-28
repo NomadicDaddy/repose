@@ -157,6 +157,20 @@ fn kept_numbers_show_until_the_repository_is_read() {
 		result: Err("stale".into()),
 	});
 	assert!(state.progress.reads[&a].is_ok());
+	// Leaving, or a scan, ends the reading: a read that gave up is no failure (Morticia #124311).
+	let answer = |serial| ProgressMsg::Read {
+		serial,
+		path: a.clone(),
+		result: Err("canceled".into()),
+	};
+	state.stop_progress();
+	state.merge_progress(answer(0));
+	assert!(state.progress.reads[&a].is_ok());
+	state.merge_progress(answer(1));
+	assert!(
+		state.progress.reads[&a].is_err(),
+		"the present reading's does count"
+	);
 }
 
 /// Clause 2 and 4: finding, hiding and sorting; an unread or unreadable one is never hidden.
@@ -181,6 +195,8 @@ fn lanes_are_found_hidden_and_sorted() {
 	state.progress.span = Span::All;
 	let first = state.progress_axis().week(state.today() - 300);
 	assert_eq!(first, Some(0), "everything begins with what was found");
+	let ctx = egui::Context::default();
+	assert!(has(&said(&ctx, &mut state), "Commits per week, 1 found"));
 }
 
 /// Clause 7: a click on a mark opens the version with its facts; the changelog's entries follow,

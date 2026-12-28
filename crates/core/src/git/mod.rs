@@ -23,6 +23,7 @@ pub mod status;
 mod tail;
 pub mod tree;
 mod verb;
+mod version_files;
 pub mod versions;
 pub mod write;
 

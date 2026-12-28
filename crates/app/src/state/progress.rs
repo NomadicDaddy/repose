@@ -112,14 +112,17 @@ impl AppState {
 		}
 	}
 
-	/// Leaves the screen. The reads under way finish and are kept; no further one starts.
+	/// Leaves the screen. What has been read stays; no further reading starts.
 	pub(super) fn leave_progress(&mut self) {
 		self.progress.shown = false;
 		self.progress.version_box = None;
 		self.stop_progress();
 	}
 
+	/// Stops the reading. A repository in the middle of it gives up before its next git command, and
+	/// that isn't a failure of its own, so its answer no longer counts (Morticia #124311).
 	pub(super) fn stop_progress(&mut self) {
+		self.progress.serial += 1;
 		self.progress.walk.cancel();
 		self.progress.walk = Cancel::new();
 	}
@@ -127,7 +130,6 @@ impl AppState {
 	/// Reads every top-level repository, the ones with the newest known commit first.
 	pub fn read_progress(&mut self, ctx: &egui::Context) {
 		self.stop_progress();
-		self.progress.serial += 1;
 		let newest = |path: &PathBuf| match self.activity.reads.get(path) {
 			Some(ActivityRead::Read(a)) => a.newest,
 			_ => None,

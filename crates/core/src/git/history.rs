@@ -9,8 +9,11 @@ use std::path::Path;
 use super::activity::parse_commits;
 use super::commands::{Cancel, GitError, Verb, run_long};
 
+/// More tips than this don't fit a Windows command line twice (32,767 characters).
+const MOST_TIPS: usize = 300;
+
 /// The commits per local day (days since 1970-01-01), the newest commit's time, and the branch tips
-/// they were read at, sorted.
+/// they were read at, sorted. No tips when there were too many: such a history is read afresh.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct History {
 	pub tips: Vec<String>,
@@ -26,13 +29,22 @@ pub fn read_history(
 	cancel: &Cancel,
 ) -> Result<History, GitError> {
 	let tips = read_tips(repo, cancel)?;
+	if tips.is_empty() {
+		return Ok(History::default());
+	}
+	if tips.len() > MOST_TIPS {
+		return walk(repo, &["--branches", "--remotes"], &[], cancel);
+	}
+	// Everything is asked of these tips by name, never of the branches as they are by then: a
+	// commit made meanwhile would be counted now and again the next time (Morticia #124311).
+	let now: Vec<&str> = tips.iter().map(String::as_str).collect();
 	let known = known.filter(|k| !k.tips.is_empty());
 	if let Some(known) = known {
 		if known.tips == tips {
 			return Ok(known.clone());
 		}
-		if holds(repo, &known.tips, &["--branches", "--remotes"], cancel)? {
-			let mut next = walk(repo, &known.tips, cancel)?;
+		if holds(repo, &known.tips, &now, cancel)? {
+			let mut next = walk(repo, &now, &known.tips, cancel)?;
 			for (day, count) in &known.days {
 				*next.days.entry(*day).or_default() += count;
 			}
@@ -41,10 +53,8 @@ pub fn read_history(
 			return Ok(next);
 		}
 	}
-	Ok(History {
-		tips,
-		..walk(repo, &[], cancel)?
-	})
+	let whole = walk(repo, &now, &[], cancel)?;
+	Ok(History { tips, ..whole })
 }
 
 /// The commits every local and saved remote branch points at, sorted, each once.
@@ -78,14 +88,10 @@ pub(super) fn holds(
 	}
 }
 
-/// Every commit the branches reach and the `known` tips don't.
-fn walk(repo: &Path, known: &[String], cancel: &Cancel) -> Result<History, GitError> {
-	let mut args = vec![
-		"--format=%H %ct %cd",
-		"--date=format-local:%Y-%m-%d",
-		"--branches",
-		"--remotes",
-	];
+/// Every commit that `now` reaches and the `known` tips don't.
+fn walk(repo: &Path, now: &[&str], known: &[String], cancel: &Cancel) -> Result<History, GitError> {
+	let mut args = vec!["--format=%H %ct %cd", "--date=format-local:%Y-%m-%d"];
+	args.extend(now);
 	if !known.is_empty() {
 		args.push("--not");
 		args.extend(known.iter().map(String::as_str));
@@ -97,4 +103,44 @@ fn walk(repo: &Path, known: &[String], cancel: &Cancel) -> Result<History, GitEr
 		out.newest = out.newest.max(Some(commit.time));
 	}
 	Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+	use std::path::Path;
+
+	use super::{Cancel, read_history, walk};
+
+	fn commit(repo: &Path) {
+		let identity = ["-c", "user.name=T", "-c", "user.email=t@example.invalid"];
+		let mut git = std::process::Command::new("git");
+		git.current_dir(repo).args(identity);
+		git.args(["commit", "-q", "--allow-empty", "-m", "x"]);
+		assert!(git.status().is_ok_and(|s| s.success()));
+	}
+
+	/// Morticia #124311: a commit made while a read is under way belongs to the next one. Counted
+	/// already, but not among the kept tips, it would be counted twice for good.
+	#[test]
+	fn a_commit_made_during_a_read_waits_for_the_next() {
+		let repo = std::env::temp_dir().join(format!("repose-history-{}", std::process::id()));
+		std::fs::create_dir_all(&repo).unwrap_or_else(|e| panic!("{e}"));
+		let mut init = std::process::Command::new("git");
+		init.current_dir(&repo).args(["init", "-q", "-b", "main"]);
+		assert!(init.status().is_ok_and(|s| s.success()));
+		commit(&repo);
+		let cancel = Cancel::new();
+		let first = read_history(&repo, None, &cancel).unwrap_or_else(|e| panic!("{e}"));
+		commit(&repo);
+		let tips: Vec<&str> = first.tips.iter().map(String::as_str).collect();
+		let late = walk(&repo, &tips, &[], &cancel).unwrap_or_else(|e| panic!("{e}"));
+		assert_eq!(
+			late.days.values().sum::<u32>(),
+			1,
+			"it asks only for the tips it read"
+		);
+		let next = read_history(&repo, Some(&first), &cancel).unwrap_or_else(|e| panic!("{e}"));
+		assert_eq!(next.days.values().sum::<u32>(), 2);
+		let _ = std::fs::remove_dir_all(&repo);
+	}
 }

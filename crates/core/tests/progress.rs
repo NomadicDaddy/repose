@@ -76,6 +76,12 @@ fn commits_and_versions_are_found_and_read_on_from_a_kept_file() {
 	save(&kept, &repo.path, &first).unwrap_or_else(|e| panic!("{e}"));
 	assert_eq!(load(&kept, &repo.path).as_ref(), Some(&first));
 	assert_eq!(load(&kept, Path::new("D:/other")), None);
+	// A damaged file must not pass anything but a commit's name on to git.
+	let mut damaged = first.clone();
+	damaged.history.tips = vec!["--output=x".into()];
+	save(&kept, &repo.path, &damaged).unwrap_or_else(|e| panic!("{e}"));
+	assert_eq!(load(&kept, &repo.path), None);
+	save(&kept, &repo.path, &first).unwrap_or_else(|e| panic!("{e}"));
 
 	// A merge on main brings the branch's version on the merge's day, as the main line saw it.
 	let date = format!("{} +0000", START + 5 * DAY);

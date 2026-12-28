@@ -35,8 +35,12 @@ pub(super) fn show(
 			*sum += n;
 		}
 	}
-	let title = RichText::new("Commits per week, all repositories");
-	ui.label(title.color(TEXT_BRIGHT).strong());
+	let title = if state.progress.find.trim().is_empty() {
+		"Commits per week, all repositories".to_string()
+	} else {
+		format!("Commits per week, {} found", lanes.len())
+	};
+	ui.label(RichText::new(title).color(TEXT_BRIGHT).strong());
 	let caption = fleet_caption(&fleet, axis, state.today());
 	ui.label(RichText::new(&caption).size(TEXT_META).color(MUTED));
 	let size = vec2(ui.available_width(), HEIGHT);
