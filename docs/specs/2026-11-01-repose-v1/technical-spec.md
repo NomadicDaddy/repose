@@ -91,7 +91,8 @@ never a fetch from its remote. Machine-readable forms only:
   `git log --first-parent --patch` over the root's version files on main, master or HEAD, and from
   `git for-each-ref refs/tags` (`git/versions.rs`). Lines of code are the sum of `git log
   --first-parent --numstat` on the same branch (`git/lines.rs`), which for the newest commit is what its
-  files hold; only a file that changed between text and binary is counted as git gave its numbers.
+  files hold. The sum can differ from that if a file changed between text and binary, because git
+  gives no numbers for the binary side.
   They are read last, and shown as soon as they are there. What was found is kept with the branch tips in
   `progress/<name>-<hash>.toml` beside config.toml. The next read asks only for `--not <old
   tips>` and `<old main>..<main>`, after checking that the branches still hold the old tips

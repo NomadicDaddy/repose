@@ -11,10 +11,11 @@ use crate::state::progress_time::Span;
 use crate::theme::*;
 
 /// What "Lines" counts.
-const LINES_HELP: &str = "The lines of all text files on the main branch, blank ones included. Lock \
-	files, minified files and the folders node_modules, vendor and dist don't count. Tests are files \
-	in test folders or with test in their name; documents are .md, .txt, .rst and .adoc files and \
-	the folder docs.";
+const LINES_HELP: &str = "The lines of all text files on the main branch, blank ones included. Files \
+	git treats as binary, lock files, minified files and the folders node_modules, vendor and dist \
+	don't count. Tests are files in a test, spec or e2e folder, or named like login.test.ts, \
+	login.spec.ts, test_login.py or login_test.go. Documents are .md, .mdx, .txt, .rst and .adoc \
+	files and everything in the top folder docs or doc.";
 
 pub fn show(ui: &mut Ui, state: &mut AppState) {
 	let title = RichText::new("Progress of all repositories");
