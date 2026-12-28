@@ -11,7 +11,7 @@ use repose_core::git::history::History;
 use repose_core::git::versions::{Release, Version};
 use repose_core::progress_store::Progress;
 
-use super::progress::{ProgressMsg, Sort};
+use super::progress::ProgressMsg;
 use super::progress_time::{Span, date};
 use super::ui_a11y_tests::{a11y_frame, find};
 use super::ui_activity_tests::path_of;
@@ -22,18 +22,27 @@ use super::{AppState, View};
 const TITLE: &str = "Progress of all repositories";
 
 /// A frame tall enough for the chart and every lane.
-fn frame(ctx: &egui::Context, state: &mut AppState, events: Vec<Event>) -> Vec<ClippedShape> {
+pub(super) fn frame(
+	ctx: &egui::Context,
+	state: &mut AppState,
+	events: Vec<Event>,
+) -> Vec<ClippedShape> {
 	let mut input = screen_input(events);
 	input.screen_rect = Some(Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 900.0)));
 	run(ctx, state, input).shapes
 }
 
-fn version(text: &str) -> Version {
+pub(super) fn version(text: &str) -> Version {
 	Version::parse(text).unwrap_or_else(|| panic!("{text}"))
 }
 
 /// `name` with `days` as commits on days before today, and `releases` as versions on such days.
-fn read_as(state: &mut AppState, name: &str, days: &[(i64, u32)], releases: &[(&str, i64)]) {
+pub(super) fn read_as(
+	state: &mut AppState,
+	name: &str,
+	days: &[(i64, u32)],
+	releases: &[(&str, i64)],
+) {
 	let today = state.today();
 	let days: BTreeMap<i64, u32> = days.iter().map(|(ago, n)| (today - ago, *n)).collect();
 	let releases = releases.iter().map(|(v, ago)| Release {
@@ -48,13 +57,15 @@ fn read_as(state: &mut AppState, name: &str, days: &[(i64, u32)], releases: &[(&
 		},
 		files: Default::default(),
 		releases: releases.collect(),
+		lines: None,
 	};
 	let path = path_of(state, name);
+	state.progress.answered.insert(path.clone());
 	state.progress.reads.insert(path, Ok(progress));
 }
 
 /// Four repositories: `a` with three versions, `b` busy long ago, `c` not readable, `d` unread.
-fn shown() -> AppState {
+pub(super) fn shown() -> AppState {
 	let mut state = AppState::new(Config::default());
 	let t0 = SystemTime::now();
 	state.merge_discovered(["a", "b", "c", "d"].map(|n| repo(n, t0)).to_vec());
@@ -68,18 +79,19 @@ fn shown() -> AppState {
 	);
 	read_as(&mut state, "b", &[(300, 40)], &[]);
 	let c = path_of(&state, "c");
+	state.progress.answered.insert(c.clone());
 	state.progress.reads.insert(c, Err("fatal: broken".into()));
-	state.progress.answered = (3, 4);
+	state.progress.asked = 4;
 	state
 }
 
 /// Paints until the layout has settled and returns what the last frame said.
-fn said(ctx: &egui::Context, state: &mut AppState) -> Vec<String> {
+pub(super) fn said(ctx: &egui::Context, state: &mut AppState) -> Vec<String> {
 	frame(ctx, state, Vec::new());
 	texts(&frame(ctx, state, Vec::new()))
 }
 
-fn has(texts: &[String], part: &str) -> bool {
+pub(super) fn has(texts: &[String], part: &str) -> bool {
 	texts.iter().any(|t| t.contains(part))
 }
 
@@ -116,7 +128,7 @@ fn the_charts_follow_the_time_and_every_state_has_words() {
 		"no version",
 		"could not read",
 		"reading…",
-		"40/wk",
+		"most 40/wk",
 	] {
 		assert!(has(&year, words), "{words}: {year:?}");
 	}
@@ -126,77 +138,9 @@ fn the_charts_follow_the_time_and_every_state_has_words() {
 	let month = said(&ctx, &mut state);
 	assert!(has(&month, "2 commits, "), "{month:?}");
 	assert!(has(&month, "No commits in this time"), "{month:?}");
-	state.progress.answered = (4, 4);
+	state.progress.asked = 3;
 	let done = said(&ctx, &mut state);
 	assert!(has(&done, "1 could not be read") && has(&done, "Read again"));
-}
-
-/// Clauses 9 and 10: what an earlier run kept shows at once and never replaces a newer read, and an
-/// answer from a reading that was started over doesn't count.
-#[test]
-fn kept_numbers_show_until_the_repository_is_read() {
-	let ctx = egui::Context::default();
-	let mut state = shown();
-	let (a, d) = (path_of(&state, "a"), path_of(&state, "d"));
-	let kept = |path| ProgressMsg::Kept {
-		path,
-		progress: Progress::default(),
-	};
-	state.merge_progress(kept(a.clone()));
-	state.merge_progress(kept(d.clone()));
-	assert!(
-		state.progress.reads[&a]
-			.as_ref()
-			.is_ok_and(|p| p.releases.len() == 3)
-	);
-	assert!(state.progress.reads[&d].is_ok());
-	assert!(has(&said(&ctx, &mut state), "Reading history, 3 of 4"));
-	state.merge_progress(ProgressMsg::Read {
-		serial: u64::MAX,
-		path: a.clone(),
-		result: Err("stale".into()),
-	});
-	assert!(state.progress.reads[&a].is_ok());
-	// Leaving, or a scan, ends the reading: a read that gave up is no failure (Morticia #124311).
-	let answer = |serial| ProgressMsg::Read {
-		serial,
-		path: a.clone(),
-		result: Err("canceled".into()),
-	};
-	state.stop_progress();
-	state.merge_progress(answer(0));
-	assert!(state.progress.reads[&a].is_ok());
-	state.merge_progress(answer(1));
-	assert!(
-		state.progress.reads[&a].is_err(),
-		"the present reading's does count"
-	);
-}
-
-/// Clause 2 and 4: finding, hiding and sorting; an unread or unreadable one is never hidden.
-#[test]
-fn lanes_are_found_hidden_and_sorted() {
-	let mut state = shown();
-	let names = |state: &AppState| -> String {
-		let lanes = state.progress_lanes(state.progress_axis());
-		lanes.into_iter().map(|l| l.name).collect()
-	};
-	assert_eq!(names(&state), "abcd", "newest first, the unread last");
-	state.progress.span = Span::Days30;
-	state.progress.hide_idle = true;
-	assert_eq!(names(&state), "acd");
-	state.progress.hide_idle = false;
-	read_as(&mut state, "b", &[(300, 1)], &[("1.0.0", 3), ("1.0.1", 2)]);
-	state.progress.sort = Sort::Versions;
-	assert_eq!(names(&state), "bacd");
-	state.progress.sort = Sort::Name;
-	state.progress.find = " B ".into();
-	assert_eq!(names(&state), "b");
-	state.progress.span = Span::All;
-	let first = state.progress_axis().week(state.today() - 300);
-	assert_eq!(first, Some(0), "everything begins with what was found");
-	let ctx = egui::Context::default();
-	assert!(has(&said(&ctx, &mut state), "Commits per week, 1 found"));
 }
 
 /// Clause 7: a click on a mark opens the version with its facts; the changelog's entries follow,
@@ -270,7 +214,7 @@ fn the_keyboard_walks_the_lanes() {
 		let focused = ctx
 			.memory(|m| m.focused())
 			.and_then(|id| ctx.read_response(id));
-		focused.is_some_and(|r| r.rect.height() == 200.0)
+		focused.is_some_and(|r| r.rect.height() == 232.0)
 	};
 	let mut stops = 0;
 	while !on_lanes(&ctx) {

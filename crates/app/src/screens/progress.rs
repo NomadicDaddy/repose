@@ -1,4 +1,4 @@
-//! The Progress screen (progress-screen): every repository's commits and versions over months or
+//! The Progress screen (progress-screen): every repository's commits, versions and lines of code over months or
 //! its whole life. This file has the title and the choices above the charts; the chart of all
 //! commits is in progress_chart.rs, the lanes in progress_lanes.rs.
 
@@ -6,9 +6,15 @@ use eframe::egui::{self, RichText, Ui};
 
 use super::{a11y, count_label, focus_scroll, progress_box, progress_chart, progress_lanes};
 use crate::state::AppState;
-use crate::state::progress::Sort;
+use crate::state::progress_lane::{LineKinds, Sort};
 use crate::state::progress_time::Span;
 use crate::theme::*;
+
+/// What "Lines" counts.
+const LINES_HELP: &str = "The lines of all text files on the main branch, blank ones included. Lock \
+	files, minified files and the folders node_modules, vendor and dist don't count. Tests are files \
+	in test folders or with test in their name; documents are .md, .txt, .rst and .adoc files and \
+	the folder docs.";
 
 pub fn show(ui: &mut Ui, state: &mut AppState) {
 	let title = RichText::new("Progress of all repositories");
@@ -47,7 +53,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 
 /// How far the reading is, and what couldn't be read, with a way to try again.
 fn reading_line(ui: &mut Ui, state: &mut AppState) {
-	let (answered, asked) = state.progress.answered;
+	let (answered, asked) = (state.progress.answered.len(), state.progress.asked);
 	let failed = state.progress.reads.values().filter(|r| r.is_err()).count();
 	let text = if state.scanning || answered < asked {
 		format!(
@@ -90,6 +96,14 @@ fn choices(ui: &mut Ui, state: &mut AppState) {
 			state.text_focus = true;
 		}
 		ui.checkbox(&mut state.progress.hide_idle, "Hide those without commits");
+		ui.separator();
+		heading(ui, "Lines").on_hover_text(LINES_HELP);
+		let kinds = [
+			(LineKinds::All, "All"),
+			(LineKinds::WithoutTests, "Without tests"),
+			(LineKinds::WithoutDocuments, "Without documents"),
+		];
+		pick(ui, &mut state.progress.line_kinds, &kinds);
 	});
 }
 
@@ -99,26 +113,29 @@ pub(super) fn lane_choices(ui: &mut Ui, state: &mut AppState) {
 		heading(ui, "Sort by");
 		let sorts = [
 			(Sort::Newest, "Newest activity"),
+			(Sort::Size, "Size"),
+			(Sort::Growth, "Growth"),
 			(Sort::Versions, "Versions"),
 			(Sort::Name, "Name"),
 		];
 		pick(ui, &mut state.progress.sort, &sorts);
 		ui.separator();
-		heading(ui, "Bar height");
-		let scales = [(false, "Each row"), (true, "Same for all")];
-		pick(ui, &mut state.progress.same_scale, &scales);
+		ui.checkbox(&mut state.progress.same_scale, "One scale for all")
+			.on_hover_text(
+				"Lines and bars are as high in every row, instead of up to the row's own most.",
+			);
 	});
 }
 
 /// A choice's name, as tall as the choices beside it so that their texts stand on one line.
-fn heading(ui: &mut Ui, text: &str) {
+fn heading(ui: &mut Ui, text: &str) -> egui::Response {
 	let height =
 		ui.text_style_height(&egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.y;
 	let text = egui::Button::new(RichText::new(text).color(MUTED)).frame(false);
 	ui.add(
 		text.sense(egui::Sense::hover())
 			.min_size(egui::vec2(0.0, height)),
-	);
+	)
 }
 
 fn pick<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T, &str)]) {

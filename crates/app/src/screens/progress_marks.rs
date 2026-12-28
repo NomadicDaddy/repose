@@ -7,7 +7,7 @@ use std::ops::RangeInclusive;
 use eframe::egui::{self, FontId, Pos2, Rect, Shape, Stroke, pos2, vec2};
 use repose_core::git::versions::Version;
 
-use crate::state::progress::Lane;
+use crate::state::progress_lane::Lane;
 use crate::state::progress_time::Axis;
 use crate::theme::*;
 

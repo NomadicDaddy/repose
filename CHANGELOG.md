@@ -10,7 +10,8 @@ All notable changes to repose are recorded here. The format follows
 
 - **Progress**, a new screen beside Activity, shows how all your repositories have grown: the commits
   of all of them per week as a line with its 4-week average, and below it one row per repository with
-  its commits and a mark for every version, over 30 days, 90 days, a year or everything. Point at a
+  its lines of code, its commits and a mark for every version, over 30 days, 90 days, a year or
+  everything. Tests and documents can be left out of the lines. Sort by size or growth. Point at a
   week for its numbers, and click a mark to see when that version came and what its changelog says.
   repose reads the histories offline and keeps the counts in `progress` beside your `config.toml`. When
   it can go on from there, it reads only new commits; otherwise it reads that history again.

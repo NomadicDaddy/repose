@@ -11,11 +11,13 @@ use super::a11y;
 use super::progress_facts::{fleet_caption, fleet_week};
 use super::progress_lanes::Columns;
 use crate::state::AppState;
-use crate::state::progress::Lane;
+use crate::state::progress_lane::Lane;
 use crate::state::progress_time::{Axis, thousands};
 use crate::theme::*;
 
+/// The chart's height, and the least of it in a low window, where the lanes need the room.
 const HEIGHT: f32 = 150.0;
+const LEAST_HEIGHT: f32 = 90.0;
 /// Room above the plot for the highest label, and below it for the lowest.
 const PAD: f32 = 8.0;
 /// Weeks in the average.
@@ -43,7 +45,8 @@ pub(super) fn show(
 	ui.label(RichText::new(title).color(TEXT_BRIGHT).strong());
 	let caption = fleet_caption(&fleet, axis, state.today());
 	ui.label(RichText::new(&caption).size(TEXT_META).color(MUTED));
-	let size = vec2(ui.available_width(), HEIGHT);
+	let height = (ui.clip_rect().height() * 0.25).clamp(LEAST_HEIGHT, HEIGHT);
+	let size = vec2(ui.available_width(), height);
 	let (rect, response) = ui.allocate_exact_size(size, Sense::click());
 	let plot = Rect::from_min_max(
 		pos2(rect.left() + columns.name, rect.top() + PAD),

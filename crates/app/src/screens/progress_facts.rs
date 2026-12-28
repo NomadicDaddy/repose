@@ -4,7 +4,7 @@
 use repose_core::progress_store::Progress;
 
 use super::count_label;
-use crate::state::progress::Lane;
+use crate::state::progress_lane::{Lane, LaneLines};
 use crate::state::progress_time::{Axis, date, thousands};
 
 fn commits(n: u32) -> String {
@@ -52,10 +52,13 @@ pub fn fleet_week(lanes: &[Lane], axis: Axis, week: usize) -> Vec<String> {
 	lines
 }
 
-/// One repository's commits and versions in a week, and the version it stood at.
+/// One repository's commits, lines and versions in a week, and the version it stood at.
 pub fn lane_week(lane: &Lane, axis: Axis, week: usize) -> Vec<String> {
 	let mut lines = vec![format!("{}, {}", lane.name, week_name(axis, week))];
 	lines.push(commits(lane.weeks.get(week).copied().unwrap_or(0)));
+	if let Some(count) = lane.lines.as_ref().and_then(|l| l.weeks.get(week)) {
+		lines.push(lines_of_code(*count));
+	}
 	let new: Vec<String> = lane
 		.on_axis(axis)
 		.filter(|(_, r)| axis.week(r.day) == Some(week))
@@ -74,12 +77,52 @@ pub fn lane_week(lane: &Lane, axis: Axis, week: usize) -> Vec<String> {
 /// The line under a lane's name.
 pub fn lane_note(lane: &Lane) -> String {
 	match &lane.read {
-		None => "reading…".into(),
-		Some(Err(_)) => "could not read".into(),
-		Some(Ok(())) => match lane.releases.last() {
-			Some(r) => r.version.to_string(),
-			None => "no version".into(),
-		},
+		None => return "reading…".into(),
+		Some(Err(_)) => return "could not read".into(),
+		Some(Ok(())) => {}
+	}
+	let version = lane.releases.last().map(|r| r.version.to_string());
+	let version = version.unwrap_or_else(|| "no version".into());
+	let lines = match &lane.lines {
+		Some(lines) => lines_of_code(lines.now()),
+		None if lane.reading => "reading lines…".into(),
+		None => "lines could not be read".into(),
+	};
+	format!("{version} · {lines}")
+}
+
+fn lines_of_code(n: i64) -> String {
+	let noun = if n == 1 { "line" } else { "lines" };
+	format!("{} {noun}", thousands(n.max(0) as u32))
+}
+
+/// What stands at a lane's right end, each with its height in the lane: its busiest week, how much
+/// its lines grew and its commits, all in the chosen time.
+pub fn lane_ends(lane: &Lane) -> Vec<(f32, String)> {
+	let mut ends = Vec::new();
+	let most = lane.weeks.iter().copied().max().unwrap_or(0);
+	if most > 0 {
+		ends.push((11.0, format!("most {}/wk", thousands(most))));
+		ends.push((46.0, commits(lane.commits())));
+	}
+	if let Some(growth) = lane.lines.as_ref().map(growth) {
+		ends.push((29.0, growth));
+	}
+	ends
+}
+
+/// "+52%", "new" for lines that all came in the chosen time, or "no change".
+fn growth(lines: &LaneLines) -> String {
+	match (lines.growth(), lines.before) {
+		(0, _) => "no change".into(),
+		(_, ..=0) => "new".into(),
+		(growth, before) => {
+			let percent = growth as f64 / before as f64 * 100.0;
+			let sign = if growth > 0 { "+" } else { "−" };
+			// A small change isn't none.
+			let digits = usize::from(percent.abs() < 1.0);
+			format!("{sign}{:.digits$}% lines", percent.abs())
+		}
 	}
 }
 

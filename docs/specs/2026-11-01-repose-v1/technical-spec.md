@@ -89,9 +89,13 @@ never a fetch from its remote. Machine-readable forms only:
   it is open, two repositories at a time (`progress_store.rs` Progress::read). Commits per local
   day come from the same `git log` as Activity without its bound (`git/history.rs`); versions from
   `git log --first-parent --patch` over the root's version files on main, master or HEAD, and from
-  `git for-each-ref refs/tags` (`git/versions.rs`). What was found is kept with the branch tips in
+  `git for-each-ref refs/tags` (`git/versions.rs`). Lines of code are the sum of `git log
+  --first-parent --numstat` on the same branch (`git/lines.rs`), which for the newest commit is what its
+  files hold; only a file that changed between text and binary is counted as git gave its numbers.
+  They are read last, and shown as soon as they are there. What was found is kept with the branch tips in
   `progress/<name>-<hash>.toml` beside config.toml. The next read asks only for `--not <old
-  tips>` and `<old main>..<main>`, after checking that the branches still hold the old tips;
+  tips>` and `<old main>..<main>`, after checking that the branches still hold the old tips
+  and that the first parents lead back to the old main;
   otherwise it reads afresh. A repository missing from the list for 90 days loses its file. These
   reads may take 180 seconds instead of 10. A version's changelog entries are read with `git show`
   when its mark is clicked (`git/release_notes.rs`), and never kept.

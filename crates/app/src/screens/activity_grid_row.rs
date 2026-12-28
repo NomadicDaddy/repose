@@ -116,8 +116,24 @@ pub(super) fn badges(
 /// A row's name, cut with an ellipsis where it would reach `right` (the pills or the column's
 /// end); the row's tooltip and accessible name carry it whole.
 pub(super) fn name_line(painter: &egui::Painter, at: Pos2, right: f32, name: &str, font: &FontId) {
-	let mut job = LayoutJob::simple_singleline(name.to_string(), font.clone(), TEXT.get());
+	name_line_in(painter, at, right, name, font, TEXT);
+}
+
+/// [`name_line`] in another colour.
+pub(super) fn name_line_in(
+	painter: &egui::Painter,
+	at: Pos2,
+	right: f32,
+	name: &str,
+	font: &FontId,
+	colour: Colour,
+) {
+	let mut job = LayoutJob::simple_singleline(name.to_string(), font.clone(), colour.get());
 	job.wrap = TextWrapping::truncate_at_width((right - at.x).max(0.0));
 	let galley = painter.layout_job(job);
-	painter.galley(pos2(at.x, at.y - galley.size().y / 2.0), galley, TEXT.get());
+	painter.galley(
+		pos2(at.x, at.y - galley.size().y / 2.0),
+		galley,
+		colour.get(),
+	);
 }

@@ -23,6 +23,7 @@ mod msg;
 mod open_request;
 mod pins;
 pub mod progress;
+pub mod progress_lane;
 pub mod progress_time;
 mod pump;
 mod refresh;
@@ -121,6 +122,8 @@ mod ui_origin_link_tests;
 mod ui_outcome_live_tests;
 #[cfg(test)]
 mod ui_pin_tests;
+#[cfg(test)]
+mod ui_progress_lanes_tests;
 #[cfg(test)]
 mod ui_progress_tests;
 #[cfg(test)]

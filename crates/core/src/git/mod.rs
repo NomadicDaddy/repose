@@ -10,6 +10,7 @@ pub mod history;
 pub(crate) mod kill;
 #[cfg(windows)]
 mod kill_windows;
+pub mod lines;
 pub mod log;
 pub mod markers;
 pub mod network;

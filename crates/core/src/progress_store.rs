@@ -1,6 +1,6 @@
 //! What the Progress screen has read of each repository, kept between runs (progress-screen
 //! clause 9): one small file per repository in `progress/` beside config.toml, with branch tips,
-//! commits per day and versions, and never a commit's text or author. A file that can't be read
+//! commits and lines per day and versions, and never a commit's text or author. A file that can't be read
 //! counts as none, so its repository is read afresh.
 
 use std::collections::BTreeMap;
@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::git::commands::{Cancel, GitError};
 use crate::git::history::{History, read_history};
+use crate::git::lines::{LineCount, LineHistory, read_lines};
 use crate::git::versions::{FileVersions, Release, Version};
 use crate::git::versions::{main_branch, read_file_versions, with_tags};
 
@@ -19,30 +20,51 @@ const FORMAT: u32 = 1;
 /// A repository that has left the list keeps its file this many days.
 const KEEP_DAYS: i64 = 90;
 
-/// One repository's commits and versions over its whole life.
+/// One repository's commits, versions and lines of code over its whole life.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Progress {
 	pub history: History,
 	pub files: FileVersions,
 	/// Every version, those only a tag names included, oldest first.
 	pub releases: Vec<Release>,
+	/// None until the lines are read, which takes longest, and when that failed.
+	pub lines: Option<LineHistory>,
 }
 
 impl Progress {
-	/// Reads `repo`, taking from `known` whatever still holds.
-	pub fn read(repo: &Path, known: Option<&Self>, cancel: &Cancel) -> Result<Self, GitError> {
+	/// Reads `repo`, taking from `known` whatever still holds. `early` gets everything but the lines as
+	/// soon as it is there.
+	pub fn read(
+		repo: &Path,
+		known: Option<&Self>,
+		cancel: &Cancel,
+		early: impl FnOnce(&Self),
+	) -> Result<Self, GitError> {
 		let history = read_history(repo, known.map(|k| &k.history), cancel)?;
-		let known = known.map(|k| &k.files).filter(|f| !f.tip.is_empty());
-		let files = match main_branch(repo, cancel)? {
-			Some((_, tip)) => read_file_versions(repo, &tip, known, cancel)?,
+		let main = main_branch(repo, cancel)?.map(|(_, tip)| tip);
+		let files = match &main {
+			Some(tip) => {
+				let known = known.map(|k| &k.files).filter(|f| !f.tip.is_empty());
+				read_file_versions(repo, tip, known, cancel)?
+			}
 			None => FileVersions::default(),
 		};
-		let releases = with_tags(repo, &files.releases, cancel)?;
-		Ok(Self {
+		let mut progress = Self {
+			releases: with_tags(repo, &files.releases, cancel)?,
 			history,
 			files,
-			releases,
-		})
+			lines: None,
+		};
+		early(&progress);
+		let known = known.and_then(|k| k.lines.as_ref());
+		let lines = main.map(|tip| read_lines(repo, &tip, known, cancel));
+		progress.lines = match lines.transpose() {
+			Ok(lines) => Some(lines.unwrap_or_default()),
+			Err(e @ GitError::Cancelled { .. }) => return Err(e),
+			// The commits and versions are worth showing without them.
+			Err(_) => None,
+		};
+		Ok(progress)
 	}
 }
 
@@ -63,6 +85,10 @@ struct Stored {
 	versions: Vec<(String, i64)>,
 	/// The same, tags included.
 	releases: Vec<(String, i64)>,
+	/// Where the lines were read at, and `[day, code, tests, documents]`, each the day's change.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	lines_tip: Option<String>,
+	lines: Vec<(i64, i64, i64, i64)>,
 }
 
 /// The folder the files are in, for a config.toml at `config`.
@@ -76,8 +102,9 @@ pub fn load(folder: &Path, repo: &Path) -> Option<Progress> {
 	// They go to git as arguments, so nothing but a commit's name may pass.
 	let is_name =
 		|t: &String| matches!(t.len(), 40 | 64) && t.bytes().all(|b| b.is_ascii_hexdigit());
-	let main = Some(&stored.main_tip).filter(|t| !t.is_empty());
-	if !stored.tips.iter().chain(main).all(is_name) {
+	let single = [Some(&stored.main_tip), stored.lines_tip.as_ref()];
+	let single = single.into_iter().flatten().filter(|t| !t.is_empty());
+	if !stored.tips.iter().chain(single).all(is_name) {
 		return None;
 	}
 	Some(Progress {
@@ -91,6 +118,21 @@ pub fn load(folder: &Path, repo: &Path) -> Option<Progress> {
 			releases: releases_of(&stored.versions)?,
 		},
 		releases: releases_of(&stored.releases)?,
+		lines: stored.lines_tip.map(|tip| LineHistory {
+			tip,
+			days: stored
+				.lines
+				.iter()
+				.map(|&(day, code, tests, documents)| {
+					let count = LineCount {
+						code,
+						tests,
+						documents,
+					};
+					(day, count)
+				})
+				.collect(),
+		}),
 	})
 }
 
@@ -117,6 +159,13 @@ pub fn save(folder: &Path, repo: &Path, progress: &Progress) -> std::io::Result<
 				.collect(),
 			versions: names(&progress.files.releases),
 			releases: names(&progress.releases),
+			lines_tip: progress.lines.as_ref().map(|l| l.tip.clone()),
+			lines: progress
+				.lines
+				.iter()
+				.flat_map(|l| &l.days)
+				.map(|(day, c)| (*day, c.code, c.tests, c.documents))
+				.collect(),
 		},
 	)
 }

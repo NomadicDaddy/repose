@@ -1,6 +1,6 @@
 //! The Progress lanes (progress-screen clauses 4, 7, 8, 11 and 12): one row per repository on the
 //! time axis above them, which stays while they scroll: its name and version, a mark for each
-//! version and a bar for each week's commits. All lanes are one Tab stop: Up and Down move the lane,
+//! version, its lines of code and a bar for each week's commits. All lanes are one Tab stop: Up and Down move the lane,
 //! Left and Right the week, and Enter opens the week's version, or the repository's History.
 
 use eframe::egui::{
@@ -10,15 +10,16 @@ use eframe::egui::{
 use super::activity_grid_row::open_history;
 use super::progress_chart::{lock_arrows, move_week, week_at, week_line};
 use super::progress_facts::{facts, lane_note, lane_week};
-use super::progress_lane_paint::{legend, paint_lane, time_axis};
+use super::progress_lane_paint::{Scale, legend, paint_lane, time_axis};
 use super::progress_marks::marks;
 use super::{a11y, focus_scroll, progress};
 use crate::state::AppState;
-use crate::state::progress::{Lane, VersionBox};
+use crate::state::progress::VersionBox;
+use crate::state::progress_lane::Lane;
 use crate::state::progress_time::Axis;
 use crate::theme::*;
 
-const LANE: f32 = 50.0;
+const LANE: f32 = 58.0;
 const AXIS: f32 = 22.0;
 
 /// The widths beside the plots, the same for every chart so that their weeks line up.
@@ -32,7 +33,7 @@ pub(super) struct Columns {
 impl Columns {
 	pub(super) fn new(width: f32) -> Self {
 		let name = (width * 0.24).clamp(110.0, 210.0);
-		Self { name, end: 60.0 }
+		Self { name, end: 84.0 }
 	}
 
 	pub(super) fn plot(self, lane: Rect) -> Rect {
@@ -112,8 +113,7 @@ fn rows(
 		focus_scroll::focus_part(ui.ctx(), id, (row, None), lane_rect(row));
 	}
 	let row = state.progress.row;
-	let most = |l: &Lane| l.weeks.iter().copied().max().unwrap_or(0);
-	let all = lanes.iter().map(most).max().unwrap_or(0);
+	let all = Scale::of_all(lanes);
 	// A finger is gone from the screen by the time its tap counts, so a click brings its own place.
 	let pointer = response.hover_pos().or(response
 		.interact_pointer_pos()
@@ -133,7 +133,7 @@ fn rows(
 		let scale = if state.progress.same_scale {
 			all
 		} else {
-			most(lane)
+			Scale::of(lane)
 		};
 		let painter = ui.painter_at(area);
 		paint_lane(&painter, area, plot, lane, axis, scale);

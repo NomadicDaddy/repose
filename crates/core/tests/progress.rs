@@ -6,6 +6,7 @@ mod support;
 use std::path::{Path, PathBuf};
 
 use repose_core::git::Cancel;
+use repose_core::git::lines::{LineCount, LineHistory};
 use repose_core::git::release_notes::read_notes;
 use repose_core::git::versions::Version;
 use repose_core::progress_store::{Progress, folder, load, prune, save};
@@ -29,7 +30,7 @@ fn manifest(repo: &TempRepo, version: &str) {
 }
 
 fn read(repo: &Path, known: Option<&Progress>) -> Progress {
-	Progress::read(repo, known, &Cancel::new()).unwrap_or_else(|e| panic!("{e}"))
+	Progress::read(repo, known, &Cancel::new(), |_| ()).unwrap_or_else(|e| panic!("{e}"))
 }
 
 fn days(p: &Progress) -> Vec<(i64, u32)> {
@@ -52,7 +53,9 @@ fn named(list: &[(&str, i64)]) -> Vec<(String, i64)> {
 #[test]
 fn a_repository_with_no_commit_has_no_progress() {
 	let repo = TempRepo::new("progress-empty");
-	assert_eq!(read(&repo.path, None), Progress::default());
+	let progress = read(&repo.path, None);
+	assert_eq!(progress.lines, Some(LineHistory::default()));
+	assert_eq!(progress.history, Default::default());
 }
 
 #[test]
@@ -95,6 +98,52 @@ fn commits_and_versions_are_found_and_read_on_from_a_kept_file() {
 	assert_eq!(days(&next), [(0, 2), (2, 1), (5, 1), (6, 1)]);
 	let expected = named(&[("v0.0.9", 0), ("v0.1.0", 0), ("v0.2.0", 5), ("v0.3.0", 6)]);
 	assert_eq!(releases(&next), expected);
+}
+
+/// The lines at the end, summed up over every day.
+fn lines(p: &Progress) -> LineCount {
+	let mut sum = LineCount::default();
+	for change in p.lines.iter().flat_map(|l| l.days.values()) {
+		sum += *change;
+	}
+	sum
+}
+
+/// progress-lines-of-code clauses 2, 3 and 6: the sum is what the newest commit's files hold, also
+/// after a merge that made the old main branch a second parent, read on or read afresh.
+#[test]
+fn lines_add_up_to_the_newest_commit_s_files() {
+	let repo = TempRepo::new("progress-lines");
+	repo.write("src/a.ts", "1\n2\n3\n");
+	repo.write("test/a.ts", "1\n2\n");
+	repo.write("README.md", "1\n");
+	repo.write("bun.lock", "1\n2\n3\n4\n");
+	commit_on(&repo, 0, "first");
+	repo.git(&["checkout", "-q", "-b", "side"]);
+	repo.write("src/side.ts", "1\n2\n3\n4\n5\n");
+	commit_on(&repo, 1, "on the side");
+	repo.git(&["checkout", "-q", "main"]);
+	repo.write("src/a.ts", "1\n");
+	commit_on(&repo, 2, "fewer lines, no last line end");
+	let before = read(&repo.path, None);
+	let count = |code, tests, documents| LineCount {
+		code,
+		tests,
+		documents,
+	};
+	assert_eq!(lines(&before), count(1, 2, 1));
+	repo.write("src/a.ts", "1\n2");
+	commit_on(&repo, 3, "one more");
+	let next = read(&repo.path, Some(&before));
+	assert_eq!(lines(&next), count(2, 2, 1));
+	assert_eq!(next, read(&repo.path, None), "reading on finds the same");
+	// The side takes main in and becomes main: the old main is a second parent now.
+	repo.git(&["checkout", "-q", "side"]);
+	repo.git(&["merge", "-q", "--no-ff", "-m", "take main in", "main"]);
+	repo.git(&["branch", "-f", "main", "side"]);
+	let merged = read(&repo.path, Some(&next));
+	assert_eq!(lines(&merged), count(7, 2, 1));
+	assert_eq!(merged, read(&repo.path, None));
 }
 
 #[test]
@@ -170,13 +219,14 @@ fn look_at_real_repositories() {
 		assert_eq!(read(path, Some(&p)), p);
 		let again = start.elapsed().as_millis();
 		let commits: u32 = p.history.days.values().sum();
+		let sum = lines(&p);
 		let ends: Vec<String> = [p.releases.first(), p.releases.last()]
 			.into_iter()
 			.flatten()
 			.map(|r| r.version.to_string())
 			.collect();
 		println!(
-			"{}: {commits} commits, {} versions {ends:?}, {fresh} ms, again {again} ms",
+			"{}: {commits} commits, {sum:?}, {} versions {ends:?}, {fresh} ms, again {again} ms",
 			path.display(),
 			p.releases.len()
 		);
