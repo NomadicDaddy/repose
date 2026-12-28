@@ -86,7 +86,7 @@ pub fn parse_commits(bytes: &[u8]) -> Vec<CommitDay> {
 }
 
 /// `YYYY-MM-DD` as days since 1970-01-01 (Howard Hinnant's days_from_civil).
-fn days_from_date(date: &str) -> Option<i64> {
+pub(super) fn days_from_date(date: &str) -> Option<i64> {
 	let mut parts = date.splitn(3, '-').map(|p| p.parse::<i64>().ok());
 	let (Some(Some(y)), Some(Some(m)), Some(Some(d))) = (parts.next(), parts.next(), parts.next())
 	else {

@@ -6,6 +6,15 @@ All notable changes to repose are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Progress**, a new screen beside Activity, shows how all your repositories have grown: the commits
+  of all of them per week as a line with its 4-week average, and below it one row per repository with
+  its commits and a mark for every version, over 30 days, 90 days, a year or everything. Point at a
+  week for its numbers, and click a mark to see when that version came and what its changelog says.
+  repose reads each history once, offline, and keeps the numbers in `progress` beside your
+  `config.toml`, so the next time it reads only new commits.
+
 ### Changed
 
 - repose's words are in American English: "Commit canceled", "Start minimized to the tray", and the

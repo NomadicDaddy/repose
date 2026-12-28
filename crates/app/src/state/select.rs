@@ -14,9 +14,10 @@ impl AppState {
 
 	/// Selects a repository. An open diff or file belongs to the repository it was opened on, so
 	/// moving to another closes it rather than drawing it under the new header. Choosing a
-	/// repository leaves the Activity screen (activity-screen clause 1).
+	/// repository leaves the Activity screen (activity-screen clause 1) and Progress.
 	pub fn select(&mut self, path: PathBuf) {
 		self.activity.shown = false;
+		self.leave_progress();
 		if self.selected.as_ref() != Some(&path) {
 			self.refused = None;
 			self.selected_file = None;

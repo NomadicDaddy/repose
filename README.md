@@ -119,6 +119,14 @@ changed; the GitHub releases are the published ones. The specification is in
   All repositories shows every one again. Below, each repository has a row of its commits per day
   over the last 30 days, read offline from local and saved remote-tracking branches. Choose a day
   or a repository name, by click or Enter, to open its History.
+- Progress, beside Activity, shows how every listed repository has grown over 30 days, 90 days, a
+  year or its whole life: all commits per week as one line with its 4-week average, and below it a
+  row per repository with its commits and a mark for each version. A version is the first
+  day a new `X.Y.Z` stood in the root's `package.json`, `Cargo.toml`, `VERSION`, `*.csproj` or
+  `Directory.Build.props` on the main branch, or a tag `vX.Y.Z`. Point at a week for its numbers,
+  and click a mark for that version's day and the first entries of its changelog. Histories are read
+  offline; the counts and versions found, but no commit text or author, are kept in `progress` beside
+  config.toml. You can delete that folder at any time; repose then reads everything again.
 - The window follows the Windows app mode (Settings > Personalization > Colors), light or dark,
   and switches when you change it. To keep one theme, choose Dark or Light in Settings, or set
   `theme = "dark"` or `theme = "light"` in config.toml. The default is `theme = "system"`.

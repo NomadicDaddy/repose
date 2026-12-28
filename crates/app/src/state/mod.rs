@@ -22,6 +22,8 @@ mod merge;
 mod msg;
 mod open_request;
 mod pins;
+pub mod progress;
+pub mod progress_time;
 mod pump;
 mod refresh;
 mod remote;
@@ -119,6 +121,8 @@ mod ui_origin_link_tests;
 mod ui_outcome_live_tests;
 #[cfg(test)]
 mod ui_pin_tests;
+#[cfg(test)]
+mod ui_progress_tests;
 #[cfg(test)]
 mod ui_pull_push_tests;
 #[cfg(test)]

@@ -8,6 +8,7 @@ pub mod git;
 pub mod host;
 pub mod model;
 pub mod pins;
+pub mod progress_store;
 pub mod settings;
 pub mod suggest;
 pub mod watch;

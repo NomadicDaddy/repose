@@ -43,8 +43,8 @@ pub fn show(root: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 		});
 }
 
-/// The title, then Refresh, Settings and Activity on their own row: three buttons beside the title
-/// would not fit the 300 px sidebar (activity-screen clause 1).
+/// The title, then Refresh, Settings, Activity and Progress on their own row: the buttons beside the
+/// title would not fit the 300 px sidebar (activity-screen clause 1, progress-screen clause 1).
 fn header(ui: &mut Ui, state: &mut AppState) {
 	ui.label(
 		RichText::new("Repositories")
@@ -66,6 +66,10 @@ fn header(ui: &mut Ui, state: &mut AppState) {
 		let activity = egui::Button::new("Activity").selected(state.activity.shown);
 		if ui.add(activity).clicked() {
 			state.show_activity(&ctx);
+		}
+		let progress = egui::Button::new("Progress").selected(state.progress.shown);
+		if ui.add(progress).clicked() {
+			state.show_progress(&ctx);
 		}
 	});
 	let label = ui.label("Find a repository");
@@ -231,9 +235,9 @@ fn row_events(
 		RowKind::Parent { expanded } => (0.0, expanded),
 		RowKind::Worktree => (16.0, false),
 	};
-	// While Activity fills the pane no row is drawn selected, so the list never names a repository
+	// While Activity or Progress fills the pane no row is drawn selected, so the list never names a repository
 	// the pane is not showing.
-	let drawn_selected = is_selected && !state.activity.shown;
+	let drawn_selected = is_selected && !state.activity.shown && !state.progress.shown;
 	let out = row::draw(ui, state, repo, drawn_selected, indent, expanded);
 	if is_selected && state.reveal_selected {
 		ev.reveal = Some(out.response.rect);

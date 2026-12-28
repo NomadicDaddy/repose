@@ -14,7 +14,7 @@ use repose_core::model::RepoSummary;
 use super::{
 	BranchesState, DiffState, FileViewState, FilesState, HistoryState, Msg, OpenRequest,
 	PendingDiscard, Remote, SettingsDraft, SuggestState, View, VisibilityState, WriteQueue,
-	activity, refresh,
+	activity, progress, refresh,
 };
 
 pub struct AppState {
@@ -111,6 +111,8 @@ pub struct AppState {
 	pub(crate) watching: refresh::Watching,
 	/// The Activity screen across every repository (activity-screen).
 	pub activity: activity::ActivityState,
+	/// The Progress screen across every repository (progress-screen).
+	pub progress: progress::ProgressState,
 	/// Origins' visibility, per remote URL, from the user's Check visibility (remote-visibility).
 	pub visibility: VisibilityState,
 	/// Suggest message's runs, answers and notes per repository (ai-commit-message-suggestions).
@@ -172,6 +174,7 @@ impl AppState {
 			remote_reads: HashSet::new(),
 			watching: refresh::Watching::default(),
 			activity: activity::ActivityState::default(),
+			progress: progress::ProgressState::default(),
 			visibility: VisibilityState::default(),
 			suggest: SuggestState::default(),
 			generation: 0,

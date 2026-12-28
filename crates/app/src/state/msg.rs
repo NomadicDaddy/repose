@@ -7,6 +7,7 @@ use eframe::egui;
 use repose_core::model::RepoSummary;
 
 use super::activity::ActivityMsg;
+use super::progress::ProgressMsg;
 use super::{BranchesMsg, DiffMsg, FilesMsg, HistoryMsg, Remote, WriteOutcome};
 
 pub enum Msg {
@@ -29,6 +30,8 @@ pub enum Msg {
 	Notice(String),
 	/// One repository's commit activity for the Activity screen.
 	Activity(ActivityMsg),
+	/// A repository's commits and versions, or a version's changelog entries, for Progress.
+	Progress(ProgressMsg),
 	/// gh's answer for a remote, named by its credential-free remote_key, from Check visibility.
 	Visibility(String, repose_core::host::github::Visibility),
 	/// Suggest message's answer for a repository, or why there is none.

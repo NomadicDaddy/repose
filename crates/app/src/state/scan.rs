@@ -38,6 +38,7 @@ impl AppState {
 		self.remotes.clear();
 		self.remote_reads.clear();
 		self.stop_activity();
+		self.stop_progress();
 	}
 
 	/// Re-reads one repository's status after a write, without rescanning the roots.

@@ -8,7 +8,7 @@ use eframe::egui::{self, FontFamily, RichText, Ui};
 use super::detail_header::{path_line, remotes};
 use super::{
 	a11y, activity, branches, changes, close_guard, commit_box, confirm, diff, fetch, file_view,
-	files, focus_scroll, history, settings,
+	files, focus_scroll, history, progress, settings,
 };
 use crate::platform::Platform;
 use crate::state::{AppState, View};
@@ -21,6 +21,10 @@ pub fn show(root: &mut Ui, state: &mut AppState, platform: &dyn Platform) {
 		.show(root, |ui| {
 			if state.activity.shown {
 				activity::show(ui, state);
+				return;
+			}
+			if state.progress.shown {
+				progress::show(ui, state);
 				return;
 			}
 			let Some(repo) = state.selected_repo().cloned() else {

@@ -12,6 +12,8 @@ pub use super::verb::Verb;
 
 pub use super::cancel::Cancel;
 pub const READ_TIMEOUT: Duration = Duration::from_secs(10);
+/// For a read over a repository's whole history, which nothing on screen waits for.
+pub const LONG_READ_TIMEOUT: Duration = Duration::from_secs(180);
 use super::kill::kill_tree;
 use super::network;
 use super::own;
@@ -123,6 +125,26 @@ pub fn run_cancellable(
 	extra: &[&str],
 	cancel: Option<&Cancel>,
 ) -> Result<Vec<u8>, GitError> {
+	run_within(repo, verb, extra, cancel, READ_TIMEOUT)
+}
+
+/// `run_cancellable` for a read over the whole history, with `LONG_READ_TIMEOUT`.
+pub(super) fn run_long(
+	repo: &Path,
+	verb: Verb,
+	extra: &[&str],
+	cancel: &Cancel,
+) -> Result<Vec<u8>, GitError> {
+	run_within(repo, verb, extra, Some(cancel), LONG_READ_TIMEOUT)
+}
+
+fn run_within(
+	repo: &Path,
+	verb: Verb,
+	extra: &[&str],
+	cancel: Option<&Cancel>,
+	read_timeout: Duration,
+) -> Result<Vec<u8>, GitError> {
 	// `remote` runs only as `remote --verbose`: an extra word such as `update` or `show origin`
 	// would reach a remote (A1).
 	if verb == Verb::RemoteList && !extra.is_empty() {
@@ -169,7 +191,7 @@ pub fn run_cancellable(
 	let stdout = drain(child.stdout.take());
 	let stderr = drain(child.stderr.take());
 	let started = Instant::now();
-	let timeout = (!verb.is_write()).then_some(READ_TIMEOUT);
+	let timeout = (!verb.is_write()).then_some(read_timeout);
 	let status = loop {
 		match child.try_wait() {
 			Ok(Some(status)) => break status,

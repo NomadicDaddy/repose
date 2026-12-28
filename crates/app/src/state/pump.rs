@@ -52,6 +52,9 @@ impl AppState {
 					if self.activity.shown {
 						self.read_activity(ctx);
 					}
+					if self.progress.shown {
+						self.read_progress(ctx);
+					}
 				}
 				Msg::PassDone(g, offset) if g == self.generation => self.pass_done(offset, ctx),
 				Msg::Notice(text) => self.notice = Some(text),
@@ -62,6 +65,7 @@ impl AppState {
 				Msg::Files(m) => self.merge_files(m),
 				Msg::Remote(g, repo, remote) => self.merge_remote(g, repo, remote),
 				Msg::Activity(m) => self.merge_activity(m),
+				Msg::Progress(m) => self.merge_progress(m),
 				Msg::Visibility(url, answer) => self.merge_visibility(url, answer),
 				Msg::Suggested(repo, result) => self.merge_suggestion(repo, result),
 				_ => {}

@@ -12,6 +12,7 @@ use repose_core::git::activity::{Activity, CommitDay, read_activity};
 use repose_core::git::commands::Cancel;
 use repose_core::model::RepoSummary;
 
+use super::progress_time::{MONTHS, civil};
 use super::{AppState, Msg};
 
 /// Days in the grid, ending today.
@@ -137,6 +138,7 @@ impl AppState {
 	/// Shows the Activity screen and reads every listed repository's activity afresh; during a
 	/// scan the read waits for the scan's Done, so it never takes the status pass's read permits.
 	pub fn show_activity(&mut self, ctx: &egui::Context) {
+		self.leave_progress();
 		self.activity.shown = true;
 		if !self.scanning {
 			self.read_activity(ctx);
@@ -207,19 +209,8 @@ pub fn now_secs() -> i64 {
 /// and its day of the month for the column header.
 pub fn day_label(index: usize, today: i64) -> (String, u32) {
 	const WEEKDAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
-	const MONTHS: [&str; 12] = [
-		"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-	];
 	let days = today - (DAYS - 1 - index) as i64;
-	// Days since 1970-01-01 to a civil date (Howard Hinnant's algorithm).
-	let z = days + 719_468;
-	let era = z.div_euclid(146_097);
-	let doe = z - era * 146_097;
-	let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
-	let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-	let mp = (5 * doy + 2) / 153;
-	let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
-	let month = if mp < 10 { mp + 3 } else { mp - 9 } as usize;
+	let (_, month, day) = civil(days);
 	let weekday = WEEKDAYS[days.rem_euclid(7) as usize];
 	(format!("{weekday} {day} {}", MONTHS[month - 1]), day)
 }

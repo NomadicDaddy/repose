@@ -1,0 +1,130 @@
+//! The Progress screen (progress-screen): every repository's commits and versions over months or
+//! its whole life. This file has the title and the choices above the charts; the chart of all
+//! commits is in progress_chart.rs, the lanes in progress_lanes.rs.
+
+use eframe::egui::{self, RichText, Ui};
+
+use super::{a11y, count_label, focus_scroll, progress_box, progress_chart, progress_lanes};
+use crate::state::AppState;
+use crate::state::progress::Sort;
+use crate::state::progress_time::Span;
+use crate::theme::*;
+
+pub fn show(ui: &mut Ui, state: &mut AppState) {
+	let title = RichText::new("Progress of all repositories");
+	ui.label(title.size(TEXT_DETAIL_TITLE).color(TEXT_BRIGHT));
+	reading_line(ui, state);
+	ui.add_space(8.0);
+	choices(ui, state);
+	ui.add_space(12.0);
+	// The local date is known a moment after the start, as in Activity; weeks wait for it.
+	if state.utc_offset.is_none() && state.scanning {
+		return;
+	}
+	let axis = state.progress_axis();
+	let lanes = state.progress_lanes(axis);
+	// Each chart that has the pointer or the focus says which week it is on; the line through all
+	// charts follows on the same frame it was said, or the next for a chart drawn before it.
+	let week = state.progress.week.take().filter(|w| *w < axis.weeks);
+	ui.scope(|ui| {
+		// A solid bar takes its own lane beside the charts, as in Activity.
+		ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
+		egui::ScrollArea::vertical()
+			.auto_shrink(false)
+			.show(ui, |ui| {
+				let columns = progress_lanes::Columns::new(ui.available_width());
+				progress_chart::show(ui, state, &lanes, axis, columns, week);
+				ui.add_space(12.0);
+				progress_lanes::show(ui, state, &lanes, axis, columns, week);
+				focus_scroll::reveal(ui, "progress");
+			});
+	});
+	if state.progress.week != week {
+		ui.ctx().request_repaint();
+	}
+	progress_box::show(ui, state);
+}
+
+/// How far the reading is, and what couldn't be read, with a way to try again.
+fn reading_line(ui: &mut Ui, state: &mut AppState) {
+	let (answered, asked) = state.progress.answered;
+	let failed = state.progress.reads.values().filter(|r| r.is_err()).count();
+	let text = if state.scanning || answered < asked {
+		format!(
+			"Reading history, {answered} of {}",
+			asked.max(state.repos.len())
+		)
+	} else {
+		let repos = count_label(asked, "repository", "repositories");
+		format!("{repos} · Saved refs; no fetch")
+	};
+	ui.horizontal_wrapped(|ui| {
+		let shown = ui.label(RichText::new(&text).size(TEXT_META).color(MUTED));
+		a11y::live(&shown, &text);
+		if failed > 0 && answered == asked {
+			let note = format!("{failed} could not be read");
+			ui.label(RichText::new(note).size(TEXT_META).color(WARN));
+			if ui.button("Read again").clicked() {
+				let ctx = ui.ctx().clone();
+				state.read_progress(&ctx);
+			}
+		}
+	});
+}
+
+fn choices(ui: &mut Ui, state: &mut AppState) {
+	ui.horizontal_wrapped(|ui| {
+		let spans = [
+			(Span::Days30, "30 days"),
+			(Span::Days90, "90 days"),
+			(Span::Year, "1 year"),
+			(Span::All, "Everything"),
+		];
+		pick(ui, &mut state.progress.span, &spans);
+		ui.separator();
+		let edit = egui::TextEdit::singleline(&mut state.progress.find)
+			.hint_text("Find in the charts")
+			.desired_width(150.0);
+		let find = ui.add(edit).accessible_name("Find in the charts");
+		if find.has_focus() {
+			state.text_focus = true;
+		}
+		ui.checkbox(&mut state.progress.hide_idle, "Hide those without commits");
+	});
+}
+
+/// How the lanes are sorted and scaled, on their own line above them.
+pub(super) fn lane_choices(ui: &mut Ui, state: &mut AppState) {
+	ui.horizontal_wrapped(|ui| {
+		heading(ui, "Sort by");
+		let sorts = [
+			(Sort::Newest, "Newest activity"),
+			(Sort::Versions, "Versions"),
+			(Sort::Name, "Name"),
+		];
+		pick(ui, &mut state.progress.sort, &sorts);
+		ui.separator();
+		heading(ui, "Bar height");
+		let scales = [(false, "Each row"), (true, "Same for all")];
+		pick(ui, &mut state.progress.same_scale, &scales);
+	});
+}
+
+/// A choice's name, as tall as the choices beside it so that their texts stand on one line.
+fn heading(ui: &mut Ui, text: &str) {
+	let height =
+		ui.text_style_height(&egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.y;
+	let text = egui::Button::new(RichText::new(text).color(MUTED)).frame(false);
+	ui.add(
+		text.sense(egui::Sense::hover())
+			.min_size(egui::vec2(0.0, height)),
+	);
+}
+
+fn pick<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T, &str)]) {
+	for (option, label) in options {
+		if ui.selectable_label(*value == *option, *label).clicked() {
+			*value = *option;
+		}
+	}
+}

@@ -6,6 +6,7 @@ mod cancel;
 pub mod commands;
 pub mod diff;
 pub mod error;
+pub mod history;
 pub(crate) mod kill;
 #[cfg(windows)]
 mod kill_windows;
@@ -16,11 +17,13 @@ pub mod own;
 pub mod parse;
 pub mod pool;
 mod push;
+pub mod release_notes;
 pub mod remote;
 pub mod status;
 mod tail;
 pub mod tree;
 mod verb;
+pub mod versions;
 pub mod write;
 
 pub use commands::{Cancel, GitError, Verb, run};

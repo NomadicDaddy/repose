@@ -85,6 +85,16 @@ never a fetch from its remote. Machine-readable forms only:
   older-dated commit. A walk that reaches its 20,000-commit bound is reported as cut, and its
   days read "at least". Four reads run at once. A scan or a newer walk stops the older
   walk: a read still waiting for a permit never starts git, and one already running finishes.
+- Progress (since 2.6.0): once per top-level repository when the screen opens or a Refresh lands while
+  it is open, two repositories at a time (`progress_store.rs` Progress::read). Commits per local
+  day come from the same `git log` as Activity without its bound (`git/history.rs`); versions from
+  `git log --first-parent --patch` over the root's version files on main, master or HEAD, and from
+  `git for-each-ref refs/tags` (`git/versions.rs`). What was found is kept with the branch tips in
+  `progress/<name>-<hash>.toml` beside config.toml. The next read asks only for `--not <old
+  tips>` and `<old main>..<main>`, after checking that the branches still hold the old tips;
+  otherwise it reads afresh. A repository missing from the list for 90 days loses its file. These
+  reads may take 180 seconds instead of 10. A version's changelog entries are read with `git show`
+  when its mark is clicked (`git/release_notes.rs`), and never kept.
 - Branches: `git for-each-ref --format=<refname:short, objectname:short, upstream:short,
   upstream:track, HEAD with %00 separators> refs/heads` for the read-only Branches tab, with
   `git rev-parse --short HEAD` only when no branch is current, to name a detached HEAD. The

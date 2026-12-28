@@ -1,0 +1,104 @@
+//! What the Progress screen says about a version and a week in words: the box a mark opens, the
+//! hover text and the charts' accessible names all read these.
+
+use repose_core::progress_store::Progress;
+
+use super::count_label;
+use crate::state::progress::Lane;
+use crate::state::progress_time::{Axis, date, thousands};
+
+fn commits(n: u32) -> String {
+	let noun = if n == 1 { "commit" } else { "commits" };
+	format!("{} {noun}", thousands(n))
+}
+
+/// A version's day, and the commits and days since the one before it.
+pub fn facts(progress: &Progress, index: usize) -> String {
+	let release = progress.releases[index];
+	let day = date(release.day);
+	let Some(before) = index.checked_sub(1).map(|i| progress.releases[i]) else {
+		return format!("{day} · the first version");
+	};
+	let since = progress.history.days.range(before.day + 1..=release.day);
+	let count = commits(since.map(|(_, n)| n).sum());
+	match release.day - before.day {
+		0 => format!("{day} · the same day as {}", before.version),
+		days => {
+			let days = count_label(days as usize, "day", "days");
+			format!("{day} · {count} and {days} after {}", before.version)
+		}
+	}
+}
+
+/// "Week of Jul 20, 2026", and that it isn't over yet for the last one.
+pub fn week_name(axis: Axis, week: usize) -> String {
+	let running = if week + 1 == axis.weeks {
+		", so far"
+	} else {
+		""
+	};
+	format!("Week of {}{running}", date(axis.monday(week)))
+}
+
+/// All repositories' commits in a week, and the three busiest by name.
+pub fn fleet_week(lanes: &[Lane], axis: Axis, week: usize) -> Vec<String> {
+	let in_week = |l: &Lane| l.weeks.get(week).copied().unwrap_or(0);
+	let mut busiest: Vec<&Lane> = lanes.iter().filter(|l| in_week(l) > 0).collect();
+	busiest.sort_by_key(|l| std::cmp::Reverse(in_week(l)));
+	let all = commits(busiest.iter().map(|l| in_week(l)).sum());
+	let mut lines = vec![week_name(axis, week), format!("All: {all}")];
+	let named = busiest.iter().take(3);
+	lines.extend(named.map(|l| format!("{}: {}", l.name, thousands(in_week(l)))));
+	lines
+}
+
+/// One repository's commits and versions in a week, and the version it stood at.
+pub fn lane_week(lane: &Lane, axis: Axis, week: usize) -> Vec<String> {
+	let mut lines = vec![format!("{}, {}", lane.name, week_name(axis, week))];
+	lines.push(commits(lane.weeks.get(week).copied().unwrap_or(0)));
+	let new: Vec<String> = lane
+		.on_axis(axis)
+		.filter(|(_, r)| axis.week(r.day) == Some(week))
+		.map(|(_, r)| r.version.to_string())
+		.collect();
+	let end = axis.monday(week + 1);
+	let stood = lane.releases.iter().rev().find(|r| r.day < end);
+	if !new.is_empty() {
+		lines.push(format!("New: {}", new.join(", ")));
+	} else if let Some(r) = stood {
+		lines.push(format!("At {}", r.version));
+	}
+	lines
+}
+
+/// The line under a lane's name.
+pub fn lane_note(lane: &Lane) -> String {
+	match &lane.read {
+		None => "reading…".into(),
+		Some(Err(_)) => "could not read".into(),
+		Some(Ok(())) => match lane.releases.last() {
+			Some(r) => r.version.to_string(),
+			None => "no version".into(),
+		},
+	}
+}
+
+/// The line above the first chart: how many commits, over which days, and the busiest week.
+pub fn fleet_caption(fleet: &[u32], axis: Axis, today: i64) -> String {
+	let days = format!("{} to {}", date(axis.start), date(today));
+	let busiest = fleet
+		.iter()
+		.copied()
+		.enumerate()
+		.rev()
+		.max_by_key(|(_, n)| *n);
+	match busiest.filter(|(_, n)| *n > 0) {
+		Some((week, most)) => format!(
+			"{}, {days} · busiest week: {} with {}",
+			commits(fleet.iter().sum()),
+			date(axis.monday(week)),
+			thousands(most)
+		),
+		None => format!("No commits from {days}."),
+	}
+}
