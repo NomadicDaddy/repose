@@ -208,10 +208,35 @@ fn shift_and_enter_zoom() {
 	state.progress.week = Some(20);
 	shifted(&mut state, Key::ArrowLeft);
 	shifted(&mut state, Key::ArrowLeft);
-	assert_eq!(state.progress.marked, Some((20, 18)));
+	let axis = state.progress_axis();
+	let marked = (axis.monday(20), axis.monday(18));
+	assert_eq!(state.progress.marked, Some(marked));
 	frame(&ctx, &mut state, key(Key::ArrowLeft));
 	assert_eq!(state.progress.marked, None);
 	shifted(&mut state, Key::ArrowRight);
 	frame(&ctx, &mut state, key(Key::Enter));
 	assert_eq!(state.progress_axis().weeks, 2);
+}
+
+/// Morticia #124390: an Escape that leaves the search box is that box's own; the next one leads back.
+#[test]
+fn escape_in_the_search_box_keeps_the_zoom() {
+	let ctx = egui::Context::default();
+	let mut state = shown();
+	let today = state.today();
+	state.progress.zoom = Some((today - 70, today - 35));
+	frame(&ctx, &mut state, Vec::new());
+	let shapes = frame(&ctx, &mut state, Vec::new());
+	let find = text_at(&shapes, "Find in the charts").unwrap_or_else(|| panic!("no search box"));
+	frame(&ctx, &mut state, click(find));
+	frame(&ctx, &mut state, Vec::new());
+	assert!(state.text_focus, "the box has the focus");
+	frame(&ctx, &mut state, key(Key::Escape));
+	assert!(
+		state.progress.zoom.is_some(),
+		"the first Escape leaves the box"
+	);
+	frame(&ctx, &mut state, Vec::new());
+	frame(&ctx, &mut state, key(Key::Escape));
+	assert!(state.progress.zoom.is_none(), "the second leads back");
 }

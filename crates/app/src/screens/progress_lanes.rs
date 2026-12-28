@@ -178,7 +178,7 @@ fn rows(
 			return;
 		}
 		if state.progress.marked.is_some() {
-			zoom(state, axis);
+			zoom(state);
 		} else {
 			let in_week = |r: &repose_core::git::versions::Release| axis.week(r.day) == Some(keyed);
 			let version = lanes[row].releases.iter().rposition(in_week);

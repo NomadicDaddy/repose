@@ -99,7 +99,7 @@ pub(super) fn show(
 		lock_arrows(ui, &response);
 		state.progress.week = Some(move_week(ui, state, axis, week));
 		if ui.input(|i| i.key_pressed(Key::Enter)) {
-			zoom(state, axis);
+			zoom(state);
 		}
 		let ring = Stroke::new(2.0, ACCENT.get());
 		painter.rect_stroke(rect, RADIUS, ring, StrokeKind::Outside);

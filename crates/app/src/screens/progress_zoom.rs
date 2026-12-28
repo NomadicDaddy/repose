@@ -23,37 +23,30 @@ pub(super) fn drag(ui: &Ui, state: &mut AppState, response: &Response, plot: Rec
 	let week = |at: egui::Pos2| week_at(plot, axis, plot.clamp(at));
 	if response.drag_started() {
 		let from = ui.input(|i| i.pointer.press_origin()).and_then(week);
-		state.progress.marked = from.map(|w| (w, w));
+		state.progress.marked = from.map(|w| (axis.monday(w), axis.monday(w)));
 	}
 	if response.dragged()
 		&& let (Some((from, _)), Some(to)) = (
 			state.progress.marked,
 			response.interact_pointer_pos().and_then(week),
 		) {
-		state.progress.marked = Some((from, to));
+		state.progress.marked = Some((from, axis.monday(to)));
 	}
 	if response.drag_stopped() {
-		zoom(state, axis);
+		zoom(state);
 	}
 }
 
 /// Shows only the marked weeks; a single one is no part to look at.
-pub(super) fn zoom(state: &mut AppState, axis: Axis) {
+pub(super) fn zoom(state: &mut AppState) {
 	if let Some((a, b)) = state.progress.marked.take().filter(|(a, b)| a != b) {
-		state.progress.zoom = Some((axis.monday(a.min(b)), axis.monday(a.max(b))));
+		state.progress.zoom = Some((a.min(b), a.max(b)));
 		state.progress.week = None;
 	}
 }
 
-/// The button that leads back to the chosen time, and Escape, which first lets go of a mark.
-pub(super) fn back(ui: &mut Ui, state: &mut AppState) {
-	let escape = ui.input(|i| i.key_pressed(Key::Escape))
-		&& state.progress.version_box.is_none()
-		&& !state.text_focus
-		&& !state.modal_open();
-	if escape && state.progress.marked.take().is_some() {
-		return;
-	}
+/// The button that leads back to the chosen time.
+pub(super) fn back_button(ui: &mut Ui, state: &mut AppState) {
 	if state.progress.zoom.is_none() {
 		return;
 	}
@@ -63,7 +56,19 @@ pub(super) fn back(ui: &mut Ui, state: &mut AppState) {
 		Span::Year => "Back to 1 year",
 		Span::All => "Back to everything",
 	};
-	if ui.button(whole).clicked() || escape {
+	if ui.button(whole).clicked() {
+		state.progress.zoom = None;
+	}
+}
+
+/// Escape first lets go of a mark, then leads back. Asked once every text box has been drawn, because
+/// an Escape that a box answers is its own (Morticia #124390).
+pub(super) fn back_key(ui: &Ui, state: &mut AppState) {
+	let escape = ui.input(|i| i.key_pressed(Key::Escape))
+		&& state.progress.version_box.is_none()
+		&& !state.text_focus
+		&& !state.modal_open();
+	if escape && state.progress.marked.take().is_none() {
 		state.progress.zoom = None;
 	}
 }
@@ -73,9 +78,10 @@ pub(super) fn paint_marked(
 	painter: &egui::Painter,
 	plot: Rect,
 	axis: Axis,
-	marked: Option<(usize, usize)>,
+	marked: Option<(i64, i64)>,
 ) {
-	if let Some((a, b)) = marked.filter(|(a, b)| a != b) {
+	let marked = marked.filter(|(a, b)| a != b);
+	if let Some((Some(a), Some(b))) = marked.map(|(a, b)| (axis.week(a), axis.week(b))) {
 		let step = plot.width() / axis.weeks as f32;
 		let left = plot.left() + step * a.min(b) as f32;
 		let right = plot.left() + step * (a.max(b) + 1) as f32;
@@ -109,7 +115,7 @@ pub(super) fn move_week(ui: &Ui, state: &mut AppState, axis: Axis, week: Option<
 	let Some(to) = to else {
 		return from;
 	};
-	let anchor = state.progress.marked.map_or(from, |(a, _)| a);
-	state.progress.marked = shift.then_some((anchor, to));
+	let anchor = state.progress.marked.map_or(axis.monday(from), |(a, _)| a);
+	state.progress.marked = shift.then_some((anchor, axis.monday(to)));
 	to
 }

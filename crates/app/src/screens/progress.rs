@@ -112,7 +112,7 @@ fn choices(ui: &mut Ui, state: &mut AppState) {
 			state.progress.zoom = None;
 			state.progress.marked = None;
 		}
-		progress_zoom::back(ui, state);
+		progress_zoom::back_button(ui, state);
 		ui.separator();
 		let edit = egui::TextEdit::singleline(&mut state.progress.find)
 			.hint_text("Find in the charts")
@@ -132,6 +132,7 @@ fn choices(ui: &mut Ui, state: &mut AppState) {
 		];
 		pick(ui, &mut state.progress.line_kinds, &kinds);
 	});
+	progress_zoom::back_key(ui, state);
 }
 
 /// Lanes or table, and how the lanes are sorted; the table sorts by its titles.

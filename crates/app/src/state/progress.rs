@@ -65,8 +65,9 @@ pub struct ProgressState {
 	pub asked: usize,
 	/// The week the pointer or the keyboard is on, drawn through every chart.
 	pub week: Option<usize>,
-	/// The weeks being marked for a closer look, from where the mark began to where it is.
-	pub marked: Option<(usize, usize)>,
+	/// The Mondays of the weeks being marked for a closer look, from where the mark began to where it
+	/// is. Days, because the axis can move under it while repositories are read.
+	pub marked: Option<(i64, i64)>,
 	/// The first and last Monday of the part looked at instead of `span`.
 	pub zoom: Option<(i64, i64)>,
 	/// The lane the keyboard is on.
