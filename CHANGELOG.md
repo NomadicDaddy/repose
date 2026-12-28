@@ -4,7 +4,20 @@ All notable changes to repose are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.6.0] - 2026-12-28
+
+### Known at release
+
+- repose's code audits were last run on 2026-11-22 and not again for this release. Its commits were
+  reviewed one by one.
+- In Progress, dragging across a chart to look at a part of the time was tested only by repose's own
+  tests, not yet with a real mouse. The way by keyboard is the same underneath.
+- In Progress, the lines of code of a repository can be slightly off where a file changed between text
+  and binary at some time, because git gives no numbers for the binary side.
+- Progress has no zoom by touch: a finger scrolls.
+- Cancel can still miss a program in a few rare cases, and in one extremely unlikely case it could
+  stop a program that has nothing to do with the commit. All are listed in
+  `crates/core/src/git/kill_windows.rs`. None has been seen in use.
 
 ### Added
 
@@ -13,9 +26,9 @@ All notable changes to repose are recorded here. The format follows
   its lines of code, its commits and a mark for every version, over 30 days, 90 days, a year or
   everything. Tests and documents can be left out of the lines. Sort by size or growth, or see it all
   as a table. Point at a week for its numbers, drag across a chart to look at a part of the time, and
-  click a mark to see when that version came and what its changelog says.
-  repose reads the histories offline and keeps the counts in `progress` beside your `config.toml`. When
-  it can go on from there, it reads only new commits; otherwise it reads that history again.
+  click a mark to see when that version came and what its changelog says. repose reads the histories
+  offline and keeps the counts in `progress` beside your `config.toml`. When it can go on from there,
+  it reads only new commits; otherwise it reads that history again.
 
 ### Changed
 

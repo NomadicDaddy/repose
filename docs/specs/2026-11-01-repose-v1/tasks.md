@@ -49,5 +49,6 @@ folder named plainly, and the gate and accessibility fixes), released as 2.2.0. 
 Repose", and safer Cancel), released as 2.3.0. v2.4 followed (keyboard focus that always
 scrolls into view, a `.sha256` file beside each program, Dependabot, and an earlier 300-line check),
 released as 2.4.0. v2.5 followed (a notice when a folder can't be opened, one row per arrow press in
-Branches, clearer refusals and a more thorough Cancel), released as 2.5.0. `.aidd/spec.md` lists
-what is open; this task order covers v1.0 only.
+Branches, clearer refusals and a more thorough Cancel), released as 2.5.0. v2.6 followed (Progress:
+commits, versions and lines of code of every repository over time), stamped 2.6.0 as the release
+candidate. `.aidd/spec.md` lists what is open; this task order covers v1.0 only.
