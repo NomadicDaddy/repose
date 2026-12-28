@@ -32,6 +32,8 @@ mod progress_facts;
 mod progress_lane_paint;
 mod progress_lanes;
 mod progress_marks;
+mod progress_table;
+mod progress_zoom;
 pub mod refused_notice;
 pub mod repo_list;
 mod repo_list_keys;

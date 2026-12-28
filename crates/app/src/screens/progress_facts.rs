@@ -4,7 +4,7 @@
 use repose_core::progress_store::Progress;
 
 use super::count_label;
-use crate::state::progress_lane::{Lane, LaneLines};
+use crate::state::progress_lane::{Column, Lane, LaneLines};
 use crate::state::progress_time::{Axis, date, thousands};
 
 fn commits(n: u32) -> String {
@@ -32,7 +32,7 @@ pub fn facts(progress: &Progress, index: usize) -> String {
 
 /// "Week of Jul 20, 2026", and that it isn't over yet for the last one.
 pub fn week_name(axis: Axis, week: usize) -> String {
-	let running = if week + 1 == axis.weeks {
+	let running = if axis.running == Some(week) {
 		", so far"
 	} else {
 		""
@@ -84,7 +84,7 @@ pub fn lane_note(lane: &Lane) -> String {
 	let version = lane.releases.last().map(|r| r.version.to_string());
 	let version = version.unwrap_or_else(|| "no version".into());
 	let lines = match &lane.lines {
-		Some(lines) => lines_of_code(lines.now()),
+		Some(lines) => lines_of_code(lines.today),
 		None if lane.reading => "reading lines…".into(),
 		None => "lines could not be read".into(),
 	};
@@ -106,7 +106,8 @@ pub fn lane_ends(lane: &Lane) -> Vec<(f32, String)> {
 		ends.push((46.0, commits(lane.commits())));
 	}
 	if let Some(growth) = lane.lines.as_ref().map(growth) {
-		ends.push((29.0, growth));
+		let noun = if growth.ends_with('%') { " lines" } else { "" };
+		ends.push((29.0, format!("{growth}{noun}")));
 	}
 	ends
 }
@@ -121,14 +122,15 @@ fn growth(lines: &LaneLines) -> String {
 			let sign = if growth > 0 { "+" } else { "−" };
 			// A small change isn't none.
 			let digits = usize::from(percent.abs() < 1.0);
-			format!("{sign}{:.digits$}% lines", percent.abs())
+			format!("{sign}{:.digits$}%", percent.abs())
 		}
 	}
 }
 
 /// The line above the first chart: how many commits, over which days, and the busiest week.
 pub fn fleet_caption(fleet: &[u32], axis: Axis, today: i64) -> String {
-	let days = format!("{} to {}", date(axis.start), date(today));
+	let last = today.min(axis.monday(axis.weeks) - 1);
+	let days = format!("{} to {}", date(axis.start), date(last));
 	let busiest = fleet
 		.iter()
 		.copied()
@@ -144,4 +146,47 @@ pub fn fleet_caption(fleet: &[u32], axis: Axis, today: i64) -> String {
 		),
 		None => format!("No commits from {days}."),
 	}
+}
+
+/// How long ago the last version came: "16 days", "today" or "no version".
+pub fn since_version(lane: &Lane, today: i64) -> String {
+	match lane.releases.last().map(|r| today - r.day) {
+		None if lane.read != Some(Ok(())) => String::new(),
+		None => "no version".into(),
+		Some(..=0) => "today".into(),
+		Some(days) => count_label(days as usize, "day", "days"),
+	}
+}
+
+/// The table's cells beside the name; empty where nothing is known.
+pub fn table_cells(lane: &Lane, today: i64) -> Vec<(Column, String)> {
+	let version = match (&lane.read, lane.releases.last()) {
+		(_, Some(r)) => r.version.to_string(),
+		(Some(Ok(())), None) => "none".into(),
+		(Some(Err(_)), None) => "unread".into(),
+		(None, None) => "reading…".into(),
+	};
+	let lines = lane.lines.as_ref();
+	let growth = lines.map(|l| {
+		let sign = if l.growth() < 0 { "−" } else { "+" };
+		let count = thousands(l.growth().unsigned_abs() as u32);
+		match growth(l) {
+			percent if percent.ends_with('%') => format!("{sign}{count} ({percent})"),
+			none if l.growth() == 0 => none,
+			new => format!("{sign}{count} ({new})"),
+		}
+	});
+	let commits = (lane.read == Some(Ok(()))).then(|| thousands(lane.commits()));
+	vec![
+		(Column::Version, version),
+		(
+			Column::Lines,
+			lines
+				.map(|l| thousands(l.today.max(0) as u32))
+				.unwrap_or_default(),
+		),
+		(Column::Growth, growth.unwrap_or_default()),
+		(Column::Commits, commits.unwrap_or_default()),
+		(Column::Since, since_version(lane, today)),
+	]
 }

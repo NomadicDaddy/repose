@@ -125,6 +125,8 @@ mod ui_pin_tests;
 #[cfg(test)]
 mod ui_progress_lanes_tests;
 #[cfg(test)]
+mod ui_progress_table_tests;
+#[cfg(test)]
 mod ui_progress_tests;
 #[cfg(test)]
 mod ui_pull_push_tests;

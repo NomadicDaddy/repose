@@ -121,15 +121,17 @@ changed; the GitHub releases are the published ones. The specification is in
   or a repository name, by click or Enter, to open its History.
 - Progress, beside Activity, shows how every listed repository has grown over 30 days, 90 days, a
   year or its whole life: all commits per week as one line with its 4-week average, and below it a
-  row per repository with its lines of code, its commits and a mark for each version. Lines are those
-  of all text files on the main branch, blank ones included, with or without tests and documents; lock
-  files, minified files and the folders `node_modules`, `vendor` and `dist` don't count. A version is
-  the first day a new `X.Y.Z` stood in the root's `package.json`, `Cargo.toml`, `VERSION`, `*.csproj`
-  or `Directory.Build.props`, or a tag `vX.Y.Z` or `X.Y.Z`. The main branch is `main`, else `master`,
-  else the branch checked out. Point at a week for its numbers, and click a mark for that version's day
-  and the first entries of its changelog. Histories are read offline; the counts and versions found, but
-  no commit text or author, are kept in `progress` beside config.toml. You can delete that folder at any
-  time; repose then reads everything again.
+  row per repository with its lines of code, its commits and a mark for each version, or the same as
+  a table that sorts by every column. Point at a week for its numbers. Click a mark for that version's
+  day and the first entries of its changelog. Drag across a chart to look at a part of the time, or
+  mark it with Shift and the arrow keys and press Enter; Escape leads back.
+- In Progress, lines are those of all text files on the main branch, blank ones included, with or
+  without tests and documents; lock files, minified files and the folders `node_modules`, `vendor` and
+  `dist` don't count. A version is the first day a new `X.Y.Z` stood in the root's `package.json`,
+  `Cargo.toml`, `VERSION`, `*.csproj` or `Directory.Build.props`, or a tag `vX.Y.Z` or `X.Y.Z`. The
+  main branch is `main`, else `master`, else the branch checked out. Histories are read offline; the
+  counts and versions found, but no commit text or author, are kept in `progress` beside config.toml.
+  You can delete that folder at any time; repose then reads everything again.
 - The window follows the Windows app mode (Settings > Personalization > Colors), light or dark,
   and switches when you change it. To keep one theme, choose Dark or Light in Settings, or set
   `theme = "dark"` or `theme = "light"` in config.toml. The default is `theme = "system"`.

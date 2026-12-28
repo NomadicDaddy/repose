@@ -122,7 +122,7 @@ pub(super) fn paint_lane(
 			pos2(left, floor - height),
 			pos2(left + (step - 1.0).max(1.0), floor),
 		);
-		if week + 1 == axis.weeks {
+		if axis.running == Some(week) {
 			// The running week isn't over: an outline, as the open circle above.
 			painter.rect_stroke(bar, 0.0, Stroke::new(1.0, INFO.get()), StrokeKind::Inside);
 		} else {

@@ -4,9 +4,12 @@
 
 use eframe::egui::{self, RichText, Ui};
 
-use super::{a11y, count_label, focus_scroll, progress_box, progress_chart, progress_lanes};
+use super::{
+	a11y, count_label, focus_scroll, progress_box, progress_chart, progress_lanes, progress_table,
+	progress_zoom,
+};
 use crate::state::AppState;
-use crate::state::progress_lane::{LineKinds, Sort};
+use crate::state::progress_lane::{LineKinds, Sort, View};
 use crate::state::progress_time::Span;
 use crate::theme::*;
 
@@ -42,7 +45,14 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 				let columns = progress_lanes::Columns::new(ui.available_width());
 				progress_chart::show(ui, state, &lanes, axis, columns, week);
 				ui.add_space(12.0);
-				progress_lanes::show(ui, state, &lanes, axis, columns, week);
+				lane_choices(ui, state);
+				if lanes.is_empty() {
+					nothing(ui, state);
+				} else if state.progress.view == View::Table {
+					progress_table::show(ui, state, &lanes);
+				} else {
+					progress_lanes::show(ui, state, &lanes, axis, columns, week);
+				}
 				focus_scroll::reveal(ui, "progress");
 			});
 	});
@@ -50,6 +60,16 @@ pub fn show(ui: &mut Ui, state: &mut AppState) {
 		ui.ctx().request_repaint();
 	}
 	progress_box::show(ui, state);
+}
+
+/// Why there is no lane and no row.
+fn nothing(ui: &mut Ui, state: &AppState) {
+	let text = if state.repos.is_empty() {
+		"No repositories listed yet."
+	} else {
+		"No repository matches."
+	};
+	ui.label(RichText::new(text).color(MUTED));
 }
 
 /// How far the reading is, and what couldn't be read, with a way to try again.
@@ -87,13 +107,19 @@ fn choices(ui: &mut Ui, state: &mut AppState) {
 			(Span::Year, "1 year"),
 			(Span::All, "Everything"),
 		];
-		pick(ui, &mut state.progress.span, &spans);
+		// A look at a part ends with a choice of the whole, also of the one it is a part of.
+		if pick(ui, &mut state.progress.span, &spans) {
+			state.progress.zoom = None;
+			state.progress.marked = None;
+		}
+		progress_zoom::back(ui, state);
 		ui.separator();
 		let edit = egui::TextEdit::singleline(&mut state.progress.find)
 			.hint_text("Find in the charts")
 			.desired_width(150.0);
 		let find = ui.add(edit).accessible_name("Find in the charts");
-		if find.has_focus() {
+		// It gives focus up at Escape before this runs, and that Escape is its own.
+		if find.has_focus() || find.lost_focus() {
 			state.text_focus = true;
 		}
 		ui.checkbox(&mut state.progress.hide_idle, "Hide those without commits");
@@ -108,9 +134,15 @@ fn choices(ui: &mut Ui, state: &mut AppState) {
 	});
 }
 
-/// How the lanes are sorted and scaled, on their own line above them.
-pub(super) fn lane_choices(ui: &mut Ui, state: &mut AppState) {
+/// Lanes or table, and how the lanes are sorted and scaled; the table sorts by its titles.
+fn lane_choices(ui: &mut Ui, state: &mut AppState) {
 	ui.horizontal_wrapped(|ui| {
+		let views = [(View::Lanes, "Lanes"), (View::Table, "Table")];
+		pick(ui, &mut state.progress.view, &views);
+		if state.progress.view == View::Table {
+			return;
+		}
+		ui.separator();
 		heading(ui, "Sort by");
 		let sorts = [
 			(Sort::Newest, "Newest activity"),
@@ -139,10 +171,14 @@ fn heading(ui: &mut Ui, text: &str) -> egui::Response {
 	)
 }
 
-fn pick<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T, &str)]) {
+/// Whether one of the options was pressed.
+fn pick<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T, &str)]) -> bool {
+	let mut pressed = false;
 	for (option, label) in options {
 		if ui.selectable_label(*value == *option, *label).clicked() {
 			*value = *option;
+			pressed = true;
 		}
 	}
+	pressed
 }

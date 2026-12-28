@@ -13,7 +13,7 @@ use repose_core::git::versions::Version;
 use repose_core::progress_store::{Progress, folder, load, prune, save};
 
 use super::activity::{ActivityRead, local_today, now_secs};
-use super::progress_lane::{LineKinds, Sort};
+use super::progress_lane::{Column, LineKinds, Sort, View};
 use super::progress_time::Span;
 use super::{AppState, Msg};
 
@@ -47,11 +47,13 @@ pub struct VersionBox {
 	pub notes: Option<Result<Vec<String>, String>>,
 }
 
-#[derive(Default)]
 pub struct ProgressState {
 	pub shown: bool,
 	pub span: Span,
+	pub view: View,
 	pub sort: Sort,
+	/// The table's column and whether its highest stand first.
+	pub table_sort: (Column, bool),
 	/// Bars and lines of code scaled alike for every lane instead of each to its own most.
 	pub same_scale: bool,
 	pub line_kinds: LineKinds,
@@ -63,11 +65,41 @@ pub struct ProgressState {
 	pub asked: usize,
 	/// The week the pointer or the keyboard is on, drawn through every chart.
 	pub week: Option<usize>,
+	/// The weeks being marked for a closer look, from where the mark began to where it is.
+	pub marked: Option<(usize, usize)>,
+	/// The first and last Monday of the part looked at instead of `span`.
+	pub zoom: Option<(i64, i64)>,
 	/// The lane the keyboard is on.
 	pub row: usize,
 	pub version_box: Option<VersionBox>,
 	serial: u64,
 	walk: Cancel,
+}
+
+impl Default for ProgressState {
+	fn default() -> Self {
+		Self {
+			shown: false,
+			span: Span::default(),
+			view: View::default(),
+			sort: Sort::default(),
+			table_sort: (Column::Growth, true),
+			same_scale: false,
+			line_kinds: LineKinds::default(),
+			hide_idle: false,
+			find: String::new(),
+			reads: HashMap::new(),
+			answered: HashSet::new(),
+			asked: 0,
+			week: None,
+			marked: None,
+			zoom: None,
+			row: 0,
+			version_box: None,
+			serial: 0,
+			walk: Cancel::new(),
+		}
+	}
 }
 
 impl AppState {
@@ -85,6 +117,7 @@ impl AppState {
 	pub(super) fn leave_progress(&mut self) {
 		self.progress.shown = false;
 		self.progress.version_box = None;
+		self.progress.marked = None;
 		self.stop_progress();
 	}
 

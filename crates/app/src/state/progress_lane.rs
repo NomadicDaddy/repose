@@ -22,6 +22,26 @@ pub enum Sort {
 	Name,
 }
 
+/// What stands below the chart of all commits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum View {
+	#[default]
+	Lanes,
+	Table,
+}
+
+/// A column of the table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Column {
+	Name,
+	Version,
+	Lines,
+	Growth,
+	Commits,
+	/// The days since the last version.
+	Since,
+}
+
 /// Which lines of code count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LineKinds {
@@ -46,11 +66,12 @@ impl LineKinds {
 	}
 }
 
-/// The lines of code at the end of each week, and just before the axis.
+/// The lines of code at the end of each week of the axis, just before it, and today.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaneLines {
 	pub weeks: Vec<i64>,
 	pub before: i64,
+	pub today: i64,
 }
 
 impl LaneLines {
@@ -68,15 +89,12 @@ impl LaneLines {
 		Self {
 			weeks: weeks.collect(),
 			before,
+			today: sum(&mut history.days.iter()),
 		}
 	}
 
-	pub fn now(&self) -> i64 {
-		self.weeks.last().copied().unwrap_or(self.before)
-	}
-
 	pub fn growth(&self) -> i64 {
-		self.now() - self.before
+		self.weeks.last().map_or(0, |end| end - self.before)
 	}
 }
 
@@ -149,6 +167,9 @@ impl AppState {
 
 	/// The time the charts cover; everything begins with the oldest commit of what was found.
 	pub fn progress_axis(&self) -> Axis {
+		if let Some((first, last)) = self.progress.zoom {
+			return Axis::between(first, last, self.today());
+		}
 		let read = self
 			.found()
 			.filter_map(|r| self.progress.reads.get(&r.path));
@@ -169,7 +190,7 @@ impl AppState {
 		let lines = |l: &Lane, of: fn(&LaneLines) -> i64| Reverse(l.lines.as_ref().map(of));
 		match self.progress.sort {
 			Sort::Newest => lanes.sort_by_key(|l| Reverse(l.newest)),
-			Sort::Size => lanes.sort_by_key(|l| lines(l, LaneLines::now)),
+			Sort::Size => lanes.sort_by_key(|l| lines(l, |l| l.today)),
 			Sort::Growth => lanes.sort_by_key(|l| lines(l, LaneLines::growth)),
 			Sort::Versions => lanes.sort_by_key(|l| Reverse(l.on_axis(axis).count())),
 			Sort::Name => lanes.sort_by_key(|l| l.name.to_lowercase()),

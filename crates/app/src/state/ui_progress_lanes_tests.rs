@@ -145,3 +145,36 @@ fn lanes_are_found_hidden_and_sorted() {
 	let ctx = egui::Context::default();
 	assert!(has(&said(&ctx, &mut state), "Commits per week, 1 found"));
 }
+
+/// progress-screen clause 13, measured by hand and never in the gate: how long a frame takes to lay
+/// out and paint 82 lanes over three years, without the graphics card's part.
+/// `cargo test --release -p repose measure_a_frame -- --ignored --nocapture`
+#[test]
+#[ignore = "measures, and asserts nothing"]
+fn measure_a_frame_of_82_lanes() {
+	let ctx = egui::Context::default();
+	let mut state = AppState::new(Default::default());
+	let now = std::time::SystemTime::now();
+	let names: Vec<String> = (0..82).map(|i| format!("repo-{i}")).collect();
+	let rows = names.iter().map(|n| super::ui_harness::repo(n, now));
+	state.merge_discovered(rows.collect());
+	state.progress.shown = true;
+	state.progress.span = Span::All;
+	let days: Vec<(i64, u32)> = (0..1_095).map(|d| (d, 1 + d as u32 % 9)).collect();
+	let texts: Vec<(String, i64)> = (0..100)
+		.map(|i| (format!("1.{i}.0"), 1_090 - i * 10))
+		.collect();
+	let releases: Vec<(&str, i64)> = texts.iter().map(|(v, d)| (v.as_str(), *d)).collect();
+	for name in &names {
+		read_as(&mut state, name, &days, &releases);
+	}
+	for _ in 0..5 {
+		said(&ctx, &mut state);
+	}
+	let start = std::time::Instant::now();
+	for _ in 0..50 {
+		said(&ctx, &mut state);
+	}
+	// Each `said` draws two frames.
+	println!("{:.2} ms a frame", start.elapsed().as_secs_f64() * 10.0);
+}

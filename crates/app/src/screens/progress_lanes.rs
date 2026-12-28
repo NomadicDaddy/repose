@@ -1,18 +1,18 @@
 //! The Progress lanes (progress-screen clauses 4, 7, 8, 11 and 12): one row per repository on the
 //! time axis above them, which stays while they scroll: its name and version, a mark for each
-//! version, its lines of code and a bar for each week's commits. All lanes are one Tab stop: Up and Down move the lane,
-//! Left and Right the week, and Enter opens the week's version, or the repository's History.
+//! version, its lines of code and a bar for each week's commits. All lanes are one Tab stop: Up and
+//! Down move the lane, Left and Right the week, and Enter opens the week's version, or the
+//! repository's History.
 
-use eframe::egui::{
-	self, Key, Pos2, Rect, RichText, Role, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
-};
+use eframe::egui::{self, Key, Pos2, Rect, Role, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use super::activity_grid_row::open_history;
-use super::progress_chart::{lock_arrows, move_week, week_at, week_line};
+use super::progress_chart::{lock_arrows, week_at, week_line};
 use super::progress_facts::{facts, lane_note, lane_week};
 use super::progress_lane_paint::{Scale, legend, paint_lane, time_axis};
 use super::progress_marks::marks;
-use super::{a11y, focus_scroll, progress};
+use super::progress_zoom::{drag, move_week, paint_marked, sense, zoom};
+use super::{a11y, focus_scroll};
 use crate::state::AppState;
 use crate::state::progress::VersionBox;
 use crate::state::progress_lane::Lane;
@@ -53,17 +53,7 @@ pub(super) fn show(
 	columns: Columns,
 	week: Option<usize>,
 ) {
-	progress::lane_choices(ui, state);
 	legend(ui);
-	if lanes.is_empty() {
-		let text = if state.repos.is_empty() {
-			"No repositories listed yet."
-		} else {
-			"No repository matches."
-		};
-		ui.label(RichText::new(text).color(MUTED));
-		return;
-	}
 	let size = vec2(ui.available_width(), AXIS);
 	let (place, _) = ui.allocate_exact_size(size, Sense::hover());
 	rows(ui, state, lanes, axis, columns, week);
@@ -89,7 +79,8 @@ fn rows(
 	let size = vec2(ui.available_width(), LANE * lanes.len() as f32);
 	let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
 	let id = ui.make_persistent_id("progress-lanes");
-	let response = ui.interact(rect, id, Sense::click());
+	let response = ui.interact(rect, id, sense(ui));
+	drag(ui, state, &response, columns.plot(rect), axis);
 	let lane_rect = |i: usize| {
 		let top = rect.top() + LANE * i as f32;
 		Rect::from_min_size(pos2(rect.left(), top), vec2(rect.width(), LANE))
@@ -100,7 +91,7 @@ fn rows(
 	if focused {
 		state.rows_focus = true;
 		lock_arrows(ui, &response);
-		state.progress.week = Some(move_week(ui, axis, week));
+		state.progress.week = Some(move_week(ui, state, axis, week));
 		ui.input(|i| {
 			if i.key_pressed(Key::ArrowUp) {
 				state.progress.row = state.progress.row.saturating_sub(1);
@@ -136,6 +127,7 @@ fn rows(
 			Scale::of(lane)
 		};
 		let painter = ui.painter_at(area);
+		paint_marked(&painter, plot, axis, state.progress.marked);
 		paint_lane(&painter, area, plot, lane, axis, scale);
 		week_line(&painter, plot, axis, week);
 		let found = marks(&painter, plot, lane, axis);
@@ -182,7 +174,12 @@ fn rows(
 		if state.progress.version_box.is_none() {
 			tip.show(|ui| ui.label(lane_week(&lanes[row], axis, keyed).join("\n")));
 		}
-		if ui.input(|i| i.key_pressed(Key::Enter)) {
+		if !ui.input(|i| i.key_pressed(Key::Enter)) {
+			return;
+		}
+		if state.progress.marked.is_some() {
+			zoom(state, axis);
+		} else {
 			let in_week = |r: &repose_core::git::versions::Release| axis.week(r.day) == Some(keyed);
 			let version = lanes[row].releases.iter().rposition(in_week);
 			match version {

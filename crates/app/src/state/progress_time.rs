@@ -20,6 +20,8 @@ pub enum Span {
 pub struct Axis {
 	pub start: i64,
 	pub weeks: usize,
+	/// The week that isn't over yet, if it is on the axis.
+	pub running: Option<usize>,
 }
 
 impl Axis {
@@ -32,15 +34,23 @@ impl Axis {
 			Span::Year => today - 364,
 			Span::All => first.unwrap_or(today).min(today),
 		};
-		let start = monday(from);
-		let weeks = (monday(today) - start) / 7 + 1;
-		Self {
-			start,
-			weeks: weeks as usize,
-		}
+		Self::between(from, today, today)
 	}
 
-	/// The week `day` lies in; None before the axis or after the running week.
+	/// The whole weeks from the one of `first` to the one of `last`.
+	pub fn between(first: i64, last: i64, today: i64) -> Self {
+		let start = monday(first);
+		let weeks = (monday(last) - start) / 7 + 1;
+		let mut axis = Self {
+			start,
+			weeks: weeks.max(1) as usize,
+			running: None,
+		};
+		axis.running = axis.week(today);
+		axis
+	}
+
+	/// The week `day` lies in; None before the axis or after it.
 	pub fn week(&self, day: i64) -> Option<usize> {
 		let week = usize::try_from((day - self.start).div_euclid(7)).ok()?;
 		(week < self.weeks).then_some(week)
@@ -137,6 +147,9 @@ mod tests {
 		let all = Axis::new(Span::All, TODAY, Some(TODAY - 1));
 		assert_eq!(all.weeks, 2);
 		assert_eq!(Axis::new(Span::All, TODAY, None).weeks, 1);
+		assert_eq!(all.running, Some(1));
+		let part = Axis::between(TODAY - 21, TODAY - 7, TODAY);
+		assert_eq!((part.weeks, part.running), (3, None));
 	}
 
 	#[test]

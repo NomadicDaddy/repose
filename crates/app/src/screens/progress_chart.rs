@@ -1,15 +1,17 @@
 //! The chart of all repositories' commits per week (progress-screen clause 3): a thin line per week
 //! under a stronger 4-week average, both named at their right end, with the running week dashed to
-//! an open circle, because it isn't over. One Tab stop; Left and Right move the week.
+//! an open circle, because it isn't over. One Tab stop; Left and Right move the week,
+//! and a drag or Shift marks a part to zoom to.
 
 use eframe::egui::{
-	self, Align2, FontId, Key, Pos2, Rect, RichText, Role, Sense, Shape, Stroke, StrokeKind, Ui,
-	pos2, vec2,
+	self, Align2, FontId, Key, Pos2, Rect, RichText, Role, Shape, Stroke, StrokeKind, Ui, pos2,
+	vec2,
 };
 
 use super::a11y;
 use super::progress_facts::{fleet_caption, fleet_week};
 use super::progress_lanes::Columns;
+use super::progress_zoom::{drag, move_week, paint_marked, sense, zoom};
 use crate::state::AppState;
 use crate::state::progress_lane::Lane;
 use crate::state::progress_time::{Axis, thousands};
@@ -47,12 +49,14 @@ pub(super) fn show(
 	ui.label(RichText::new(&caption).size(TEXT_META).color(MUTED));
 	let height = (ui.clip_rect().height() * 0.25).clamp(LEAST_HEIGHT, HEIGHT);
 	let size = vec2(ui.available_width(), height);
-	let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+	let (rect, response) = ui.allocate_exact_size(size, sense(ui));
 	let plot = Rect::from_min_max(
 		pos2(rect.left() + columns.name, rect.top() + PAD),
 		pos2(rect.right() - columns.end, rect.bottom() - PAD),
 	);
 	let painter = ui.painter_at(rect.expand(3.0));
+	drag(ui, state, &response, plot, axis);
+	paint_marked(&painter, plot, axis, state.progress.marked);
 	let small = FontId::proportional(TEXT_SMALL);
 	let top = ceiling(fleet.iter().copied().max().unwrap_or(0));
 	let y = |n: f32| plot.bottom() - n / top as f32 * plot.height();
@@ -68,20 +72,22 @@ pub(super) fn show(
 	}
 	tick_lines(&painter, plot, axis);
 	let point = |w: usize, n: f32| pos2(week_centre(plot, axis, w), y(n));
-	let running = axis.weeks - 1;
-	let weekly: Vec<Pos2> = (0..running).map(|w| point(w, fleet[w] as f32)).collect();
-	let averages = averages(&fleet[..running]);
+	let over = axis.running.unwrap_or(axis.weeks);
+	let weekly: Vec<Pos2> = (0..over).map(|w| point(w, fleet[w] as f32)).collect();
+	let averages = averages(&fleet[..over]);
 	let averaged: Vec<Pos2> = averages
 		.iter()
 		.enumerate()
 		.map(|(w, n)| point(w, *n))
 		.collect();
-	let last = point(running, fleet[running] as f32);
-	if let Some(before) = weekly.last() {
-		let stroke = Stroke::new(1.0, INFO.get());
-		painter.extend(Shape::dashed_line(&[*before, last], stroke, 3.0, 3.0));
+	if let Some(running) = axis.running {
+		let last = point(running, fleet[running] as f32);
+		if let Some(before) = weekly.last() {
+			let stroke = Stroke::new(1.0, INFO.get());
+			painter.extend(Shape::dashed_line(&[*before, last], stroke, 3.0, 3.0));
+		}
+		painter.circle_stroke(last, 3.0, Stroke::new(1.5, INFO.get()));
 	}
-	painter.circle_stroke(last, 3.0, Stroke::new(1.5, INFO.get()));
 	end_names(&painter, plot, &weekly, &averaged, &small);
 	painter.add(Shape::line(weekly, Stroke::new(1.0, INFO.get())));
 	painter.add(Shape::line(averaged, Stroke::new(2.0, TEXT_BRIGHT.get())));
@@ -91,7 +97,10 @@ pub(super) fn show(
 	if focused {
 		state.rows_focus = true;
 		lock_arrows(ui, &response);
-		state.progress.week = Some(move_week(ui, axis, week));
+		state.progress.week = Some(move_week(ui, state, axis, week));
+		if ui.input(|i| i.key_pressed(Key::Enter)) {
+			zoom(state, axis);
+		}
 		let ring = Stroke::new(2.0, ACCENT.get());
 		painter.rect_stroke(rect, RADIUS, ring, StrokeKind::Outside);
 	}
@@ -207,27 +216,6 @@ pub(super) fn lock_arrows(ui: &Ui, response: &egui::Response) {
 		..Default::default()
 	};
 	ui.memory_mut(|m| m.set_focus_lock_filter(response.id, filter));
-}
-
-/// The week after this frame's keys; the running one when none was chosen yet.
-pub(super) fn move_week(ui: &Ui, axis: Axis, week: Option<usize>) -> usize {
-	let last = axis.weeks - 1;
-	let mut week = week.unwrap_or(last);
-	ui.input(|i| {
-		if i.key_pressed(Key::ArrowLeft) {
-			week = week.saturating_sub(1);
-		}
-		if i.key_pressed(Key::ArrowRight) {
-			week = (week + 1).min(last);
-		}
-		if i.key_pressed(Key::Home) {
-			week = 0;
-		}
-		if i.key_pressed(Key::End) {
-			week = last;
-		}
-	});
-	week
 }
 
 #[cfg(test)]
