@@ -80,6 +80,21 @@ fn escape_in_the_focused_find_box_clears_the_filter() {
 	);
 }
 
+/// The box finds names only, as its hint says: nearly every path starts with the same root, so a word
+/// from it would match nearly every row (remediation-20261226-find-a-repository-hint-promises-paths).
+#[test]
+fn a_filter_matches_the_name_and_not_the_path() {
+	let mut state = AppState::new(Config::default());
+	let row = repo("summon", SystemTime::now());
+	assert!(row.path.to_string_lossy().contains("repose-ui"));
+	let path = row.path.clone();
+	state.merge_discovered(vec![row]);
+	state.filter = "repose-ui".to_string();
+	assert!(state.visible_paths().is_empty());
+	state.filter = "UMM".to_string();
+	assert_eq!(state.visible_paths(), [path]);
+}
+
 /// The empty Find box's hint uses the ellipsis character, as repository-list clause 12 says,
 /// not three ASCII periods (audit-web-design-guidelines, filter placeholder).
 #[test]
@@ -88,9 +103,6 @@ fn the_find_box_hint_uses_an_ellipsis() {
 	let mut state = AppState::new(Config::default());
 	state.merge_discovered(vec![repo("summon", SystemTime::now())]);
 	let shown = texts(&frame(&ctx, &mut state, Vec::new()));
-	assert!(
-		shown.iter().any(|t| t == "name or path\u{2026}"),
-		"{shown:?}"
-	);
+	assert!(shown.iter().any(|t| t == "name\u{2026}"), "{shown:?}");
 	assert!(!shown.iter().any(|t| t.contains("...")), "{shown:?}");
 }

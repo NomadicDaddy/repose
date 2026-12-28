@@ -19,6 +19,8 @@ All notable changes to repose are recorded here. The format follows
 
 ### Changed
 
+- The hint in "Find a repository" says "name…" instead of "name or path…", because the box finds names
+  only.
 - repose's words are in American English: "Commit canceled", "Start minimized to the tray", and the
   same spelling in the README and the notices.
 - repose is built with egui 0.38, notify 9, two-face 0.5 and the current similar and serde. COBOL
