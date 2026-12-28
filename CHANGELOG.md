@@ -10,6 +10,8 @@ All notable changes to repose are recorded here. The format follows
 
 - repose's code audits were last run on 2026-11-22 and not again for this release. Its commits were
   reviewed one by one.
+- This version's installer had not been run on any machine when it was published. Its setup script is
+  unchanged from 2.3.0, whose installer was installed by hand on a Windows 11 PC.
 - In Progress, dragging across a chart to look at a part of the time was tested only by repose's own
   tests, not yet with a real mouse. Marking the part with Shift+Left or Shift+Right and Enter is a way
   of its own, without the mouse.
