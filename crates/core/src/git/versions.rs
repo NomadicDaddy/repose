@@ -6,7 +6,6 @@ use std::path::Path;
 
 use super::activity::days_from_date;
 use super::commands::{Cancel, GitError, Verb, run_long};
-use super::history::holds;
 use super::version_files::parse_patches;
 
 /// The files in a repository's root that name its version; every `*.csproj` there counts too.
@@ -94,7 +93,7 @@ pub fn main_branch(repo: &Path, cancel: &Cancel) -> Result<Option<(String, Strin
 }
 
 /// The versions the main branch's files have named up to `tip`. With `known` only the commits since
-/// are read, unless its commit has left the branch.
+/// are read, unless the first parents no longer lead back to its commit.
 pub fn read_file_versions(
 	repo: &Path,
 	tip: &str,
@@ -103,7 +102,7 @@ pub fn read_file_versions(
 ) -> Result<FileVersions, GitError> {
 	let known = match known {
 		Some(k) if k.tip == tip => return Ok(k.clone()),
-		Some(k) if holds(repo, std::slice::from_ref(&k.tip), &[tip], cancel)? => Some(k),
+		Some(k) if leads_back(repo, tip, &k.tip, cancel)? => Some(k),
 		_ => None,
 	};
 	let range = known.map_or_else(|| tip.to_string(), |k| format!("{}..{tip}", k.tip));
@@ -136,6 +135,23 @@ pub fn read_file_versions(
 		tip: tip.to_string(),
 		releases,
 	})
+}
+
+/// Whether the first parents of `tip` lead back to `old` itself. After a merge that made the old main
+/// branch a second parent they don't, and its versions stand on other days.
+fn leads_back(repo: &Path, tip: &str, old: &str, cancel: &Cancel) -> Result<bool, GitError> {
+	let range = format!("{old}..{tip}");
+	let args = ["--first-parent", "--format=%P", &range, "--"];
+	match run_long(repo, Verb::Log, &args, cancel) {
+		Ok(bytes) => {
+			let text = String::from_utf8_lossy(&bytes);
+			let oldest = text.lines().next_back().unwrap_or_default();
+			Ok(oldest.split(' ').next() == Some(old))
+		}
+		// A commit git no longer has fails.
+		Err(GitError::Failed { .. }) => Ok(false),
+		Err(e) => Err(e),
+	}
 }
 
 /// Every version, oldest first: those of the files, and the tags that name another one.

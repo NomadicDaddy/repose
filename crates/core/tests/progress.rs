@@ -146,6 +146,28 @@ fn lines_add_up_to_the_newest_commit_s_files() {
 	assert_eq!(merged, read(&repo.path, None));
 }
 
+/// Roger's finding on 5be9ecb (Steward #124772): the old main branch as a second parent.
+#[test]
+fn versions_are_the_same_read_on_or_afresh_after_a_merge() {
+	let repo = TempRepo::new("progress-version-merge");
+	manifest(&repo, "1.0.0");
+	commit_on(&repo, 0, "first");
+	repo.git(&["checkout", "-q", "-b", "side"]);
+	repo.write("side.txt", "1\n");
+	commit_on(&repo, 1, "on the side");
+	repo.git(&["checkout", "-q", "main"]);
+	manifest(&repo, "1.1.0");
+	commit_on(&repo, 2, "a version on the old main");
+	let before = read(&repo.path, None);
+	repo.git(&["checkout", "-q", "side"]);
+	repo.git(&["merge", "-q", "--no-ff", "--no-commit", "main"]);
+	commit_on(&repo, 4, "take main in");
+	repo.git(&["branch", "-f", "main", "side"]);
+	let merged = read(&repo.path, Some(&before));
+	assert_eq!(releases(&merged), named(&[("v1.0.0", 0), ("v1.1.0", 4)]));
+	assert_eq!(merged, read(&repo.path, None));
+}
+
 #[test]
 fn a_rewritten_history_is_read_afresh() {
 	let repo = TempRepo::new("progress-rewritten");

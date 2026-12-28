@@ -70,12 +70,7 @@ fn read_tips(repo: &Path, cancel: &Cancel) -> Result<Vec<String>, GitError> {
 
 /// Whether `now` still reaches every commit that `old` reached. A commit git no longer has at all
 /// answers no.
-pub(super) fn holds(
-	repo: &Path,
-	old: &[String],
-	now: &[&str],
-	cancel: &Cancel,
-) -> Result<bool, GitError> {
+fn holds(repo: &Path, old: &[String], now: &[&str], cancel: &Cancel) -> Result<bool, GitError> {
 	let mut args = vec!["--format=%H", "--max-count=1"];
 	args.extend(old.iter().map(String::as_str));
 	args.push("--not");
