@@ -81,19 +81,11 @@ impl Marks {
 	}
 }
 
-/// Which of the versions at one place to open, and the one another click or Enter opens then: the
-/// most important first, then newer ones, each after the `open` one in turn.
-pub(super) fn in_turn(
-	lane: &Lane,
-	mut versions: Vec<usize>,
-	open: Option<Version>,
-) -> Option<(usize, Option<usize>)> {
-	let version = |i: usize| lane.releases[i].version;
-	versions.sort_by_key(|i| (Mark::of(version(*i)), std::cmp::Reverse(*i)));
-	let shown = versions.iter().position(|i| Some(version(*i)) == open);
-	let mut turn = versions.iter().cycle().skip(shown.map_or(0, |n| n + 1));
-	let first = *turn.next()?;
-	Some((first, turn.next().copied().filter(|i| *i != first)))
+/// The versions at one place in the order they open: the most important first, then newer ones.
+pub(super) fn in_order(lane: &Lane, mut places: Vec<usize>) -> Vec<Version> {
+	let version = |i: &usize| lane.releases[*i].version;
+	places.sort_by_key(|i| (Mark::of(version(i)), std::cmp::Reverse(*i)));
+	places.iter().map(version).collect()
 }
 
 /// Paints the lane's versions and as many of their numbers as fit.

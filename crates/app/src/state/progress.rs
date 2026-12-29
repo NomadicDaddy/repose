@@ -42,11 +42,20 @@ pub struct VersionBox {
 	pub version: Version,
 	/// "Mar 3, 2026 · 42 commits and 58 days after v1.3.0".
 	pub facts: String,
-	/// Another version of the same day or week, which one more click or Enter opens.
-	pub next: Option<Version>,
+	/// The versions of the day or week it was opened on, which open one after the other.
+	pub group: Vec<Version>,
 	pub at: egui::Pos2,
 	/// The changelog's entries; None while they are read.
 	pub notes: Option<Result<Vec<String>, String>>,
+}
+
+impl VersionBox {
+	/// The version that one more click or Enter opens; none for one that stands alone.
+	pub fn next(&self) -> Option<Version> {
+		let now = self.group.iter().position(|v| *v == self.version)?;
+		let next = self.group[(now + 1) % self.group.len()];
+		(next != self.version).then_some(next)
+	}
 }
 
 pub struct ProgressState {

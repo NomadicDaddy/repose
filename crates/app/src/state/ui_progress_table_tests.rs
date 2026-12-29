@@ -113,7 +113,10 @@ fn a_row_opens_its_history() {
 		assert!(stops < 60, "Tab never reaches the rows");
 		frame(&ctx, &mut state, tab());
 	}
-	frame(&ctx, &mut state, Vec::new());
+	let shapes = frame(&ctx, &mut state, Vec::new());
+	// The pointer resting on another row doesn't take Enter away.
+	let first = text_at(&shapes, "5,000").unwrap_or_else(|| panic!("no first row"));
+	frame(&ctx, &mut state, vec![Event::PointerMoved(first)]);
 	frame(&ctx, &mut state, key(Key::ArrowDown));
 	frame(&ctx, &mut state, key(Key::Enter));
 	assert_eq!(state.selected, Some(path_of(&state, "a")), "the second row");

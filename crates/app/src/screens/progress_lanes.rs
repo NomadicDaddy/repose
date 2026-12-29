@@ -4,13 +4,15 @@
 //! Down move the lane, Left and Right the week, and Enter opens the week's version, or the
 //! repository's History.
 
-use eframe::egui::{self, Key, Pos2, Rect, Role, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use eframe::egui::{
+	self, Key, PointerButton, Pos2, Rect, Role, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
+};
 
 use super::activity_grid_row::open_history;
 use super::progress_chart::{lock_arrows, week_at, week_line};
 use super::progress_facts::{facts, lane_note, lane_week};
 use super::progress_lane_paint::{Scale, legend, paint_lane, time_axis};
-use super::progress_marks::{in_turn, marks};
+use super::progress_marks::{in_order, marks};
 use super::progress_zoom::{drag, move_week, paint_marked, sense, zoom};
 use super::{a11y, focus_scroll};
 use crate::state::AppState;
@@ -157,7 +159,9 @@ fn rows(
 			None => failure_or_name(lane),
 		};
 		state.progress.week = week;
-		if response.clone().on_hover_text_at_pointer(text).clicked() {
+		// Enter counts as a click in egui, but here it means the keyboard's own lane and week, below.
+		let told = response.clone().on_hover_text_at_pointer(text);
+		if told.clicked_by(PointerButton::Primary) {
 			state.progress.row = i;
 			match mark {
 				Some((versions, at)) => open(ui, state, lane, versions, at),
@@ -174,9 +178,8 @@ fn rows(
 		if state.progress.version_box.is_none() {
 			tip.show(|ui| ui.label(lane_week(&lanes[row], axis, keyed).join("\n")));
 		}
-		if !ui.input(|i| i.key_pressed(Key::Enter)) {
-			return;
-		}
+	}
+	if focused && ui.input(|i| i.key_pressed(Key::Enter)) {
 		if state.progress.marked.is_some() {
 			zoom(state);
 		} else {
@@ -202,21 +205,32 @@ fn failure_or_name(lane: &Lane) -> String {
 	}
 }
 
-/// Opens one of the `versions` at a place, the next one if its box is open already.
-fn open(ui: &Ui, state: &mut AppState, lane: &Lane, versions: Vec<usize>, at: Pos2) {
-	let shown = state.progress.version_box.as_ref();
-	let shown = shown.filter(|b| b.path == lane.path).map(|b| b.version);
-	let Some((index, next)) = in_turn(lane, versions, shown) else {
+/// Opens the first of the versions at a place. If one of them is open already, the next one of its box
+/// follows, so that the mouse and Enter go on alike.
+fn open(ui: &Ui, state: &mut AppState, lane: &Lane, places: Vec<usize>, at: Pos2) {
+	let Some(Ok(progress)) = state.progress.reads.get(&lane.path) else {
 		return;
 	};
-	let Some(Ok(progress)) = state.progress.reads.get(&lane.path) else {
+	let mut group = in_order(lane, places);
+	let mut version = group.first().copied();
+	let shown = state.progress.version_box.as_ref();
+	if let Some(b) = shown.filter(|b| b.path == lane.path && group.contains(&b.version))
+		&& let Some(next) = b.next()
+	{
+		version = Some(next);
+		group.clone_from(&b.group);
+	}
+	let Some(version) = version else {
+		return;
+	};
+	let Some(index) = lane.releases.iter().position(|r| r.version == version) else {
 		return;
 	};
 	let version_box = VersionBox {
 		path: lane.path.clone(),
-		version: lane.releases[index].version,
+		version,
 		facts: facts(progress, index),
-		next: next.map(|i| lane.releases[i].version),
+		group,
 		at,
 		notes: None,
 	};

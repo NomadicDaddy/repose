@@ -5,8 +5,8 @@
 use std::cmp::Ordering;
 
 use eframe::egui::{
-	self, Align2, FontFamily, FontId, Key, Pos2, Rect, Role, Sense, Shape, Stroke, StrokeKind, Ui,
-	pos2, vec2,
+	self, Align2, FontFamily, FontId, Key, PointerButton, Pos2, Rect, Role, Sense, Shape, Stroke,
+	StrokeKind, Ui, pos2, vec2,
 };
 
 use super::activity_grid_row::{name_line, open_history};
@@ -218,7 +218,8 @@ fn body(
 		}
 	}
 	a11y::control(&response, Role::Grid, None, &spoken(rows[row], today));
-	if response.clicked()
+	// egui counts Enter as a click, too; it means the focused row, wherever the pointer rests.
+	if response.clicked_by(PointerButton::Primary)
 		&& let Some(i) = pointed
 	{
 		open_history(state, &rows[i].path);

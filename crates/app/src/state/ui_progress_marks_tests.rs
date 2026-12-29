@@ -31,6 +31,27 @@ fn opened(state: &AppState) -> (String, String) {
 	(b.version.to_string(), b.facts)
 }
 
+fn next(state: &AppState) -> Option<String> {
+	let b = state.progress.version_box.as_ref()?;
+	b.next().map(|v| v.to_string())
+}
+
+fn focus_lanes(ctx: &egui::Context, state: &mut AppState) {
+	let on_lanes = |ctx: &egui::Context| {
+		let focused = ctx
+			.memory(|m| m.focused())
+			.and_then(|id| ctx.read_response(id));
+		focused.is_some_and(|r| r.rect.height() == 232.0)
+	};
+	for stops in 0.. {
+		if on_lanes(ctx) {
+			break;
+		}
+		assert!(stops < 60, "Tab never reaches the lanes");
+		frame(ctx, state, tab());
+	}
+}
+
 #[test]
 fn each_version_of_a_day_opens_by_another_click() {
 	let ctx = egui::Context::default();
@@ -75,19 +96,7 @@ fn each_version_of_a_week_opens_by_another_enter() {
 	let ctx = egui::Context::default();
 	let mut state = several();
 	frame(&ctx, &mut state, Vec::new());
-	let on_lanes = |ctx: &egui::Context| {
-		let focused = ctx
-			.memory(|m| m.focused())
-			.and_then(|id| ctx.read_response(id));
-		focused.is_some_and(|r| r.rect.height() == 232.0)
-	};
-	for stops in 0.. {
-		if on_lanes(&ctx) {
-			break;
-		}
-		assert!(stops < 60, "Tab never reaches the lanes");
-		frame(&ctx, &mut state, tab());
-	}
+	focus_lanes(&ctx, &mut state);
 	state.progress.week = state.progress_axis().week(state.today() - 200);
 	for name in ["v1.0.0", "v1.0.1", "v0.9.1", "v1.0.0"] {
 		frame(&ctx, &mut state, key(Key::Enter));
@@ -100,5 +109,45 @@ fn each_version_of_a_week_opens_by_another_enter() {
 	assert!(
 		!has(&said(&ctx, &mut state), "again for"),
 		"it stands alone"
+	);
+}
+
+/// Roger #124898: the box promises one next version, whichever way it is asked for, and the pointer
+/// resting on the mark doesn't take Enter away.
+#[test]
+fn a_click_and_enter_go_on_in_the_same_group() {
+	let ctx = egui::Context::default();
+	let mut state = several();
+	let axis = state.progress_axis();
+	let monday = state.today() - axis.monday(20);
+	let day = [("1.0.0", monday), ("1.0.1", monday)];
+	read_as(&mut state, "a", &[(monday, 7)], &day);
+	focus_lanes(&ctx, &mut state);
+	let shapes = frame(&ctx, &mut state, Vec::new());
+	let label = text_at(&shapes, "v1").unwrap_or_else(|| panic!("no label on 1.0.0"));
+	let mark = label - vec2(12.0, 0.0);
+	// One more on the Saturday of that week.
+	let week = [day[0], day[1], ("1.0.2", monday - 5)];
+	read_as(&mut state, "a", &[(monday, 7)], &week);
+	frame(&ctx, &mut state, click(mark));
+	frame(&ctx, &mut state, Vec::new());
+	assert_eq!(opened(&state).0, "v1.0.0");
+	for name in ["v1.0.1", "v1.0.0"] {
+		assert_eq!(next(&state), Some(name.into()));
+		frame(&ctx, &mut state, key(Key::Enter));
+		frame(&ctx, &mut state, Vec::new());
+		assert_eq!(opened(&state).0, name, "Enter goes on in the day's group");
+	}
+	state.progress.version_box = None;
+	frame(&ctx, &mut state, key(Key::Enter));
+	frame(&ctx, &mut state, Vec::new());
+	let promised = next(&state).unwrap_or_else(|| panic!("nothing follows"));
+	assert_eq!(promised, "v1.0.2");
+	frame(&ctx, &mut state, click(mark));
+	frame(&ctx, &mut state, Vec::new());
+	assert_eq!(
+		opened(&state).0,
+		promised,
+		"a click goes on in the week's group"
 	);
 }
