@@ -59,6 +59,11 @@ pub(super) fn show(ui: &Ui, state: &mut AppState) {
 		{
 			ui.label(RichText::new(line).color(MUTED));
 		}
+		if let Some(next) = b.next {
+			let line = format!("Click or press Enter again for {next}.");
+			ui.label(RichText::new(&line).size(TEXT_META).color(MUTED));
+			said.push(line);
+		}
 		a11y::live(&heading, &said.join(". "));
 	});
 	if !open {

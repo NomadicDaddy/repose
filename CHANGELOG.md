@@ -31,9 +31,10 @@ All notable changes to repose are recorded here. The format follows
   its lines of code, its commits and a mark for every version, over 30 days, 90 days, a year or
   everything. Tests and documents can be left out of the lines. Sort by size or growth, or see it all
   as a table. Point at a week for its numbers, drag across a chart to look at a part of the time, and
-  click a mark to see when that version came and what its changelog says. repose reads the histories
-  offline and keeps the counts in `progress` beside your `config.toml`. When it can go on from there,
-  it reads only new commits; otherwise it reads that history again.
+  click a mark to see when that version came and what its changelog says; when several versions share
+  a day, each further click opens the next. repose reads the histories offline and keeps the counts in
+  `progress` beside your `config.toml`. When it can go on from there, it reads only new commits;
+  otherwise it reads that history again.
 
 ### Changed
 

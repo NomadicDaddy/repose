@@ -19,15 +19,13 @@ pub fn facts(progress: &Progress, index: usize) -> String {
 	let Some(before) = index.checked_sub(1).map(|i| progress.releases[i]) else {
 		return format!("{day} · the first version");
 	};
+	if release.day <= before.day {
+		return format!("{day} · the same day as {}", before.version);
+	}
 	let since = progress.history.days.range(before.day + 1..=release.day);
 	let count = commits(since.map(|(_, n)| n).sum());
-	match release.day - before.day {
-		0 => format!("{day} · the same day as {}", before.version),
-		days => {
-			let days = count_label(days as usize, "day", "days");
-			format!("{day} · {count} and {days} after {}", before.version)
-		}
-	}
+	let days = count_label((release.day - before.day) as usize, "day", "days");
+	format!("{day} · {count} and {days} after {}", before.version)
 }
 
 /// "Week of Jul 20, 2026", and that it isn't over yet for the last one.

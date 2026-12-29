@@ -72,12 +72,28 @@ pub(super) fn paint_mark(painter: &egui::Painter, at: Pos2, mark: Mark) {
 pub(super) struct Marks(Vec<(usize, Pos2)>);
 
 impl Marks {
-	/// The mark a click at `at` means, if one is near enough.
-	pub(super) fn nearest(&self, at: Pos2) -> Option<(usize, Pos2)> {
+	/// The marks a click at `at` means, if some are near enough: those of one day share a place.
+	pub(super) fn nearest(&self, at: Pos2) -> Option<(Vec<usize>, Pos2)> {
 		let near = self.0.iter().filter(|(_, p)| p.distance(at) <= REACH);
-		near.min_by(|a, b| a.1.distance(at).total_cmp(&b.1.distance(at)))
-			.copied()
+		let (_, place) = near.min_by(|a, b| a.1.distance(at).total_cmp(&b.1.distance(at)))?;
+		let there = self.0.iter().filter(|(_, p)| p == place);
+		Some((there.map(|(i, _)| *i).collect(), *place))
 	}
+}
+
+/// Which of the versions at one place to open, and the one another click or Enter opens then: the
+/// most important first, then newer ones, each after the `open` one in turn.
+pub(super) fn in_turn(
+	lane: &Lane,
+	mut versions: Vec<usize>,
+	open: Option<Version>,
+) -> Option<(usize, Option<usize>)> {
+	let version = |i: usize| lane.releases[i].version;
+	versions.sort_by_key(|i| (Mark::of(version(*i)), std::cmp::Reverse(*i)));
+	let shown = versions.iter().position(|i| Some(version(*i)) == open);
+	let mut turn = versions.iter().cycle().skip(shown.map_or(0, |n| n + 1));
+	let first = *turn.next()?;
+	Some((first, turn.next().copied().filter(|i| *i != first)))
 }
 
 /// Paints the lane's versions and as many of their numbers as fit.
@@ -127,7 +143,7 @@ fn fitting(marks: &[(f32, Mark, Option<f32>)], right: f32) -> Vec<bool> {
 		};
 		let span = x + HALF..=x + HALF + 4.0 + width;
 		let free = |(j, t): &(usize, RangeInclusive<f32>)| {
-			*j == i || t.end() < span.start() || t.start() > span.end()
+			*j == i || t.end() <= span.start() || t.start() > span.end()
 		};
 		if *span.end() <= right && taken.iter().all(free) {
 			taken.push((usize::MAX, span));

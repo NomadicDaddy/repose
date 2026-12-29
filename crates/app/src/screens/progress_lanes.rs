@@ -10,7 +10,7 @@ use super::activity_grid_row::open_history;
 use super::progress_chart::{lock_arrows, week_at, week_line};
 use super::progress_facts::{facts, lane_note, lane_week};
 use super::progress_lane_paint::{Scale, legend, paint_lane, time_axis};
-use super::progress_marks::marks;
+use super::progress_marks::{in_turn, marks};
 use super::progress_zoom::{drag, move_week, paint_marked, sense, zoom};
 use super::{a11y, focus_scroll};
 use crate::state::AppState;
@@ -160,7 +160,7 @@ fn rows(
 		if response.clone().on_hover_text_at_pointer(text).clicked() {
 			state.progress.row = i;
 			match mark {
-				Some((index, at)) => open(ui, state, lane, index, at),
+				Some((versions, at)) => open(ui, state, lane, versions, at),
 				None => open_history(state, &lane.path),
 			}
 		}
@@ -181,10 +181,15 @@ fn rows(
 			zoom(state);
 		} else {
 			let in_week = |r: &repose_core::git::versions::Release| axis.week(r.day) == Some(keyed);
-			let version = lanes[row].releases.iter().rposition(in_week);
-			match version {
-				Some(index) => open(ui, state, &lanes[row], index, at_week(keyed)),
-				None => open_history(state, &lanes[row].path),
+			let releases = lanes[row].releases.iter().enumerate();
+			let versions: Vec<usize> = releases
+				.filter(|(_, r)| in_week(r))
+				.map(|(i, _)| i)
+				.collect();
+			if versions.is_empty() {
+				open_history(state, &lanes[row].path);
+			} else {
+				open(ui, state, &lanes[row], versions, at_week(keyed));
 			}
 		}
 	}
@@ -197,7 +202,13 @@ fn failure_or_name(lane: &Lane) -> String {
 	}
 }
 
-fn open(ui: &Ui, state: &mut AppState, lane: &Lane, index: usize, at: Pos2) {
+/// Opens one of the `versions` at a place, the next one if its box is open already.
+fn open(ui: &Ui, state: &mut AppState, lane: &Lane, versions: Vec<usize>, at: Pos2) {
+	let shown = state.progress.version_box.as_ref();
+	let shown = shown.filter(|b| b.path == lane.path).map(|b| b.version);
+	let Some((index, next)) = in_turn(lane, versions, shown) else {
+		return;
+	};
 	let Some(Ok(progress)) = state.progress.reads.get(&lane.path) else {
 		return;
 	};
@@ -205,6 +216,7 @@ fn open(ui: &Ui, state: &mut AppState, lane: &Lane, index: usize, at: Pos2) {
 		path: lane.path.clone(),
 		version: lane.releases[index].version,
 		facts: facts(progress, index),
+		next: next.map(|i| lane.releases[i].version),
 		at,
 		notes: None,
 	};

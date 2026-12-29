@@ -42,6 +42,8 @@ pub struct VersionBox {
 	pub version: Version,
 	/// "Mar 3, 2026 · 42 commits and 58 days after v1.3.0".
 	pub facts: String,
+	/// Another version of the same day or week, which one more click or Enter opens.
+	pub next: Option<Version>,
 	pub at: egui::Pos2,
 	/// The changelog's entries; None while they are read.
 	pub notes: Option<Result<Vec<String>, String>>,
