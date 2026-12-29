@@ -42,20 +42,32 @@ pub struct VersionBox {
 	pub version: Version,
 	/// "Mar 3, 2026 · 42 commits and 58 days after v1.3.0".
 	pub facts: String,
-	/// The versions of the day or week it was opened on, which open one after the other.
+	/// The versions that open one after the other: a clicked mark's, or for Enter those of a week.
 	pub group: Vec<Version>,
+	/// Whether the group is a mark's, so that another click on it goes on as well.
+	pub by_click: bool,
 	pub at: egui::Pos2,
 	/// The changelog's entries; None while they are read.
 	pub notes: Option<Result<Vec<String>, String>>,
 }
 
 impl VersionBox {
-	/// The version that one more click or Enter opens; none for one that stands alone.
-	pub fn next(&self) -> Option<Version> {
-		let now = self.group.iter().position(|v| *v == self.version)?;
-		let next = self.group[(now + 1) % self.group.len()];
-		(next != self.version).then_some(next)
+	/// What opens the next version, in words; none for one that stands alone.
+	pub fn hint(&self) -> Option<String> {
+		let next = after(&self.group, self.version).filter(|v| *v != self.version)?;
+		let how = if self.by_click {
+			"Click or press Enter"
+		} else {
+			"Press Enter"
+		};
+		Some(format!("{how} again for {next}."))
 	}
+}
+
+/// The version that follows `version` in its group, the first after the last.
+pub fn after(group: &[Version], version: Version) -> Option<Version> {
+	let now = group.iter().position(|v| *v == version)?;
+	Some(group[(now + 1) % group.len()])
 }
 
 pub struct ProgressState {

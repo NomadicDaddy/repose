@@ -31,9 +31,9 @@ fn opened(state: &AppState) -> (String, String) {
 	(b.version.to_string(), b.facts)
 }
 
-fn next(state: &AppState) -> Option<String> {
-	let b = state.progress.version_box.as_ref()?;
-	b.next().map(|v| v.to_string())
+fn hint(state: &AppState) -> String {
+	let b = state.progress.version_box.as_ref();
+	b.and_then(|b| b.hint()).unwrap_or_default()
 }
 
 fn focus_lanes(ctx: &egui::Context, state: &mut AppState) {
@@ -112,10 +112,10 @@ fn each_version_of_a_week_opens_by_another_enter() {
 	);
 }
 
-/// Roger #124898: the box promises one next version, whichever way it is asked for, and the pointer
+/// Roger #124898 and #124910: what the box promises comes, whichever way it was opened, and the pointer
 /// resting on the mark doesn't take Enter away.
 #[test]
-fn a_click_and_enter_go_on_in_the_same_group() {
+fn the_box_keeps_its_promise_by_click_and_by_enter() {
 	let ctx = egui::Context::default();
 	let mut state = several();
 	let axis = state.progress_axis();
@@ -129,25 +129,23 @@ fn a_click_and_enter_go_on_in_the_same_group() {
 	// One more on the Saturday of that week.
 	let week = [day[0], day[1], ("1.0.2", monday - 5)];
 	read_as(&mut state, "a", &[(monday, 7)], &week);
-	frame(&ctx, &mut state, click(mark));
-	frame(&ctx, &mut state, Vec::new());
-	assert_eq!(opened(&state).0, "v1.0.0");
-	for name in ["v1.0.1", "v1.0.0"] {
-		assert_eq!(next(&state), Some(name.into()));
-		frame(&ctx, &mut state, key(Key::Enter));
-		frame(&ctx, &mut state, Vec::new());
-		assert_eq!(opened(&state).0, name, "Enter goes on in the day's group");
-	}
+	let then = |state: &mut AppState, events: Vec<Event>, name: &str, promise: &str| {
+		frame(&ctx, state, events);
+		frame(&ctx, state, Vec::new());
+		assert_eq!(
+			(opened(state).0.as_str(), hint(state).as_str()),
+			(name, promise)
+		);
+	};
+	let both = |v: &str| format!("Click or press Enter again for {v}.");
+	let enter = |v: &str| format!("Press Enter again for {v}.");
+	// A click stays with its mark's two versions, and Enter with it.
+	then(&mut state, click(mark), "v1.0.0", &both("v1.0.1"));
+	then(&mut state, key(Key::Enter), "v1.0.1", &both("v1.0.0"));
+	then(&mut state, click(mark), "v1.0.0", &both("v1.0.1"));
+	// Enter alone goes through the week, and doesn't promise what a click on a mark would do.
 	state.progress.version_box = None;
-	frame(&ctx, &mut state, key(Key::Enter));
-	frame(&ctx, &mut state, Vec::new());
-	let promised = next(&state).unwrap_or_else(|| panic!("nothing follows"));
-	assert_eq!(promised, "v1.0.2");
-	frame(&ctx, &mut state, click(mark));
-	frame(&ctx, &mut state, Vec::new());
-	assert_eq!(
-		opened(&state).0,
-		promised,
-		"a click goes on in the week's group"
-	);
+	then(&mut state, key(Key::Enter), "v1.0.0", &enter("v1.0.2"));
+	then(&mut state, key(Key::Enter), "v1.0.2", &enter("v1.0.1"));
+	then(&mut state, click(mark), "v1.0.0", &both("v1.0.1"));
 }

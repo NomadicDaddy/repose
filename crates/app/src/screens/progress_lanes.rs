@@ -16,7 +16,7 @@ use super::progress_marks::{in_order, marks};
 use super::progress_zoom::{drag, move_week, paint_marked, sense, zoom};
 use super::{a11y, focus_scroll};
 use crate::state::AppState;
-use crate::state::progress::VersionBox;
+use crate::state::progress::{VersionBox, after};
 use crate::state::progress_lane::Lane;
 use crate::state::progress_time::Axis;
 use crate::theme::*;
@@ -164,7 +164,7 @@ fn rows(
 		if told.clicked_by(PointerButton::Primary) {
 			state.progress.row = i;
 			match mark {
-				Some((versions, at)) => open(ui, state, lane, versions, at),
+				Some((versions, at)) => open(ui, state, lane, versions, at, true),
 				None => open_history(state, &lane.path),
 			}
 		}
@@ -192,7 +192,7 @@ fn rows(
 			if versions.is_empty() {
 				open_history(state, &lanes[row].path);
 			} else {
-				open(ui, state, &lanes[row], versions, at_week(keyed));
+				open(ui, state, &lanes[row], versions, at_week(keyed), false);
 			}
 		}
 	}
@@ -205,21 +205,23 @@ fn failure_or_name(lane: &Lane) -> String {
 	}
 }
 
-/// Opens the first of the versions at a place. If one of them is open already, the next one of its box
-/// follows, so that the mouse and Enter go on alike.
-fn open(ui: &Ui, state: &mut AppState, lane: &Lane, places: Vec<usize>, at: Pos2) {
+/// Opens the first version of a clicked mark or, for Enter, of a week; if one of them is open already,
+/// the one after it. Enter stays with a clicked mark's versions as long as there are several.
+fn open(ui: &Ui, state: &mut AppState, lane: &Lane, places: Vec<usize>, at: Pos2, clicked: bool) {
 	let Some(Ok(progress)) = state.progress.reads.get(&lane.path) else {
 		return;
 	};
 	let mut group = in_order(lane, places);
-	let mut version = group.first().copied();
 	let shown = state.progress.version_box.as_ref();
-	if let Some(b) = shown.filter(|b| b.path == lane.path && group.contains(&b.version))
-		&& let Some(next) = b.next()
-	{
-		version = Some(next);
+	let shown = shown.filter(|b| b.path == lane.path && group.contains(&b.version));
+	let stays = shown.filter(|b| !clicked && b.by_click && b.group.len() > 1);
+	if let Some(b) = stays {
 		group.clone_from(&b.group);
 	}
+	let version = match shown {
+		Some(b) => after(&group, b.version),
+		None => group.first().copied(),
+	};
 	let Some(version) = version else {
 		return;
 	};
@@ -231,6 +233,7 @@ fn open(ui: &Ui, state: &mut AppState, lane: &Lane, places: Vec<usize>, at: Pos2
 		version,
 		facts: facts(progress, index),
 		group,
+		by_click: clicked || stays.is_some(),
 		at,
 		notes: None,
 	};
