@@ -7,7 +7,8 @@
 //! stop. A row's second line, cell names, key moves and pills are in activity_grid_row.rs.
 
 use eframe::egui::{
-	self, FontFamily, FontId, Key, Rect, RichText, Role, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
+	self, FontFamily, FontId, Key, PointerButton, Rect, RichText, Role, Sense, Stroke, StrokeKind,
+	Ui, pos2, vec2,
 };
 use repose_core::git::activity::MAX_WALK;
 
@@ -241,11 +242,13 @@ pub(super) fn grid(
 	a11y::control(&response, Role::Grid, None, &describe((fr, fd)));
 	if let Some(at) = hovered {
 		response.clone().on_hover_text(describe(at));
-		if response.clicked() {
+		if response.clicked_by(PointerButton::Primary) {
 			state.activity.cell = at;
 			open_history(state, &rows[at.0].repo.path);
 		}
-	} else if focused && ui.input(|i| i.key_pressed(Key::Enter)) {
+	}
+	// egui counts Enter as a click, too; it means the focused row, wherever the pointer rests.
+	if focused && ui.input(|i| i.key_pressed(Key::Enter)) {
 		open_history(state, &rows[fr].repo.path);
 	}
 }

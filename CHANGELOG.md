@@ -48,6 +48,11 @@ All notable changes to repose are recorded here. The format follows
 - When very many files change at once, repose now reads every repository again instead of missing
   some of the changes: once right away, then at most once every 10 seconds until it's over.
 
+### Fixed
+
+- Enter in Activity opens the repository you moved to with the keyboard. Before, it opened the one under
+  the pointer if the pointer rested on the grid.
+
 ## [2.5.0] - 2026-12-26
 
 ### Known at release

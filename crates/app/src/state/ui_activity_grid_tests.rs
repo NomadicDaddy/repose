@@ -132,6 +132,10 @@ fn enter_on_a_row_name_and_a_click_on_a_cell_open_history() {
 	state.activity.cell = (0, Some(0));
 	frame(&ctx, &mut state, key(egui::Key::ArrowLeft));
 	assert_eq!(state.activity.cell, (0, None));
+	// The pointer resting on another row doesn't take Enter away.
+	let today = day_label(DAYS - 1, local_today(now_secs(), 0)).0;
+	let at = centre_of(&ctx, &mut state, &format!("b, {today}, 0 commits"));
+	frame(&ctx, &mut state, vec![egui::Event::PointerMoved(at)]);
 	frame(&ctx, &mut state, key(egui::Key::Enter));
 	assert_eq!(state.view, View::History);
 	assert_eq!(
@@ -141,7 +145,6 @@ fn enter_on_a_row_name_and_a_click_on_a_cell_open_history() {
 
 	state.activity.shown = true;
 	state.view = View::Changes;
-	let today = day_label(DAYS - 1, local_today(now_secs(), 0)).0;
 	let at = centre_of(&ctx, &mut state, &format!("b, {today}, 0 commits"));
 	frame(&ctx, &mut state, click(at));
 	assert!(!state.activity.shown);
