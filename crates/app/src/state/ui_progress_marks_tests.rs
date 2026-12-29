@@ -75,10 +75,7 @@ fn each_version_of_a_day_opens_by_another_click() {
 		frame(&ctx, &mut state, Vec::new());
 		assert_eq!(opened(&state), (name.into(), facts));
 	}
-	assert!(has(
-		&said(&ctx, &mut state),
-		"Click or press Enter again for v1.0.1."
-	));
+	assert!(has(&said(&ctx, &mut state), "Click again for v1.0.1."));
 	let mut other = click(label + vec2(0.0, 300.0));
 	other.push(Event::PointerGone);
 	frame(&ctx, &mut state, other);
@@ -137,15 +134,15 @@ fn the_box_keeps_its_promise_by_click_and_by_enter() {
 			(name, promise)
 		);
 	};
-	let both = |v: &str| format!("Click or press Enter again for {v}.");
+	let again = |v: &str| format!("Click again for {v}.");
 	let enter = |v: &str| format!("Press Enter again for {v}.");
 	// A click stays with its mark's two versions, and Enter with it.
-	then(&mut state, click(mark), "v1.0.0", &both("v1.0.1"));
-	then(&mut state, key(Key::Enter), "v1.0.1", &both("v1.0.0"));
-	then(&mut state, click(mark), "v1.0.0", &both("v1.0.1"));
+	then(&mut state, click(mark), "v1.0.0", &again("v1.0.1"));
+	then(&mut state, key(Key::Enter), "v1.0.1", &again("v1.0.0"));
+	then(&mut state, click(mark), "v1.0.0", &again("v1.0.1"));
 	// Enter alone goes through the week, and doesn't promise what a click on a mark would do.
 	state.progress.version_box = None;
 	then(&mut state, key(Key::Enter), "v1.0.0", &enter("v1.0.2"));
 	then(&mut state, key(Key::Enter), "v1.0.2", &enter("v1.0.1"));
-	then(&mut state, click(mark), "v1.0.0", &both("v1.0.1"));
+	then(&mut state, click(mark), "v1.0.0", &again("v1.0.1"));
 }

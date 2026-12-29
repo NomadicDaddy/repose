@@ -52,11 +52,12 @@ pub struct VersionBox {
 }
 
 impl VersionBox {
-	/// What opens the next version, in words; none for one that stands alone.
+	/// What opens the next version, in words; none for one that stands alone. After a click it names
+	/// the click alone, because the lanes needn't have the keyboard then (Morticia #124924).
 	pub fn hint(&self) -> Option<String> {
 		let next = after(&self.group, self.version).filter(|v| *v != self.version)?;
 		let how = if self.by_click {
-			"Click or press Enter"
+			"Click"
 		} else {
 			"Press Enter"
 		};
